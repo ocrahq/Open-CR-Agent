@@ -18,6 +18,7 @@ import type { ReviewDeps } from "./commands/review/deps.js";
 import { BUILTIN_RUNTIMES } from "./commands/review/runtimes.js";
 import { BUILTIN_PLUGINS, reviewCommand } from "./commands/review.js";
 import { parseServeArgs, SERVE_USAGE, serveCommand } from "./commands/serve.js";
+import { SHIP_USAGE, shipCommand } from "./commands/ship.js";
 import { STACK_USAGE, stackCommand } from "./commands/stack.js";
 import { EXIT } from "./io/exit.js";
 import type { Output } from "./io/output.js";
@@ -43,6 +44,7 @@ Commands:
   generate    Commit tests or docstrings for a pull or merge request's changes (run "ocra generate --help")
   fix         Write a checked fix for one finding a review reported (run "ocra fix --help")
   mend        Run one round of the fix loop over accepted findings (run "ocra mend --help")
+  ship        Take the current branch to ready to merge, beta (run "ocra ship --help")
   metrics     Counts over past reviews: runs, cost, findings, per reviewer (run "ocra metrics --help")
   plugins     Allow plugins your ocra Cloud settings name on this machine (run "ocra plugins --help")
   login       Sign in to ocra Cloud (in development; run "ocra login --help")
@@ -64,6 +66,7 @@ export function defaultDeps(): ReviewDeps {
     sessionKey: () => sessionKey(process.env),
     now: Date.now,
     heartbeatMs: 30_000,
+    ...(process.stdin.isTTY ? { keys: process.stdin } : {}),
     onInterrupt(handler) {
       let signals = 0;
       const listener = () => {
@@ -152,6 +155,15 @@ export async function run(
       return await mendCommand(rest, { out, err }, deps);
     } catch (error) {
       if (error instanceof UsageError) err.write(`${error.message}\n\n${MEND_USAGE}`);
+      else err.write(failure(error));
+      return EXIT.error;
+    }
+  }
+  if (command === "ship") {
+    try {
+      return await shipCommand(rest, { out, err }, deps);
+    } catch (error) {
+      if (error instanceof UsageError) err.write(`${error.message}\n\n${SHIP_USAGE}`);
       else err.write(failure(error));
       return EXIT.error;
     }

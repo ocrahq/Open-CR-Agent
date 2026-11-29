@@ -1,5 +1,6 @@
 import type { OcraPlugin, ReviewEvent } from "@open-cr-agent/core";
 import type { CloudDeps } from "../../cloud/deps.js";
+import type { KeyInput } from "../../io/countdown.js";
 import type { NpmRunner } from "../../plugins/npm.js";
 import type { RuntimeLoaders } from "./runtimes.js";
 
@@ -23,6 +24,8 @@ export interface ReviewDeps {
   sessionKey?(): Promise<string>;
   // Reads stdin up to `max` bytes, for ocra fix --finding -; only tests replace it.
   readStdin?(max: number): Promise<string>;
+  // The terminal's keys, when stdin is one: ocra ship's Esc to cancel.
+  keys?: KeyInput;
   // Calls the handler on Ctrl-C or SIGTERM; returns a function that stops listening.
   onInterrupt?(handler: () => void): () => void;
   // Each review event, after the plugins and the progress lines: ocra serve streams them.

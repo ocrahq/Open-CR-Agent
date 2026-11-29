@@ -4,21 +4,18 @@ import {
   type MendLevel,
   type MendResult,
   mendFindingsSchema,
-  mendResultSchema,
   mendStateSchema,
 } from "@open-cr-agent/cloud-contract";
-import { treeSitterSyntax } from "@open-cr-agent/code-graph";
-import { addUsage, emptyUsage, type Usage } from "@open-cr-agent/core";
-import { type MendRound, mendRound, type StoredFinding } from "@open-cr-agent/core/internal";
+import type { StoredFinding } from "@open-cr-agent/core/internal";
 import { EXIT } from "../io/exit.js";
 import { forTerminal } from "../io/terminal.js";
 import { UsageError } from "../io/usage-error.js";
 import { changeOf } from "./change-flags.js";
 import { expectedHead, maxCost, readJsonInput, storedFinding } from "./fix-input.js";
+import { runMendRound } from "./mend-round.js";
 import { parseLocalTarget, type ReviewArgs } from "./review/args.js";
 import type { ReviewDeps } from "./review/deps.js";
-import { startRuntime } from "./review/execute-run.js";
-import { type ReviewIo, resolveRun } from "./review/resolve-run.js";
+import type { ReviewIo } from "./review/resolve-run.js";
 
 export const MEND_USAGE = `Usage: ocra mend (--pr <n> | --mr <n> | --from <ref> [--to <ref>] | --commit <sha>)
                  (--findings <file|-> | --checks | --conflicts) [options]
@@ -94,7 +91,6 @@ to; 2 usage, input or configuration errors, or a runtime that cannot start.
 const MAX_FINDINGS_BYTES = 2 * 1024 * 1024;
 const MAX_STATE_BYTES = 256 * 1024;
 const MAX_PROTECTED = 100;
-const MAX_CHECK_NAME_CHARS = 200;
 
 export async function mendCommand(argv: string[], io: ReviewIo, deps: ReviewDeps): Promise<number> {
   const { values } = parseArgs({
@@ -175,43 +171,29 @@ export async function mendCommand(argv: string[], io: ReviewIo, deps: ReviewDeps
     ...change,
     ...(values.config !== undefined ? { configFile: values.config } : {}),
   };
-  const run = await resolveRun(reviewArgs, io, deps, { logged: false });
-  const { runtime, stopCloud } = await startRuntime(run, deps, {});
-  const stopListening = deps.onInterrupt?.(() => run.interrupt.abort());
-  let usage: Usage = emptyUsage();
-  try {
-    const limit = maxCostUsd ?? run.config.maxCostUsd;
-    const round = await mendRound({
+  const ran = await runMendRound(
+    reviewArgs,
+    {
       findings,
       ...(values.checks ? { checks: true } : {}),
       ...(values.conflicts ? { conflicts: true } : {}),
-      vcs: run.vcs,
-      runtime,
-      syntax: treeSitterSyntax(),
       level,
-      effort: run.config.effort,
-      roles: run.config.roles,
       protectedPaths,
       ...(state ? { state } : {}),
       ...(head !== undefined ? { expectedHead: head } : {}),
-      ...(limit !== undefined ? { maxCostUsd: limit } : {}),
-      signal: run.interrupt.signal,
-      onUsage: (spent) => (usage = addUsage(usage, spent)),
-    });
-    if (run.interrupt.signal.aborted) return EXIT.interrupted;
-    for (const warning of round.warnings) run.warn(warning);
-    const result = mendResultSchema.parse(resultOf(round, usage));
-    if (values.json) io.out.write(`${JSON.stringify(result)}\n`);
-    else for (const line of itemLines(result, findings)) io.out.write(`${line}\n`);
-    io.err.write(`[ocra] ${said(result)}; $${usage.costUsd.toFixed(4)}\n`);
-    return result.outcome === "head_moved" || result.outcome === "not_writable"
-      ? EXIT.notCommitted
-      : EXIT.ok;
-  } finally {
-    stopListening?.();
-    stopCloud();
-    await runtime.dispose?.();
-  }
+      ...(maxCostUsd !== undefined ? { maxCostUsd } : {}),
+    },
+    io,
+    deps,
+  );
+  if (ran === "interrupted") return EXIT.interrupted;
+  const { result, usage } = ran;
+  if (values.json) io.out.write(`${JSON.stringify(result)}\n`);
+  else for (const line of itemLines(result, findings)) io.out.write(`${line}\n`);
+  io.err.write(`[ocra] ${said(result)}; $${usage.costUsd.toFixed(4)}\n`);
+  return result.outcome === "head_moved" || result.outcome === "not_writable"
+    ? EXIT.notCommitted
+    : EXIT.ok;
 }
 
 function levelOf(value: string | undefined): MendLevel {
@@ -219,34 +201,6 @@ function levelOf(value: string | undefined): MendLevel {
   const level = MEND_LEVELS.find((l) => l === value);
   if (!level) throw new UsageError(`--level must be one of ${MEND_LEVELS.join(", ")}`);
   return level;
-}
-
-function resultOf(round: MendRound, usage: Usage): MendResult {
-  return {
-    headSha: round.headSha,
-    outcome: round.outcome,
-    stopped: round.stopped ?? null,
-    commitSha: round.sha ?? null,
-    mergeParent: round.mergeParent ?? null,
-    items: round.items.map((item) => ({
-      fingerprint: item.id,
-      check: item.check?.slice(0, MAX_CHECK_NAME_CHARS) ?? null,
-      conflict: item.conflict ?? null,
-      resolved: item.resolved ?? null,
-      regions: (item.regions ?? []).map((r) => ({
-        line: r.line,
-        ours: r.ours.join("\n"),
-        theirs: r.theirs.join("\n"),
-        resolved: r.lines.join("\n"),
-      })),
-      outcome: item.outcome,
-      reason: item.reason ?? null,
-      cause: item.cause ?? null,
-      edits: (item.edits ?? []).map((e) => ({ ...e })),
-    })),
-    state: round.state,
-    usage,
-  };
 }
 
 function itemLines(result: MendResult, findings: readonly StoredFinding[]): string[] {

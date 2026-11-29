@@ -1,10 +1,21 @@
 import { OcraError } from "@open-cr-agent/core";
+import { UsageError } from "../io/usage-error.js";
 import type { ReviewDeps } from "./review/deps.js";
 
 // Where a command opens or finds change requests of its own.
 export interface ProposalPlace {
   platform: "github" | "gitlab";
   repository?: string;
+}
+
+// The platform --repo or --project names, if either does.
+export function namedPlace(values: { repo?: string; project?: string }): ProposalPlace | undefined {
+  if (values.repo !== undefined && values.project !== undefined) {
+    throw new UsageError("--repo is GitHub's and --project GitLab's: pass one");
+  }
+  if (values.repo !== undefined) return { platform: "github", repository: values.repo };
+  if (values.project !== undefined) return { platform: "gitlab", repository: values.project };
+  return undefined;
 }
 
 // The platform no flag named: the CI it runs in, else origin's host, else

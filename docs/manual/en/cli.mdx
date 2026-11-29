@@ -472,6 +472,29 @@ Each entry of `items` is one finding, in the order given, then one failed check 
 
 `edits` replace whole lines `startLine` to `endLine` of `path` at `headSha`; it is empty unless the item is `fixed` or `proposed`, and always for a conflicted file, whose `resolved` holds the whole file when it is `proposed` (`null` otherwise). Its `regions` then list each conflicted region as it was answered, for a person to read without the whole file: `line` is where the answer starts in `resolved`, `ours` the change request's lines, `theirs` the base branch's and `resolved` the lines written, each joined by newlines; it is empty for every other item (v0.23.0). An item's `cause` says what failed when its `reason` is `failed`, with the values [`ocra fix`](#ocra-fix) gives, and is `null` otherwise (v0.21.0). Usage, input and configuration errors, and a runtime that cannot start, exit `2`. The shapes are `mendResultSchema`, `mendStateSchema` and `mendFindingsSchema` in `@open-cr-agent/cloud-contract` ([ADR-0078](https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/adr/0078-fix-loop.md)). Reviewers' requests are planned. New in v0.20.0; the task with the `edit` tool in v0.21.0; failed checks and merge conflicts in v0.22.0.
 
+## ocra ship
+
+Takes the current branch to ready to merge (beta). ocra reviews the branch's commits since the trunk, fixes the critical findings and warnings it can, commits the fixes, pushes the branch, opens a draft pull or merge request, then watches it: when its checks fail or it conflicts with the base branch, one round of [`ocra mend`](#ocra-mend) fixes that and pushes one commit. ocra never approves, merges or force-pushes; ready to merge is where it stops.
+
+```bash
+ocra ship              # review, fix, commit, push, open a draft, then watch it
+ocra ship 92           # watch pull request #92, already open
+ocra ship stop         # stop the watch of this branch's change request
+ocra ship --yes        # outside a terminal: commit and push without the wait
+```
+
+| Option | Meaning |
+|---|---|
+| `--yes` | Commit and push without the 3 seconds to cancel. Needed when ocra is not in a terminal |
+| `--repo`, `--project` | The GitHub repository or GitLab project, as for `ocra stack` (default: the CI variables, else `origin`) |
+| `--max-cost-usd <n>` | Spend limit for the review, and for the watch's rounds together |
+
+**Before the push.** The branch must have commits on top of the trunk, its own name (not the trunk's, not a detached HEAD) and a clean worktree. ocra reviews the range as [`ocra review --from`](#ocra-review) would, then writes checked fixes, as `ocra mend --level propose` does, for each critical finding and warning the change brought in that is not marked low confidence. Suggestions and findings in code the change did not touch stay the author's. The fixes are written into the files and committed as one commit, with the author's git identity and hooks, whose message lists the findings it fixes; then the branch is pushed, an ordinary push that sets its upstream. In a terminal each step waits 3 seconds first: Esc cancels it, doing nothing goes ahead. A cancelled commit leaves the fixes in the files; a cancelled push leaves the commit, and says how to undo it. When the branch already has an open change request, ocra pushes to it and opens nothing.
+
+**The watch.** ocra reads the change request every minute. When its head is new, or its checks were still running, it runs one round of `ocra mend --checks --conflicts --level commit` on it: the checks that failed (and do not fail on the base branch) and the conflicts with the base branch, each fixed as one commit pushed to the branch, never forced, with a comment that says how to revert it. It prints one line for each thing that happened: a fix pushed, checks still running, ready to merge as far as checks and conflicts go, or what it left for a person. Fixes the watch pushes reach the clone with `git pull`. The watch ends when the change request merges or closes, after 7 days, on `ocra ship stop` or Ctrl-C (a round under way finishes its commit first), when ocra reaches the 6 rounds or the spend limit of `ocra mend`, when the token cannot push to the branch, or after 5 failures in a row. One process watches a change request at a time; the rounds' count is kept in `ship/` under ocra's configuration directory, so a watch started again counts on from where the last stopped.
+
+The watch fixes failed checks and conflicts; new review comments and findings stay the author's. ocra Cloud's Ship settings (which findings are fixed, per repository) do not apply to `ocra ship` yet: it uses the fixed policy above. Needs `GITHUB_TOKEN` (or `GH_TOKEN`) or `GITLAB_TOKEN` that can push to the branch. See [ADR-0085](https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/adr/0085-ocra-ship-local.md).
+
 ## ocra metrics
 
 Counts over the finished reviews in `.ocra/sessions/`, from each session's `report.json`; no model is called:

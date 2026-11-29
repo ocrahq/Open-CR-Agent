@@ -2,7 +2,7 @@ import { parseArgs } from "node:util";
 import { EXIT } from "../io/exit.js";
 import type { Output } from "../io/output.js";
 import { UsageError } from "../io/usage-error.js";
-import type { ProposalPlace } from "./platform-place.js";
+import { namedPlace } from "./platform-place.js";
 import type { ReviewDeps } from "./review/deps.js";
 import { StackGit } from "./stack/git.js";
 import { stackHost } from "./stack/host.js";
@@ -68,7 +68,7 @@ export async function stackCommand(
   const root = await git.run(["rev-parse", "--show-toplevel"]);
   await git.assertNoRebase();
   const trunk = await git.trunk();
-  const place = placeOf(values);
+  const place = namedPlace(values);
   const host = () => stackHost(root, place, deps, (m) => io.err.write(`warning: ${m}\n`));
   const tooMany = (n: number) => {
     if (rest.length > n) throw new UsageError(`Too many arguments for ocra stack ${command}`);
@@ -144,13 +144,4 @@ export async function stackCommand(
     return EXIT.ok;
   }
   throw new UsageError(`Unknown stack command: ${command}`);
-}
-
-function placeOf(values: { repo?: string; project?: string }): ProposalPlace | undefined {
-  if (values.repo !== undefined && values.project !== undefined) {
-    throw new UsageError("--repo is GitHub's and --project GitLab's: pass one");
-  }
-  if (values.repo !== undefined) return { platform: "github", repository: values.repo };
-  if (values.project !== undefined) return { platform: "gitlab", repository: values.project };
-  return undefined;
 }
