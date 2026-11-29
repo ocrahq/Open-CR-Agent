@@ -40,6 +40,20 @@ describe("the agents-md reviewer and the repository's guidelines", () => {
     expect(await planned(without)).toBe(0);
   });
 
+  it("tells the runtime which reviewers' first answer is usually their last", async () => {
+    const rt = runtime(async function* (spec) {
+      yield { type: "done", taskId: spec.taskId };
+    });
+    await review({
+      vcs: vcs({ "AGENTS.md": "Build with npm run build." }, liteChange),
+      runtime: rt,
+      reviewers: [correctnessReviewer, agentsMdReviewer],
+      stages: { verify: false },
+    });
+    const final = Object.fromEntries(rt.specs.map((s) => [s.reviewer, s.firstAnswerUsuallyFinal]));
+    expect(final).toEqual({ correctness: undefined, "agents-md": true });
+  });
+
   it("gives each reviewer the sections its scope allows", async () => {
     const agents = "# Rules\n\nTest everything.\n\n## `web/`\n\nUse the tokens.";
     const prompts = async (guidelineScope?: "matched" | "reviewer") => {

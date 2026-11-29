@@ -151,6 +151,36 @@ describe("DirectRuntime on a Messages endpoint", () => {
     ]);
   });
 
+  it("stores a task whose first answer is usually its last from its second request on", async () => {
+    const server = await endpoint([
+      { toolCalls: [{ name: "read_file", input: { path: "src/a.ts" } }] },
+      DONE,
+    ]);
+    const spec = {
+      ...task(),
+      userPrompt: "change files",
+      sharedPrefixes: [6],
+      firstAnswerUsuallyFinal: true,
+    };
+    await collect(runtime(server.url).runTask(spec, signal()));
+
+    const mark = { cache_control: { type: "ephemeral" } };
+    const [first, second] = server.seen;
+    expect(first?.body.system).toEqual([{ type: "text", text: "system", ...mark }]);
+    expect(first?.body.messages).toEqual([
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "change", ...mark },
+          { type: "text", text: " files" },
+        ],
+      },
+    ]);
+    expect(second?.body.messages.at(-1)?.content).toEqual([
+      expect.objectContaining({ type: "tool_result", ...mark }),
+    ]);
+  });
+
   it("only ends a block at a start past the two a task can mark", async () => {
     const server = await endpoint([
       { text: "Reviewed.", toolCalls: [{ name: "task_done", input: {} }] },

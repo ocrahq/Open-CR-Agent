@@ -114,6 +114,7 @@ export async function runJob(
       systemPrompt: prepared.prompt.system,
       userPrompt: prepared.prompt.user,
       sharedPrefixes: prepared.prompt.shared,
+      ...(job.reviewer.firstAnswerUsuallyFinal ? { firstAnswerUsuallyFinal: true } : {}),
       context: plan.context,
       timeoutMs: options.taskTimeoutMs,
     },

@@ -73,6 +73,8 @@ interface DialogueStart {
   // The dialogue is one request and its answer: nothing reads what the
   // request would store in a provider's prompt cache.
   oneRequest?: boolean;
+  // AgentTaskSpec.firstAnswerUsuallyFinal.
+  firstAnswerUsuallyFinal?: boolean;
   // The model calls tools as text from the first request on.
   textTools?: boolean;
   // The run's requests that store a start for each other, on a wire that

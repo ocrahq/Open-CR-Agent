@@ -57,13 +57,23 @@ type Turn = Exclude<Anthropic.MessageParam, { role: "system" }>;
 // step, and storing costs a quarter more than sending, so its conversation
 // goes unmarked; its system prompt stays marked for the other calls of its
 // kind. The first request waits for the answer to another that is storing
-// the same start to begin (ADR-0072).
-export const anthropicWire: Wire = ({ endpoint, model, price, system, oneRequest, starts }) => {
+// the same start to begin (ADR-0072). An agent whose first answer is usually
+// its last stores its conversation from the second request on (ADR-0084).
+export const anthropicWire: Wire = ({
+  endpoint,
+  model,
+  price,
+  system,
+  oneRequest,
+  firstAnswerUsuallyFinal,
+  starts,
+}) => {
   const client = clientOf(endpoint);
   const secrets = endpoint.apiKey ? [endpoint.apiKey] : [];
   const messages: Turn[] = [];
   // What the first request stores for the run's other conversations.
   let opening: string | undefined;
+  let asked = false;
 
   return {
     say: (text, shared = []) => {
@@ -78,6 +88,8 @@ export const anthropicWire: Wire = ({ endpoint, model, price, system, oneRequest
     ask: async (tools, settings, signal): Promise<Answer> => {
       const begun = opening === undefined ? undefined : await starts?.claim(opening, signal);
       opening = undefined;
+      const store = !oneRequest && (asked || !firstAnswerUsuallyFinal);
+      asked = true;
       const send = (request: Request) =>
         onceMore(() => stream(client, request, price, secrets, signal, begun), signal).finally(
           begun,
@@ -86,7 +98,7 @@ export const anthropicWire: Wire = ({ endpoint, model, price, system, oneRequest
         model,
         max_tokens: MAX_OUTPUT_TOKENS,
         system: [{ type: "text", text: system, ...CACHED }],
-        messages: oneRequest ? messages : withBreakpoint(messages),
+        messages: store ? withBreakpoint(messages) : messages,
         ...(tools.length > 0 ? { tools: tools.map(toolSpec) } : {}),
         ...effortParams(sent.effort),
       });

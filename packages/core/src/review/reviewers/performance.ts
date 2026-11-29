@@ -85,6 +85,7 @@ export const performanceReviewer: ReviewerDefinition = {
   category: "performance",
   modelTier: "standard",
   systemPrompt: SYSTEM_PROMPT,
+  firstAnswerUsuallyFinal: true,
   scope: {
     minTier: "full",
     focus: { words: HOT_PATH_WORDS, minTier: "lite" },

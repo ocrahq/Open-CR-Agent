@@ -86,6 +86,10 @@ export interface AgentTaskSpec {
   // call sent ends (ADR-0066). A runtime whose provider caches the prefixes
   // it is shown marks them; any other leaves them alone.
   sharedPrefixes?: readonly number[];
+  // ReviewerDefinition.firstAnswerUsuallyFinal: a runtime whose provider
+  // charges more to store a prompt than to send it leaves the first request's
+  // own text unstored (ADR-0084).
+  firstAnswerUsuallyFinal?: boolean;
   context: ReviewContext;
   // The task's own tools in place of the review's. Only a runtime that
   // declares `toolsets` reads it.

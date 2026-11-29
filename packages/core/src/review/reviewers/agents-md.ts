@@ -46,5 +46,6 @@ export const agentsMdReviewer: ReviewerDefinition = {
   category: "guidelines",
   modelTier: "light",
   systemPrompt: SYSTEM_PROMPT,
+  firstAnswerUsuallyFinal: true,
   scope: { minTier: "lite", ignore: [...TEST_FILES], requiresGuidelines: true, span: "change" },
 };

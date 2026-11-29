@@ -91,6 +91,8 @@ export interface AgentTaskSpec {
     // (undocumented)
     effort?: Effort;
     // (undocumented)
+    firstAnswerUsuallyFinal?: boolean;
+    // (undocumented)
     models?: readonly string[];
     // (undocumented)
     modelTier: ModelTier;
@@ -1835,6 +1837,8 @@ export interface ReviewContext {
 export interface ReviewerDefinition {
     // (undocumented)
     category: string;
+    // (undocumented)
+    firstAnswerUsuallyFinal?: boolean;
     // (undocumented)
     id: string;
     // (undocumented)

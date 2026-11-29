@@ -144,6 +144,7 @@ export class DirectRuntime implements AgentRuntime {
       system: spec.systemPrompt,
       user: spec.userPrompt,
       ...(spec.sharedPrefixes ? { shared: spec.sharedPrefixes } : {}),
+      ...(spec.firstAnswerUsuallyFinal ? { firstAnswerUsuallyFinal: true } : {}),
       tools: spec.toolset ? [...readTools, ...spec.toolset.tools] : this.tools,
       context: spec.context,
       maxSteps: MAX_AGENT_STEPS,

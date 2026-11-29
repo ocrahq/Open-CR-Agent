@@ -31,4 +31,7 @@ export interface ReviewerDefinition {
   systemPrompt: string;
   scope?: ReviewerScope;
   rules?: RuleSet;
+  // Nearly every task of the reviewer ends at its first answer (measured on
+  // the eval's runs), so nothing reads what that request would store.
+  firstAnswerUsuallyFinal?: boolean;
 }
