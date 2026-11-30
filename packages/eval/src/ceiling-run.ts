@@ -11,6 +11,7 @@ import {
   summarizeCeiling,
 } from "./ceiling.js";
 import { benchmarkEnv, exec } from "./exec.js";
+import { git } from "./git.js";
 import { untouchedPaths } from "./golden.js";
 import type { Dataset, Instance } from "./instance.js";
 import { prepareRepository, UnavailableCommitError } from "./repos.js";
@@ -74,26 +75,21 @@ export async function classifyChange(
 ): Promise<ClassifiedChange> {
   const dir = await (options.prepare ?? prepareRepository)(options.reposDir, instance);
   const preview = await planChange(dir, instance, options.command);
-  const diff = await exec(
-    "git",
-    [
-      "-c",
-      "core.quotepath=true",
-      "diff",
-      "--no-color",
-      "--no-ext-diff",
-      "--no-textconv",
-      "--find-renames",
-      "--src-prefix=a/",
-      "--dst-prefix=b/",
-      "--end-of-options",
-      `${instance.baseCommit}...${instance.headCommit}`,
-      "--",
-    ],
-    { cwd: dir },
-  );
-  if (diff.exitCode !== 0) throw new Error(`git diff failed: ${diff.stderr.trim()}`);
-  const files = parseUnifiedDiff(diff.stdout);
+  const diff = await git(dir, [
+    "-c",
+    "core.quotepath=true",
+    "diff",
+    "--no-color",
+    "--no-ext-diff",
+    "--no-textconv",
+    "--find-renames",
+    "--src-prefix=a/",
+    "--dst-prefix=b/",
+    "--end-of-options",
+    `${instance.baseCommit}...${instance.headCommit}`,
+    "--",
+  ]);
+  const files = parseUnifiedDiff(diff);
   const untouched = untouchedPaths(instance, new Set(files.map((f) => f.newPath)));
   if (untouched.length > 0) {
     throw new Error(`the case names files the change does not touch: ${untouched.join(", ")}`);

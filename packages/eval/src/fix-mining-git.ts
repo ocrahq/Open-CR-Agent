@@ -1,5 +1,4 @@
 import { type FixCommit, fixedFiles, MAX_FIX_FILES } from "@open-cr-agent/vcs-local/internal";
-import { exec } from "./exec.js";
 import {
   claimsFrom,
   type IntroducingCommit,
@@ -7,21 +6,13 @@ import {
   parseBlame,
   rewrittenRanges,
 } from "./fix-mining.js";
-import { GIT_ENV } from "./repos.js";
+import { git } from "./git.js";
 
 // The git half of fix mining. Every call reads objects only (log, diff,
 // blame, show): nothing is checked out and nothing from the repository runs.
 // Commit ids reach git only after the hex check of its own output.
 
 const SHA = /^[0-9a-f]{40}$/;
-async function git(dir: string, args: readonly string[]): Promise<string> {
-  const result = await exec("git", ["--no-pager", ...args], { cwd: dir, env: GIT_ENV });
-  if (result.exitCode !== 0) {
-    throw new Error(`git ${args[0]} failed: ${result.stderr.trim().split("\n")[0] ?? ""}`);
-  }
-  return result.stdout;
-}
-
 // What one fix blames: the introduced lines it rewrote, as claims, or the
 // reason it was skipped.
 export async function blameFix(

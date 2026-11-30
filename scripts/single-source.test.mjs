@@ -23,6 +23,13 @@ const OWNED = [
     within: "packages/",
   },
   {
+    // ocra-build.ts reads ocra's own checkout, not a benchmark clone.
+    concept: "git in a benchmark clone (eval's git and tryGit)",
+    again: /\bexec\(\s*"git"/,
+    owners: ["packages/eval/src/git.ts", "packages/eval/src/ocra-build.ts"],
+    within: "packages/eval/",
+  },
+  {
     concept: "cutting text to a length (clip)",
     again: /\.slice\(0, [^)]*\)\}…`/,
     owners: ["packages/core/src/text.ts"],

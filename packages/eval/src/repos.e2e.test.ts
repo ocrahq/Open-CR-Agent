@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { scratchRepo } from "@open-cr-agent/test-support";
 import { afterEach, describe, expect, it } from "vitest";
 import { exec } from "./exec.js";
-import { checkoutArgs, GIT_ENV, rootFiles } from "./repos.js";
+import { GIT_ENV } from "./git.js";
+import { checkoutArgs, rootFiles } from "./repos.js";
 
 const dirs: string[] = [];
 afterEach(() => {

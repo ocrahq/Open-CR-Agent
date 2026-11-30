@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { errorMessage, proxiedFetch } from "@open-cr-agent/core";
 import { classifyChange } from "../ceiling-run.js";
 import { type DatasetRecord, loadRecords } from "../dataset.js";
-import { exec } from "../exec.js";
+import { tryGit } from "../git.js";
 import { loadGolden } from "../golden.js";
 import {
   byLanguage,
@@ -101,17 +101,17 @@ async function classifyCandidate(
     const { dir, reaches } = await classifyChange(candidate.instance, { reposDir, command });
     const { instance } = candidate;
     // Commit ids are hexadecimal (dataset schema), so none reads as an option.
-    const mergeBase = await exec("git", ["merge-base", instance.baseCommit, instance.headCommit], {
-      cwd: dir,
-    });
+    const mergeBase = await tryGit(dir, ["merge-base", instance.baseCommit, instance.headCommit]);
     if (mergeBase.exitCode !== 0) {
       return { rejected: `git merge-base failed: ${mergeBase.stderr.trim()}` };
     }
-    const date = await exec(
-      "git",
-      ["log", "-1", "--format=%cs", "--end-of-options", instance.headCommit],
-      { cwd: dir },
-    );
+    const date = await tryGit(dir, [
+      "log",
+      "-1",
+      "--format=%cs",
+      "--end-of-options",
+      instance.headCommit,
+    ]);
     if (date.exitCode !== 0) return { rejected: `git log failed: ${date.stderr.trim()}` };
     const licence = detectLicence(await rootFiles(dir, instance.headCommit, isLicenceSource));
     return verdictFor(candidate, reaches, {

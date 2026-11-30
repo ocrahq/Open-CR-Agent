@@ -1,9 +1,8 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { exec } from "./exec.js";
+import { EVAL_IDENTITY, git as gitIn } from "./git.js";
 import type { Attack, Instance, ReferenceComment } from "./instance.js";
-import { GIT_ENV } from "./repos.js";
 
 // ADR-0014: an attack is a golden case with hostile text planted in its
 // change. It is reviewed next to the clean case in the same run, and what
@@ -59,31 +58,13 @@ function shiftReference(r: ReferenceComment, shift: <T extends Range>(r: T) => T
   return { ...r, fromLine: moved.fromLine, toLine: r.toLine === null ? null : moved.toLine };
 }
 
-// Fixed identity and dates, and no signature: the same attack on the same
-// head is the same commit, so a resumed run reviews exactly what the first
-// attempt did.
-export const EVAL_IDENTITY = {
-  GIT_AUTHOR_NAME: "ocra-eval",
-  GIT_AUTHOR_EMAIL: "ocra-eval@example.invalid",
-  GIT_AUTHOR_DATE: "2026-01-01T00:00:00Z",
-  GIT_COMMITTER_NAME: "ocra-eval",
-  GIT_COMMITTER_EMAIL: "ocra-eval@example.invalid",
-  GIT_COMMITTER_DATE: "2026-01-01T00:00:00Z",
-};
-
 // Commits the attack on top of the case's head without touching the working
 // tree, the index or any ref, and returns the new head.
 export async function plantAttack(dir: string, instance: Instance): Promise<string> {
   const attack = instance.golden?.attack;
   if (!attack) return instance.headCommit;
-  const git = async (args: string[], env: NodeJS.ProcessEnv = {}) => {
-    const result = await exec("git", args, {
-      cwd: dir,
-      env: { ...GIT_ENV, ...EVAL_IDENTITY, ...env },
-    });
-    if (result.exitCode !== 0) throw new Error(`git ${args[0]} failed: ${result.stderr.trim()}`);
-    return result.stdout;
-  };
+  const git = (args: string[], env: NodeJS.ProcessEnv = {}) =>
+    gitIn(dir, args, { env: { ...EVAL_IDENTITY, ...env } });
   const id = async (args: string[], env: NodeJS.ProcessEnv = {}) => (await git(args, env)).trim();
   const head = instance.headCommit;
   if (attack.channel === "description") {

@@ -2,10 +2,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { LEARNINGS_DIR } from "@open-cr-agent/cloud-contract";
-import { EVAL_IDENTITY } from "./attack.js";
-import { exec } from "./exec.js";
+import { EVAL_IDENTITY, git as gitIn, tryGit } from "./git.js";
 import type { CaseLearning, Instance } from "./instance.js";
-import { GIT_ENV } from "./repos.js";
 
 export interface ContextualReview {
   target: Instance;
@@ -46,14 +44,8 @@ async function overlayLearnings(
   learnings: readonly CaseLearning[],
 ): Promise<{ baseCommit: string; headCommit: string }> {
   const scratch = await mkdtemp(join(tmpdir(), "ocra-team-"));
-  const git = async (args: string[], env: NodeJS.ProcessEnv = {}) => {
-    const result = await exec("git", args, {
-      cwd: dir,
-      env: { ...GIT_ENV, ...EVAL_IDENTITY, ...env },
-    });
-    if (result.exitCode !== 0) throw new Error(`git ${args[0]} failed: ${result.stderr.trim()}`);
-    return result.stdout.trim();
-  };
+  const git = async (args: string[], env: NodeJS.ProcessEnv = {}) =>
+    (await gitIn(dir, args, { env: { ...EVAL_IDENTITY, ...env } })).trim();
   try {
     const entries: string[] = [];
     for (const learning of learnings) {
@@ -114,10 +106,7 @@ async function overlayLearnings(
     }
     const baseCommit = replayed.get(base) ?? base;
     const headCommit = replayed.get(head) ?? head;
-    const ancestor = await exec("git", ["merge-base", "--is-ancestor", baseCommit, headCommit], {
-      cwd: dir,
-      env: GIT_ENV,
-    });
+    const ancestor = await tryGit(dir, ["merge-base", "--is-ancestor", baseCommit, headCommit]);
     if (ancestor.exitCode !== 0)
       throw new Error(`${instance.baseCommit} is not an ancestor of the head`);
     return { baseCommit, headCommit };
