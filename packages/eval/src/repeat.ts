@@ -5,6 +5,7 @@ import { readJson } from "./golden.js";
 import { confidenceInterval, type Interval } from "./interval.js";
 import { renderProvenance } from "./provenance.js";
 import { checkRunFile } from "./run-files.js";
+import { mean } from "./stats.js";
 
 // A run made with --repeat k: k ordinary runs in r1/ … rk/ under the run
 // directory, and this file beside them.
@@ -62,8 +63,7 @@ export function summarizeRepeats(runs: readonly Repetition[]): RepeatSummary {
 
 export function renderRepeats(label: string, summary: RepeatSummary, first?: SavedSummary): string {
   const rows = Object.entries(summary.metrics).map(([name, m]) => {
-    const mean = m.values.reduce((s, v) => s + v, 0) / m.values.length;
-    return `| ${name} | ${formatValue(mean, true)} | ${m.interval ? formatInterval(m.interval, true) : "needs two runs"} | ${m.values.map((v) => formatValue(v, true)).join(", ")} |`;
+    return `| ${name} | ${formatValue(mean(m.values), true)} | ${m.interval ? formatInterval(m.interval, true) : "needs two runs"} | ${m.values.map((v) => formatValue(v, true)).join(", ")} |`;
   });
   return [
     `# Repeated run ${label} (${summary.repeat} runs)`,

@@ -11,6 +11,7 @@ import { matchComments, type SemanticJudge } from "./match.js";
 import type { InstanceResult } from "./results.js";
 import { toGeneratedComment } from "./score.js";
 import type { DropStage, MatchableFinding, SessionTrace } from "./session-trace.js";
+import { ratio } from "./stats.js";
 
 // A finding as the maintainer sees it when labeling, and as failures list it.
 export interface GoldenFinding {
@@ -363,8 +364,4 @@ function toGoldenFinding(caseId: string, finding: OutputFinding): GoldenFinding 
 function inRange(finding: OutputFinding, range: ForbiddenRange): boolean {
   if (finding.file !== range.path || !finding.lines) return false;
   return finding.lines.start <= range.toLine && range.fromLine <= finding.lines.end;
-}
-
-function ratio(numerator: number, denominator: number): number {
-  return denominator === 0 ? 0 : numerator / denominator;
 }

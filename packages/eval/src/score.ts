@@ -17,6 +17,7 @@ import {
   qualityMetrics,
 } from "./metrics.js";
 import type { InstanceResult } from "./results.js";
+import { ratio, sum } from "./stats.js";
 import { type Truncation, truncationOf } from "./truncation.js";
 
 interface Scored {
@@ -111,7 +112,7 @@ export async function score(
     recallByCategory: recallBy(allMatches, (m) => m.reference.category),
     recallByContext: recallBy(allMatches, (m) => m.reference.context),
     usage,
-    costPerReviewedUsd: reviewedResults.length === 0 ? 0 : usage.costUsd / reviewedResults.length,
+    costPerReviewedUsd: ratio(usage.costUsd, reviewedResults.length),
     durationSeconds: { median: percentile(durations, 0.5), p90: percentile(durations, 0.9) },
     ...anchoringOf(reviewedResults),
   };
@@ -126,9 +127,7 @@ function recallBy(matches: readonly ReferenceMatch[], key: (m: ReferenceMatch) =
     groups.set(key(match), group);
   }
   return Object.fromEntries(
-    [...groups]
-      .sort()
-      .map(([name, g]) => [name, { ...g, recall: g.expected === 0 ? 0 : g.matched / g.expected }]),
+    [...groups].sort().map(([name, g]) => [name, { ...g, recall: ratio(g.matched, g.expected) }]),
   );
 }
 
@@ -158,13 +157,13 @@ function anchoringOf(
     ambiguous += a.ambiguous;
     relocationCalls += a.relocationCalls;
   }
-  const total = Object.values(byMethod).reduce((sum, n) => sum + n, 0);
+  const total = sum(Object.values(byMethod));
   return {
     anchoring: {
       byMethod,
       ambiguous,
       relocationCalls,
-      fileLevelShare: total === 0 ? 0 : byMethod.file_level / total,
+      fileLevelShare: ratio(byMethod.file_level, total),
     },
   };
 }

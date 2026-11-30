@@ -60,6 +60,12 @@ const OWNED = [
     again: /\.slice\(0, [^)]*\)\}…`/,
     owners: ["packages/core/src/text.ts"],
   },
+  {
+    concept: "a sum, a mean and a share of nothing in eval (sum, mean, ratio)",
+    again: /reduce\(\((\w+), (\w+)\) => \1 \+ \2, 0\)|=== 0 \? 0 : [^;\n]*\//,
+    owners: ["packages/eval/src/stats.ts"],
+    within: "packages/eval/",
+  },
 ];
 
 describe("single source of truth", () => {

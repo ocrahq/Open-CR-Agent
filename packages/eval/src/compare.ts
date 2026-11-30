@@ -1,6 +1,7 @@
 import { confidenceInterval, type Interval, testVerdict, twoSampleTest } from "./interval.js";
 import { provenanceWarnings } from "./provenance.js";
 import type { RunInfo, RunSummary } from "./report.js";
+import { mean } from "./stats.js";
 
 export interface SavedSummary {
   info?: RunInfo;
@@ -186,10 +187,6 @@ function asList(s: SavedSummary | readonly SavedSummary[]): readonly SavedSummar
 function values(metric: Metric, runs: readonly SavedSummary[]): number[] | undefined {
   const all = runs.map((s) => metric.value(s));
   return all.length > 0 && all.every((v) => v !== undefined) ? (all as number[]) : undefined;
-}
-
-function mean(values: readonly number[]): number {
-  return values.reduce((sum, v) => sum + v, 0) / values.length;
 }
 
 export function formatValue(value: number, percent: boolean): string {

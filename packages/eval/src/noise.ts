@@ -1,4 +1,5 @@
 import type { SavedSummary } from "./compare.js";
+import { mean } from "./stats.js";
 import { DEFAULT_VERDICT, recallVerdict, type VerdictOptions } from "./verdict.js";
 
 // The noise baseline (eval plan §4.4): k repeats of one setup, split into two
@@ -102,10 +103,6 @@ function recallOf(run: SavedSummary): number | undefined {
     found += required.filter((claim) => claim.found).length;
   }
   return expected === 0 ? undefined : found / expected;
-}
-
-function mean(values: readonly number[]): number {
-  return values.reduce((total, v) => total + v, 0) / values.length;
 }
 
 function sampleSd(values: readonly number[]): number {

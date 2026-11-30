@@ -1,4 +1,5 @@
 import { CONTEXT_SOURCES, type ContextSource } from "@open-cr-agent/core/internal";
+import { ratio } from "./stats.js";
 
 // What `ocra-eval context` reads of each case's plan: its tasks' first
 // prompts by source (ADR-0057).
@@ -59,7 +60,7 @@ export function summarizeContext(cases: readonly CaseContext[]): ContextSummary 
   }
   const sources = [...sums.values()].map((s) => ({
     ...s,
-    meanPerTask: s.tasks === 0 ? 0 : Math.round(s.tokens / s.tasks),
+    meanPerTask: Math.round(ratio(s.tokens, s.tasks)),
   }));
   return { cases: cases.length, tasks, promptTokens, sources };
 }

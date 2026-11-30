@@ -1,4 +1,5 @@
 import type { ReferenceMatch } from "./match.js";
+import { ratio } from "./stats.js";
 
 export interface Counts {
   expected: number;
@@ -56,14 +57,10 @@ export function qualityMetrics(c: Counts): QualityMetrics {
   return {
     precision,
     recall,
-    f1: precision + recall === 0 ? 0 : (2 * precision * recall) / (precision + recall),
+    f1: ratio(2 * precision * recall, precision + recall),
     linePrecision: ratio(c.lineMatches, c.generated),
     lineRecall: ratio(c.lineMatches, c.expected),
     lenientPrecision: ratio(c.lenientMatches, c.generated),
     lenientRecall: ratio(c.lenientMatches, c.expected),
   };
-}
-
-function ratio(numerator: number, denominator: number): number {
-  return denominator === 0 ? 0 : numerator / denominator;
 }

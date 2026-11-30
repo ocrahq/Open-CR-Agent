@@ -1,5 +1,6 @@
 import type { SavedSummary } from "./compare.js";
 import { lacksClaimIds } from "./golden-score.js";
+import { mean, sum } from "./stats.js";
 
 // The merge verdict on golden recall (eval plan §2, to become ADR-0035).
 // Cases are the unit that was sampled, so the interval resamples cases, not
@@ -203,15 +204,11 @@ function mulberry32(seed: number): () => number {
 }
 
 function meanCost(side: readonly SavedSummary[]): number {
-  return sum(side.map((s) => s.summary.costPerReviewedUsd)) / side.length;
+  return mean(side.map((s) => s.summary.costPerReviewedUsd));
 }
 
 function ratio(a: number, b: number): number | undefined {
   return b === 0 ? undefined : a / b;
-}
-
-function sum(values: readonly number[]): number {
-  return values.reduce((total, v) => total + v, 0);
 }
 
 function points(share: number): string {

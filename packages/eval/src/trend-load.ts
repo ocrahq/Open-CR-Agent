@@ -7,6 +7,7 @@ import { FUNNEL_STAGES } from "./funnel.js";
 import { provenanceSummarySchema } from "./provenance.js";
 import { checkRunFile } from "./run-files.js";
 import { DROP_STAGES } from "./session-trace.js";
+import { sum } from "./stats.js";
 import type { TrendRun, WrapUps } from "./trend.js";
 
 // A tree of runs as the cache or downloaded artifacts lay it out: any
@@ -130,5 +131,5 @@ async function readWrapUps(path: string): Promise<WrapUps | undefined> {
   const parsed = reportSchema.safeParse(JSON.parse(text));
   if (!parsed.success) return undefined;
   const turns = parsed.data.tasks.flatMap((t) => (t.wrapUp ? [t.wrapUp.findings] : []));
-  return { turns: turns.length, findings: turns.reduce((s, n) => s + n, 0) };
+  return { turns: turns.length, findings: sum(turns) };
 }

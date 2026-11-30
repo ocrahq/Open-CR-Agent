@@ -1,3 +1,5 @@
+import { mean as meanOf } from "./stats.js";
+
 // A 95% confidence interval for the mean of k repeated runs: the Student t
 // interval, mean ± t(0.975, k-1) · s / √k, with s the sample standard
 // deviation. It assumes the runs' numbers vary roughly normally around the
@@ -25,7 +27,7 @@ export function tQuantile(degreesOfFreedom: number): number {
 export function confidenceInterval(values: readonly number[]): Interval | undefined {
   const n = values.length;
   if (n < 2) return undefined;
-  const mean = values.reduce((sum, v) => sum + v, 0) / n;
+  const mean = meanOf(values);
   const variance = values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / (n - 1);
   const half = tQuantile(n - 1) * Math.sqrt(variance / n);
   return { mean, low: mean - half, high: mean + half, n };
@@ -80,10 +82,6 @@ export function testVerdict(
 ): "better" | "worse" | "no change" {
   if (Math.abs(test.difference) <= test.critical) return "no change";
   return test.difference > 0 === higherIsBetter ? "better" : "worse";
-}
-
-function meanOf(values: readonly number[]): number {
-  return values.reduce((sum, v) => sum + v, 0) / values.length;
 }
 
 function variance(values: readonly number[]): number {

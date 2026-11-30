@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { errorMessage } from "@open-cr-agent/core";
 import { readReport } from "@open-cr-agent/core/internal";
 import { benchmarkEnv, exec } from "../exec.js";
+import { sum as sumOf } from "../stats.js";
 import { type ModelCalls, scriptedModel } from "./scripted-model.js";
 
 export interface PerfOptions {
@@ -139,7 +140,7 @@ export function gitProcesses(trace: string): PerfResult["git"] {
   for (const [, command = ""] of trace.matchAll(/trace: built-in: git (\S+)/g)) {
     byCommand[command] = (byCommand[command] ?? 0) + 1;
   }
-  const processes = Object.values(byCommand).reduce((sum, n) => sum + n, 0);
+  const processes = sumOf(Object.values(byCommand));
   return { processes, byCommand };
 }
 
