@@ -6,6 +6,18 @@ Entries come from the changesets in `.changeset/`, one per pull request that cha
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-11-30
+
+### Added
+
+- `estimateTokens` in `@open-cr-agent/core`: the token estimate the plan, the bundle sizes and the direct runtime's window share.
+- `squeeze` in `@open-cr-agent/core`: a text with every run of whitespace as one space and none at either end.
+
+### Changed
+
+- Comment commands and questions are spelled `@ocra-cloud` (`@ocra-cloud review`, `@ocra-cloud remember`, …). `@ocra` and `/ocra` still work but are deprecated. `ocra init --github` writes a comment workflow that takes all three.
+- A finding's title in the progress lines and a check's or conflict's name in `ocra mend` and `ocra ship` lose leading and trailing whitespace.
+
 ## [0.28.0] - 2026-11-30
 
 ### Added
@@ -883,7 +895,8 @@ Known limitations: recall is the weak point (the [quality page](https://ocra.maj
 
 - Agents cannot write files, run commands or browse; likely secret files cannot be read; configuration comes from the base branch; text from the change is fenced off in every prompt.
 
-[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.28.0...HEAD
+[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.25.0...v0.26.0
