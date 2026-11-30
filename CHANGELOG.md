@@ -6,6 +6,34 @@ Entries come from the changesets in `.changeset/`, one per pull request that cha
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-11-30
+
+### Added
+
+- When a coding agent ran the review, ocra names it after itself, as `ocra · Codex`, in the summary comment's heading, under each inline comment and at the start of the check's title. The `codex` runtime names Codex. A runtime names its agent with the new `AgentRuntime.agent`, and `ReviewReport.agent` carries it.
+- `ocra mend --instructions <file>` gives every fix of a round the repository maintainers' instructions, within the fixer's rules; `MAX_FIX_INSTRUCTIONS` in the contract.
+- `ocra ship` (beta) takes the current branch to ready to merge. It reviews the branch's commits since the trunk, fixes the critical findings and warnings it can, commits the fixes and pushes the branch (each after 3 seconds in which Esc cancels, or at once with `--yes`), and opens a draft pull or merge request. Then it watches it: each new head with failed checks or conflicts gets one round of `ocra mend`, pushed as one commit. The watch ends when the change request merges or closes, after 7 days, on `ocra ship stop`, or at the loop's caps. `ocra ship <n>` watches a change request already open. ocra never approves, merges or force-pushes.
+- `clip(text, max)` in `@open-cr-agent/core`: a text cut to at most `max` characters, ellipsis included, never through a surrogate pair.
+- `parseJson(text)` in `@open-cr-agent/core`: the value a JSON text holds, or undefined when the text is not JSON.
+- `ReviewerDefinition.firstAnswerUsuallyFinal` and `AgentTaskSpec.firstAnswerUsuallyFinal`: a reviewer whose tasks nearly always end at their first answer.
+
+### Changed
+
+- `ocra init` writes a workflow that pins the Action to v0.27.0.
+- A report lists the findings of one severity by path in code unit order, as git orders paths (`Makefile` before `docs/`), on every machine. The order used to follow the locale of the process.
+- A text cut to a limit (a finding's title, body and evidence, a quoted provider error) now holds the limit with its ellipsis: it used to be one character longer.
+- On the Messages wire, the agents-md and performance reviewers store their prompt for the cache from a task's second request on, not its first (ADR-0084).
+
+### Fixed
+
+- `ocra init --github` uses the single supported key required by the declared providers in the retained configuration's active model chains, without requiring its value in the shell.
+
+### Security
+
+- Refresh the container base with Debian's fixes for Perl and APT.
+- Update npm in the container image to remove vulnerable bundled dependencies.
+- Omit build-only dependencies from source-built container images.
+
 ## [0.27.0] - 2026-11-24
 
 ### Added
@@ -855,7 +883,8 @@ Known limitations: recall is the weak point (the [quality page](https://ocra.maj
 
 - Agents cannot write files, run commands or browse; likely secret files cannot be read; configuration comes from the base branch; text from the change is fenced off in every prompt.
 
-[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.27.0...HEAD
+[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.24.1...v0.25.0
