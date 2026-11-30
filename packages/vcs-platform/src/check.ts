@@ -6,8 +6,9 @@ import {
   type ReviewReport,
   type Severity,
 } from "@open-cr-agent/core";
+import { compareSeverity } from "@open-cr-agent/core/internal";
 import { byline } from "./byline.js";
-import { codeSpan, safeLine } from "./render.js";
+import { codeSpan, safeLine, severityCounts } from "./render.js";
 
 // How a review ended, as a check on the change request's head commit: a
 // verdict line for the checks list and the findings as one table. It never
@@ -20,7 +21,6 @@ export interface CheckOutcome {
 
 const MAX_TITLE_CHARS = 120;
 const MAX_ROWS = 50;
-const ORDER: readonly Severity[] = ["critical", "warning", "suggestion"];
 const LABEL: Record<Severity, string> = {
   critical: "🔴 Critical",
   warning: "🟠 Warning",
@@ -69,17 +69,11 @@ function agentPrefix(report: ReviewReport): string {
 }
 
 function counts(findings: readonly Finding[]): string {
-  if (findings.length === 0) return "no issues";
-  return ORDER.flatMap((severity) => {
-    const n = findings.filter((f) => f.severity === severity).length;
-    return n === 0 ? [] : [`${n} ${severity}${n === 1 ? "" : "s"}`];
-  }).join(", ");
+  return findings.length === 0 ? "no issues" : severityCounts(findings).join(", ");
 }
 
 function table(findings: readonly Finding[]): string {
-  const sorted = [...findings].sort(
-    (a, b) => ORDER.indexOf(a.severity) - ORDER.indexOf(b.severity),
-  );
+  const sorted = [...findings].sort((a, b) => compareSeverity(a.severity, b.severity));
   const rows = sorted
     .slice(0, MAX_ROWS)
     .map(

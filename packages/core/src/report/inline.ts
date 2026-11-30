@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { type Finding, type Severity, severitySchema, type Verification } from "../domain.js";
+import {
+  compareSeverity,
+  type Finding,
+  type Severity,
+  severityAtLeast,
+  severitySchema,
+  type Verification,
+} from "../domain.js";
 
 // Which findings a platform may post as inline comments (ADR-0076). A
 // policy never removes a finding from the report or changes the verdict: a
@@ -26,7 +33,6 @@ export const inlineSelectionSchema = z.strictObject({
   held: z.array(z.strictObject({ fingerprint: z.string(), reason: z.enum(INLINE_HOLD_REASONS) })),
 });
 
-const SEVERITY_RANK: Record<Severity, number> = { critical: 0, warning: 1, suggestion: 2 };
 const VERIFICATION_RANK: Record<Verification, number> = {
   confirmed: 0,
   uncertain: 1,
@@ -38,7 +44,7 @@ const VERIFICATION_RANK: Record<Verification, number> = {
 // depend on the order tasks ended in.
 function compareForInline(a: Finding, b: Finding): number {
   return (
-    SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] ||
+    compareSeverity(a.severity, b.severity) ||
     VERIFICATION_RANK[a.verification ?? "unchecked"] -
       VERIFICATION_RANK[b.verification ?? "unchecked"] ||
     Number(a.lowConfidence === true) - Number(b.lowConfidence === true) ||
@@ -74,7 +80,7 @@ export function selectInline(
   const held: InlineSelection["held"] = [];
   let kept = 0;
   for (const f of ranked) {
-    if (minSeverity !== undefined && SEVERITY_RANK[f.severity] > SEVERITY_RANK[minSeverity]) {
+    if (minSeverity !== undefined && !severityAtLeast(f.severity, minSeverity)) {
       held.push({ fingerprint: f.fingerprint, reason: "below_floor" });
     } else if (maxComments !== undefined && kept >= maxComments) {
       held.push({ fingerprint: f.fingerprint, reason: "over_cap" });

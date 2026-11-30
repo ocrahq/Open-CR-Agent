@@ -1,4 +1,4 @@
-import type { FileDiff, LineRange, Severity } from "../domain.js";
+import { compareSeverity, type FileDiff, type LineRange, type Severity } from "../domain.js";
 import { type SarifCandidate, type SarifTool, sarifCandidates } from "./candidates.js";
 import type { SarifLog } from "./schema.js";
 
@@ -115,12 +115,10 @@ function placed(
   };
 }
 
-const SEVERITY_ORDER: Record<Severity, number> = { critical: 0, warning: 1, suggestion: 2 };
-
 function byRelevance(a: AnalyzerResult, b: AnalyzerResult): number {
   return (
     Number(b.onChange) - Number(a.onChange) ||
-    SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] ||
+    compareSeverity(a.severity, b.severity) ||
     Number(b.security) - Number(a.security) ||
     (a.file < b.file ? -1 : a.file > b.file ? 1 : 0) ||
     a.lines.start - b.lines.start ||

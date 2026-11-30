@@ -1,7 +1,19 @@
 import { z } from "zod";
 
-export const severitySchema = z.enum(["critical", "warning", "suggestion"]);
+// The most severe first: the order every list of findings and every count
+// by severity follows.
+export const SEVERITIES = ["critical", "warning", "suggestion"] as const;
+export const severitySchema = z.enum(SEVERITIES);
 export type Severity = z.infer<typeof severitySchema>;
+
+// Sorts the more severe first.
+export function compareSeverity(a: Severity, b: Severity): number {
+  return SEVERITIES.indexOf(a) - SEVERITIES.indexOf(b);
+}
+
+export function severityAtLeast(severity: Severity, floor: Severity): boolean {
+  return compareSeverity(severity, floor) <= 0;
+}
 
 // A finding in a report is new or reported before; fixed and dismissed
 // earlier findings are listed separately (report.rereview).

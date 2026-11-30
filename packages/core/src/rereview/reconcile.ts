@@ -1,4 +1,4 @@
-import type { Finding, PriorFinding, PriorReview, Severity } from "../domain.js";
+import { type Finding, type PriorFinding, type PriorReview, severityAtLeast } from "../domain.js";
 import type { CoverageEntry } from "../report/report.js";
 
 export interface ReconcileInput {
@@ -29,8 +29,6 @@ export interface Reconciled {
   // A person dismissed them and they did not come back more severe.
   dismissed: PriorFinding[];
 }
-
-const RANK: Record<Severity, number> = { suggestion: 0, warning: 1, critical: 2 };
 
 // Pure: reading files to decide stillPresent happens at the pipeline's edge.
 export function reconcile(input: ReconcileInput): Reconciled {
@@ -76,7 +74,7 @@ export function reconcile(input: ReconcileInput): Reconciled {
 
 // A person's dismissal holds unless the finding came back more severe.
 export function staysDismissed(finding: Pick<Finding, "severity">, old: PriorFinding): boolean {
-  return !!old.dismissed && RANK[finding.severity] <= RANK[old.severity];
+  return !!old.dismissed && severityAtLeast(old.severity, finding.severity);
 }
 
 // Earlier findings that are neither fixed nor dismissed keep counting towards

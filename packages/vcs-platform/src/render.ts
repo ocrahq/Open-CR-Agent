@@ -10,7 +10,7 @@ import {
   type Severity,
   type Verification,
 } from "@open-cr-agent/core";
-import { whollyUnreviewedCount } from "@open-cr-agent/core/internal";
+import { SEVERITIES, whollyUnreviewedCount } from "@open-cr-agent/core/internal";
 import { byline } from "./byline.js";
 import { incompleteNotes } from "./incomplete-notes.js";
 import { safeMarkdown } from "./neutralize.js";
@@ -226,11 +226,16 @@ function verdictSection(
   ];
 }
 
-function countsLine(report: ReviewReport): string {
-  const counts = (["critical", "warning", "suggestion"] as const).flatMap((severity) => {
-    const n = report.findings.filter((f) => f.severity === severity).length;
+// "2 criticals", "1 warning": the severities that have findings, most severe first.
+export function severityCounts(findings: readonly Finding[]): string[] {
+  return SEVERITIES.flatMap((severity) => {
+    const n = findings.filter((f) => f.severity === severity).length;
     return n === 0 ? [] : [`${n} ${severity}${n === 1 ? "" : "s"}`];
   });
+}
+
+function countsLine(report: ReviewReport): string {
+  const counts = severityCounts(report.findings);
   const tier = `risk tier \`${report.tier}\``;
   return counts.length === 0
     ? `Risk tier \`${report.tier}\``

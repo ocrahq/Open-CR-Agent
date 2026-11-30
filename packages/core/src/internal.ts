@@ -6,7 +6,14 @@ export { mapWithConcurrency } from "./agent/pool.js";
 export { AGENT_ROLES } from "./agent/settings.js";
 export { at } from "./at.js";
 export { parseUnifiedDiff } from "./diff/parse.js";
-export { RISK_TIERS, severitySchema, verificationSchema } from "./domain.js";
+export {
+  compareSeverity,
+  RISK_TIERS,
+  SEVERITIES,
+  severityAtLeast,
+  severitySchema,
+  verificationSchema,
+} from "./domain.js";
 export { errnoCode, isNotFound } from "./errors.js";
 export type { FileEdit } from "./generate/edits.js";
 export { shortHash } from "./hash.js";

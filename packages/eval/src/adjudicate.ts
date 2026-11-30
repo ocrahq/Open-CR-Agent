@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { isNotFound } from "@open-cr-agent/core/internal";
+import { isNotFound, severitySchema } from "@open-cr-agent/core/internal";
 import { z } from "zod";
 import { type GoldenCase, MAX_OPTIONAL_CLAIMS, parseCase, readJson } from "./golden.js";
 import type { GoldenFinding } from "./golden-score.js";
@@ -14,7 +14,7 @@ const entrySchema = z.object({
   case: z.string(),
   fingerprint: z.string(),
   category: z.string(),
-  severity: z.enum(["critical", "warning", "suggestion"]),
+  severity: severitySchema,
   file: z.string(),
   lines: z.object({ start: z.number(), end: z.number() }).optional(),
   title: z.string(),

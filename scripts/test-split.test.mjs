@@ -1,20 +1,16 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { filesUnderSources } from "./lib/sources.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 // The test files of the unit project (vitest.config.ts).
 function unitTests() {
-  const dirs = [
-    join(root, "scripts"),
-    ...readdirSync(join(root, "packages")).map((name) => join(root, "packages", name, "src")),
-  ];
-  return dirs.flatMap((dir) =>
-    readdirSync(dir, { recursive: true, encoding: "utf8" })
-      .filter((file) => /\.test\.(ts|mjs)$/.test(file) && !/\.e2e\.test\./.test(file))
-      .map((file) => join(dir, file)),
+  return filesUnderSources(
+    root,
+    (file) => /\.test\.(ts|mjs)$/.test(file) && !/\.e2e\.test\./.test(file),
   );
 }
 

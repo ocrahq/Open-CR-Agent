@@ -2,7 +2,7 @@ import { effortWarnings, resolveAgents } from "../agent/settings.js";
 import { addUsage, emptyUsage, unpricedCalls } from "../agent/usage.js";
 import type { Usage } from "../contracts.js";
 import { projectDocUses } from "../docs/project-docs.js";
-import type { Finding, Severity } from "../domain.js";
+import { compareSeverity, type Finding } from "../domain.js";
 import type { LearningUse } from "../knowledge/learning.js";
 import { selectInline } from "../report/inline.js";
 import { nothingReviewedSummary, type ReviewReport, summarizeAnchoring } from "../report/report.js";
@@ -122,12 +122,10 @@ function reportBody(
   };
 }
 
-const SEVERITY_ORDER: Record<Severity, number> = { critical: 0, warning: 1, suggestion: 2 };
-
 function sortFindings(findings: Finding[]): Finding[] {
   return findings.sort(
     (a, b) =>
-      SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] ||
+      compareSeverity(a.severity, b.severity) ||
       a.file.localeCompare(b.file) ||
       (a.lineRange?.start ?? 0) - (b.lineRange?.start ?? 0),
   );

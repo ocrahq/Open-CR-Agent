@@ -2,13 +2,13 @@ import {
   coverageGaps,
   type Finding,
   type ReviewReport,
-  type Severity,
   toReportOutput,
   type Verification,
 } from "@open-cr-agent/core";
 import {
   nothingReviewedSummary,
   quotaNote,
+  SEVERITIES,
   serializeOutput,
   unconfirmedCriticals,
   whollyUnreviewedCount,
@@ -16,7 +16,6 @@ import {
 import { forTerminal } from "../../io/terminal.js";
 import { partlyReviewed } from "./partly-reviewed.js";
 
-const SEVERITIES: Severity[] = ["critical", "warning", "suggestion"];
 const VERIFICATION: Record<Verification, string> = {
   confirmed: "verified",
   uncertain: "unverified",
