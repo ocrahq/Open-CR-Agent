@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clip, compareText } from "./text.js";
+import { clip, compareText, squeeze } from "./text.js";
 
 describe("compareText", () => {
   it("orders by code unit, whatever the locale", () => {
@@ -21,5 +21,12 @@ describe("clip", () => {
   it("does not leave half a surrogate pair", () => {
     expect(clip("ab😀cd", 4)).toBe("ab…");
     expect(clip("ab😀cd", 5)).toBe("ab😀…");
+  });
+});
+
+describe("squeeze", () => {
+  it("leaves one space for every run of whitespace and none at the ends", () => {
+    expect(squeeze("  a\n\n b\t\tc \r\n")).toBe("a b c");
+    expect(squeeze(" \n ")).toBe("");
   });
 });

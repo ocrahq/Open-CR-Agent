@@ -1,5 +1,5 @@
 import type { MendResult, MendState } from "@open-cr-agent/cloud-contract";
-import { errorMessage } from "@open-cr-agent/core";
+import { errorMessage, squeeze } from "@open-cr-agent/core";
 import { forTerminal } from "../../io/terminal.js";
 
 export const WATCH_POLL_MS = 60_000;
@@ -136,5 +136,5 @@ function tell(
 function what(item: MendResult["items"][number]): string {
   const name = item.check ?? item.conflict ?? item.fingerprint;
   const kind = item.check !== null ? "check" : item.conflict !== null ? "conflict in" : "finding";
-  return forTerminal(`${kind} ${name.replace(/\s+/g, " ")}`);
+  return forTerminal(`${kind} ${squeeze(name)}`);
 }

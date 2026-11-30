@@ -223,7 +223,7 @@ export {
   type TaskState,
   type TaskTracker,
 } from "./task/linked-task.js";
-export { clip } from "./text.js";
+export { clip, squeeze } from "./text.js";
 export type {
   ChangeChecks,
   ChangeCommit,

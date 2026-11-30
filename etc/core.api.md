@@ -2446,6 +2446,9 @@ export class SpendLimitReached extends OcraError {
 }
 
 // @public (undocumented)
+export function squeeze(text: string): string;
+
+// @public (undocumented)
 export function startPlugins(plugins: readonly OcraPlugin[], options?: PluginHostOptions): Promise<PluginRegistry>;
 
 // @public (undocumented)

@@ -4,6 +4,7 @@ import {
   type Effort,
   type ModelPrice,
   type QuotaError,
+  squeeze,
   type ToolDefinition,
   type Usage,
 } from "@open-cr-agent/core";
@@ -125,7 +126,7 @@ export function transientStatus(status: number): boolean {
 }
 
 export function excerpt(body: string): string {
-  const text = body.replace(/\s+/g, " ").trim();
+  const text = squeeze(body);
   if (text.length === 0) return "(empty body)";
   return clip(text, BODY_EXCERPT);
 }

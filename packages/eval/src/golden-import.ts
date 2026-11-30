@@ -1,5 +1,5 @@
 import type { Severity } from "@open-cr-agent/core";
-import { errorMessage } from "@open-cr-agent/core";
+import { errorMessage, squeeze } from "@open-cr-agent/core";
 import { compareText } from "@open-cr-agent/core/internal";
 import { isOutOfScope, type ReferenceReach } from "./ceiling.js";
 import { type DatasetRecord, prInstance, toReference } from "./dataset.js";
@@ -368,7 +368,7 @@ function slug(text: string): string {
 }
 
 function excerpt(note: string): string {
-  const flat = note.replace(/\s+/g, " ").trim();
+  const flat = squeeze(note);
   if (flat.length <= MAX_CONCERN_CHARS) return flat;
   const cut = flat.slice(0, MAX_CONCERN_CHARS);
   return `${cut.slice(0, cut.lastIndexOf(" ") > 0 ? cut.lastIndexOf(" ") : cut.length)} …`;

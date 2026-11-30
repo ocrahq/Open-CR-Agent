@@ -1,4 +1,4 @@
-import { clip } from "@open-cr-agent/core";
+import { clip, squeeze } from "@open-cr-agent/core";
 import { isUnsafeCodePoint } from "@open-cr-agent/core/internal";
 import type { InstanceResult } from "./results.js";
 
@@ -57,7 +57,7 @@ export function lostTo(result: Pick<InstanceResult, "tasks" | "error">): LostTas
 
 // A provider's error on one line for the log, without what a terminal acts on.
 export function logLine(text: string, max = 300): string {
-  const line = [...text.replace(/\s+/g, " ").trim()]
+  const line = [...squeeze(text)]
     .filter((char) => !isUnsafeCodePoint(char.codePointAt(0) ?? 0))
     .join("");
   return clip(line, max);

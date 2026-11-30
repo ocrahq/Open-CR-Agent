@@ -1,4 +1,5 @@
 import type { Finding, ReviewEvent } from "@open-cr-agent/core";
+import { squeeze } from "@open-cr-agent/core";
 import type { Output } from "../../io/output.js";
 import { forTerminal } from "../../io/terminal.js";
 
@@ -62,10 +63,7 @@ function describe(event: ReviewEvent): string | undefined {
       const settled = event.kept.filter((f) => event.settled.includes(f.id));
       if (settled.length === 0) return undefined;
       return settled
-        .map(
-          (f) =>
-            `Confirmed: ${f.severity} · ${f.file}${lineOf(f)} · ${f.title.replace(/\s+/g, " ")}`,
-        )
+        .map((f) => `Confirmed: ${f.severity} · ${f.file}${lineOf(f)} · ${squeeze(f.title)}`)
         .join("\n[ocra] ");
     }
     case "verification_finished":

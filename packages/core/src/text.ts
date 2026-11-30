@@ -12,3 +12,9 @@ export function clip(text: string, max: number): string {
   const last = kept.charCodeAt(kept.length - 1);
   return `${last >= 0xd800 && last <= 0xdbff ? kept.slice(0, -1) : kept}…`;
 }
+
+// Every run of whitespace, line breaks included, as one space, and none at
+// either end: a text for one line of a report, a log or a prompt field.
+export function squeeze(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}

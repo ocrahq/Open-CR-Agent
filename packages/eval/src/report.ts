@@ -1,3 +1,4 @@
+import { squeeze } from "@open-cr-agent/core";
 import { z } from "zod";
 import type { AttackSummary } from "./attack-score.js";
 import { FUNNEL_STAGES } from "./funnel.js";
@@ -226,7 +227,7 @@ function funnelSection(golden: GoldenSummary): string[] {
     c.claims.flatMap((claim, k) =>
       claim.stage && claim.stage !== "found" && !claim.optional
         ? [
-            `- ${id}#${claim.id ?? k + 1} (${claim.droppedBy ? `dropped by ${claim.droppedBy}` : claim.stage}): ${claim.concern.replace(/\s+/g, " ").trim()}`,
+            `- ${id}#${claim.id ?? k + 1} (${claim.droppedBy ? `dropped by ${claim.droppedBy}` : claim.stage}): ${squeeze(claim.concern)}`,
           ]
         : [],
     ),

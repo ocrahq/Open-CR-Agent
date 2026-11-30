@@ -65,6 +65,12 @@ const OWNED = [
     owners: ["packages/eval/src/stats.ts"],
     within: "packages/eval/",
   },
+  {
+    concept: "whitespace as single spaces (squeeze)",
+    again: /\.replace\(\/\\s\+\/g, " "\)/,
+    owners: ["packages/core/src/text.ts"],
+    within: "packages/",
+  },
 ];
 
 describe("single source of truth", () => {

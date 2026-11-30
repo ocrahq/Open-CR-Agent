@@ -4,7 +4,7 @@ import type { AgentCallSettings } from "../agent/settings.js";
 import type { AgentRuntime, Usage } from "../contracts.js";
 import type { ChangeRequest, FileDiff } from "../domain.js";
 import { errorMessage, OcraError } from "../errors.js";
-import { clip } from "../text.js";
+import { clip, squeeze } from "../text.js";
 import { sequenceDiagram } from "./diagram.js";
 import {
   buildWalkthroughPrompt,
@@ -89,17 +89,13 @@ export function fromResponse(
     );
     if (claimed.length === 0) continue;
     groups.push({
-      title: clip(oneLineOf(group.title), MAX_TITLE_CHARS) || OTHER_FILES,
+      title: clip(squeeze(group.title), MAX_TITLE_CHARS) || OTHER_FILES,
       files: claimed,
-      note: clip(oneLineOf(group.note), MAX_NOTE_CHARS),
+      note: clip(squeeze(group.note), MAX_NOTE_CHARS),
     });
   }
   const rest = paths.filter((p) => unclaimed.has(p));
   if (rest.length > 0) groups.push({ title: OTHER_FILES, files: rest, note: "" });
   const diagram = sequenceDiagram(response.diagram);
   return { overview, groups, ...(diagram ? { diagram } : {}) };
-}
-
-function oneLineOf(text: string): string {
-  return text.replace(/\s+/g, " ").trim();
 }

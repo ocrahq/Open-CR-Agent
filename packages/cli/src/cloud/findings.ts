@@ -9,6 +9,7 @@ import {
   type SharedFix,
 } from "@open-cr-agent/cloud-contract";
 import type { Finding, ReviewReport } from "@open-cr-agent/core";
+import { squeeze } from "@open-cr-agent/core";
 import { reviewerOutcomes } from "../reviewer-outcomes.js";
 
 // The findings a review sends ocra Cloud when the account shares them
@@ -76,7 +77,7 @@ function share(f: Finding): SharedFinding {
   };
   const fix = shareableFix(f);
   if (fix) shared.fix = fix;
-  const facts = f.evidence.map((e) => e.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const facts = f.evidence.map(squeeze).filter(Boolean);
   if (facts.length > 0) {
     shared.evidence = facts.slice(0, MAX_EVIDENCE).map((e) => text(e, MAX_EVIDENCE_FIELD));
   }

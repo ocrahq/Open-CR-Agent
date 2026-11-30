@@ -4,7 +4,7 @@ import type { AgentCallSettings } from "../agent/settings.js";
 import type { AgentRuntime, Usage } from "../contracts.js";
 import type { ChangeRequest, FileDiff } from "../domain.js";
 import { errorMessage, OcraError } from "../errors.js";
-import { clip } from "../text.js";
+import { clip, squeeze } from "../text.js";
 import type { MergeCheck, MergeCheckResult } from "./merge-check.js";
 import {
   buildMergeChecksPrompt,
@@ -82,7 +82,7 @@ export function fromResponse(
   return checks.map((check) => {
     const entry = answered.get(check.id);
     if (!entry) return inconclusive(check, "the judge gave no outcome for it");
-    const reason = clip(entry.reason.replace(/\s+/g, " ").trim(), MAX_REASON_CHARS);
+    const reason = clip(squeeze(entry.reason), MAX_REASON_CHARS);
     return { ...check, outcome: entry.outcome, reason };
   });
 }

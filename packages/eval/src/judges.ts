@@ -1,5 +1,11 @@
 import { setTimeout } from "node:timers/promises";
-import { errorMessage, parseJson, proxiedFetch, withoutSecrets } from "@open-cr-agent/core";
+import {
+  errorMessage,
+  parseJson,
+  proxiedFetch,
+  squeeze,
+  withoutSecrets,
+} from "@open-cr-agent/core";
 import { isUnsafeCodePoint } from "@open-cr-agent/core/internal";
 import { z } from "zod";
 import type { SemanticJudge } from "./match.js";
@@ -268,7 +274,7 @@ function retryAfter(value: string | null): number | undefined {
 // Model and endpoint text reaches the terminal in error messages.
 function excerpt(text: string): string {
   let out = "";
-  for (const char of text.replace(/\s+/g, " ").trim().slice(0, 300))
+  for (const char of squeeze(text).slice(0, 300))
     out += isUnsafeCodePoint(char.codePointAt(0) ?? 0) ? "�" : char;
   return out;
 }

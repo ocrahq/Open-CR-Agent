@@ -1,4 +1,5 @@
 import { shortHash } from "../hash.js";
+import { squeeze } from "../text.js";
 
 // What a round reads of a change request's failed checks (ADR-0078 point 3).
 // A log is a test's output: anything may be in it, so it is cut here and
@@ -63,12 +64,10 @@ export function logTail(log: string): string {
 export function checkSignature(log: string): string {
   const lines = log.split("\n").filter((line) => line.trim() !== "");
   const line = lines.find((l) => FAILURE.test(l)) ?? lines.at(-1) ?? "";
-  return line
-    .replace(/\b[0-9a-f]{7,64}\b/gi, "#")
-    .replace(/\d+(\.\d+)?/g, "#")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, SIGNATURE_CHARS);
+  return squeeze(line.replace(/\b[0-9a-f]{7,64}\b/gi, "#").replace(/\d+(\.\d+)?/g, "#")).slice(
+    0,
+    SIGNATURE_CHARS,
+  );
 }
 
 // A failed check as the loop's work item: it is the same item, with the

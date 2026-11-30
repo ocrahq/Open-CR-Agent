@@ -6,6 +6,7 @@ import {
   mendFindingsSchema,
   mendStateSchema,
 } from "@open-cr-agent/cloud-contract";
+import { squeeze } from "@open-cr-agent/core";
 import type { StoredFinding } from "@open-cr-agent/core/internal";
 import { EXIT } from "../io/exit.js";
 import { forTerminal } from "../io/terminal.js";
@@ -221,11 +222,10 @@ function itemLines(result: MendResult, findings: readonly StoredFinding[]): stri
     const where = item.edits[0]
       ? `${item.edits[0].path}:${item.edits[0].startLine}-${item.edits[0].endLine}`
       : item.conflict !== null
-        ? `conflict ${item.conflict.replace(/\s+/g, " ")}`
+        ? `conflict ${squeeze(item.conflict)}`
         : (file.get(item.fingerprint) ?? "");
     const why = item.reason ? ` (${item.reason}${item.cause ? `: ${item.cause}` : ""})` : "";
-    const what =
-      item.check === null ? where : `check ${item.check.replace(/\s+/g, " ")} ${where}`.trimEnd();
+    const what = item.check === null ? where : `check ${squeeze(item.check)} ${where}`.trimEnd();
     return `${item.outcome}${why}  ${forTerminal(what)}  ${item.fingerprint}`;
   });
 }

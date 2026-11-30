@@ -1,5 +1,6 @@
 import { at } from "../at.js";
 import type { FileDiff, Hunk, LineRange } from "../domain.js";
+import { squeeze } from "../text.js";
 
 interface NumberedLine {
   line: number;
@@ -37,7 +38,7 @@ export function matchInContent(content: string, snippet: string): SnippetMatch {
   if (target.length === 0) return NONE;
   const lines = content
     .split("\n")
-    .map((text, i) => ({ line: i + 1, text: normalizeLine(text), added: false }));
+    .map((text, i) => ({ line: i + 1, text: squeeze(text), added: false }));
   return pick(findMatches([lines], target));
 }
 
@@ -66,7 +67,7 @@ function newSideLines(hunk: Hunk): NumberedLine[] {
   return hunk.lines.flatMap((l) =>
     l.kind === "delete"
       ? []
-      : [{ line: l.newLine, text: normalizeLine(l.content), added: l.kind === "add" }],
+      : [{ line: l.newLine, text: squeeze(l.content), added: l.kind === "add" }],
   );
 }
 
@@ -123,10 +124,6 @@ function pick(matches: Match[]): SnippetMatch {
 export function normalizeSnippet(code: string): string[] {
   return code
     .split("\n")
-    .map(normalizeLine)
+    .map(squeeze)
     .filter((l) => l !== "");
-}
-
-function normalizeLine(text: string): string {
-  return text.trim().replace(/\s+/g, " ");
 }
