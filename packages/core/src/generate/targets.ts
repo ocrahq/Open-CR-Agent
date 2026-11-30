@@ -1,6 +1,7 @@
 import type { FileDiff } from "../domain.js";
+import { isTestFile } from "../review/reviewers/scopes.js";
 import { compareText } from "../text.js";
-import { isTestFile, type Language, languageOf } from "./languages.js";
+import { type Language, languageOf } from "./languages.js";
 
 export type GenerateKind = "tests" | "docstrings";
 

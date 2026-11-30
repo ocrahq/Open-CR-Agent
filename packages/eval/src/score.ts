@@ -1,4 +1,5 @@
 import type { AnchoringSummary, OutputFinding, Usage } from "@open-cr-agent/core";
+import { addUsage, emptyUsage } from "@open-cr-agent/core";
 import { at } from "@open-cr-agent/core/internal";
 import type { Instance } from "./instance.js";
 import {
@@ -89,16 +90,7 @@ export async function score(
 
   const reviewedResults = results.filter((r) => r.status === "reviewed");
   const durations = reviewedResults.map((r) => r.durationMs / 1000).sort((a, b) => a - b);
-  const usage = results.reduce(
-    (total, r) => ({
-      inputTokens: total.inputTokens + r.usage.inputTokens,
-      outputTokens: total.outputTokens + r.usage.outputTokens,
-      reasoningTokens: total.reasoningTokens + r.usage.reasoningTokens,
-      cachedTokens: total.cachedTokens + r.usage.cachedTokens,
-      costUsd: total.costUsd + r.usage.costUsd,
-    }),
-    { inputTokens: 0, outputTokens: 0, reasoningTokens: 0, cachedTokens: 0, costUsd: 0 },
-  );
+  const usage = results.reduce((total, r) => addUsage(total, r.usage), emptyUsage());
 
   return {
     instances: {

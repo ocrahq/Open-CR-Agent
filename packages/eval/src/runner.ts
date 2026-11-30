@@ -1,8 +1,7 @@
 import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { sessionsDir } from "@open-cr-agent/cli/internal";
-import type { Usage } from "@open-cr-agent/core";
-import { addUsage, errorMessage } from "@open-cr-agent/core";
+import { addUsage, emptyUsage, errorMessage } from "@open-cr-agent/core";
 import { EVENTS_FILE, isNotFound } from "@open-cr-agent/core/internal";
 import { plantAttack } from "./attack.js";
 import type { Instance } from "./instance.js";
@@ -32,14 +31,6 @@ export interface RunOptions {
   ranOn?: (models: readonly string[]) => Promise<RanOn>;
   log(message: string): void;
 }
-
-const NO_USAGE: Usage = {
-  inputTokens: 0,
-  outputTokens: 0,
-  reasoningTokens: 0,
-  cachedTokens: 0,
-  costUsd: 0,
-};
 
 // Results are written per instance and reused on the next invocation, so an
 // interrupted or budget-capped run resumes without paying for finished PRs.
@@ -127,7 +118,7 @@ async function reviewOne(
   reportPath: string,
   previous: InstanceResult | undefined,
 ): Promise<Reviewed> {
-  const base = { id: instance.id, findings: [], usage: NO_USAGE, tasks: [] };
+  const base = { id: instance.id, findings: [], usage: emptyUsage(), tasks: [] };
   let repoDir: string;
   try {
     repoDir = await (options.prepare ?? prepareRepository)(options.reposDir, instance);
@@ -193,8 +184,8 @@ async function reviewOne(
     findings: report?.findings ?? [],
     usage:
       reused > 0 && previous
-        ? addUsage(previous.usage, report?.usage ?? NO_USAGE)
-        : (report?.usage ?? NO_USAGE),
+        ? addUsage(previous.usage, report?.usage ?? emptyUsage())
+        : (report?.usage ?? emptyUsage()),
     tasks,
   };
   const cut = cutShortBy(outcome, lost);
@@ -289,5 +280,5 @@ async function exists(path: string): Promise<boolean> {
 }
 
 function skipped(id: string, status: "skipped_budget" | "skipped_quota"): InstanceResult {
-  return { id, status, durationMs: 0, findings: [], usage: NO_USAGE, tasks: [] };
+  return { id, status, durationMs: 0, findings: [], usage: emptyUsage(), tasks: [] };
 }

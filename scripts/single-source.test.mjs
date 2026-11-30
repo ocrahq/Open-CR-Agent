@@ -36,6 +36,13 @@ const OWNED = [
     within: "packages/eval/",
   },
   {
+    concept: "a usage of nothing and the sum of two (emptyUsage, addUsage)",
+    again:
+      /inputTokens: 0,\s*outputTokens: 0,\s*reasoningTokens: 0|inputTokens: \w+\.inputTokens \+ \w+(\.\w+)*\.inputTokens/,
+    owners: ["packages/core/src/agent/usage.ts"],
+    within: "packages/",
+  },
+  {
     // A parse that reports why the text is not JSON keeps its own try.
     concept: "JSON or undefined (parseJson)",
     again: /try \{\s*(?:return |\w+ = )JSON\.parse\(\w+\);\s*\} catch \{/,

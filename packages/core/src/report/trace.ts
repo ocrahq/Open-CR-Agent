@@ -1,3 +1,4 @@
+import { emptyUsage } from "../agent/usage.js";
 import type { AttemptRecord, Usage } from "../contracts.js";
 import type { Finding, Severity } from "../domain.js";
 import type { JudgeDecisions } from "../judge/judge.js";
@@ -223,7 +224,7 @@ export class TraceRecorder {
       ending: attempt.ending ?? "done",
       read: attempt.read,
       searches: attempt.searched.length,
-      usage: attempt.usage ?? { ...ZERO },
+      usage: attempt.usage ?? emptyUsage(),
     });
     this.attempts.set(taskId, list);
   }
@@ -279,14 +280,6 @@ export class TraceRecorder {
     return { fate: "filtered" };
   }
 }
-
-const ZERO: Usage = {
-  inputTokens: 0,
-  outputTokens: 0,
-  reasoningTokens: 0,
-  cachedTokens: 0,
-  costUsd: 0,
-};
 
 function findingFields(
   f: Finding,

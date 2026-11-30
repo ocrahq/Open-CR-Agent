@@ -1,6 +1,5 @@
 import { posix } from "node:path";
-import picomatch from "picomatch";
-import { TEST_FILES } from "../review/reviewers/scopes.js";
+import { isTestFile } from "../review/reviewers/scopes.js";
 
 // How a language writes a doc comment, which edits.ts checks every inserted
 // block against.
@@ -24,12 +23,6 @@ export interface Language {
   docStyle: string;
   // Absent: ocra writes no tests in this language.
   tests?: TestConvention;
-}
-
-const isTest = picomatch(TEST_FILES, { dot: true, nocase: true });
-
-export function isTestFile(path: string): boolean {
-  return isTest(path);
 }
 
 const jsTests: TestConvention = {

@@ -1,3 +1,5 @@
+import picomatch from "picomatch";
+
 export const DOCUMENTATION_FILES = ["**/*.{md,mdx,markdown,txt,rst,adoc}", "**/LICENSE*"];
 
 export const TEST_FILES = [
@@ -7,3 +9,9 @@ export const TEST_FILES = [
   "**/{__tests__,__fixtures__,__snapshots__,__mocks__}/**",
   "**/{test,tests,fixtures,testdata}/**",
 ];
+
+const isTest = picomatch(TEST_FILES, { dot: true, nocase: true });
+
+export function isTestFile(path: string): boolean {
+  return isTest(path);
+}

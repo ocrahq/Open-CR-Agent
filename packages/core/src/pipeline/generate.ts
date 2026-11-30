@@ -12,13 +12,14 @@ import {
   writeDocComments,
   writeTest,
 } from "../generate/generate.js";
-import { isTestFile, type TestConvention } from "../generate/languages.js";
+import type { TestConvention } from "../generate/languages.js";
 import {
   type GenerateKind,
   generationTargets,
   type Skipped,
   type Target,
 } from "../generate/targets.js";
+import { isTestFile } from "../review/reviewers/scopes.js";
 import { defaultSelectionPolicy, type SelectionPolicy, selectFiles } from "../select/select.js";
 import type { ChangeCommit, VcsAdapter } from "../vcs.js";
 import { reviewContext } from "./context.js";

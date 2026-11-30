@@ -1,6 +1,7 @@
 import {
   type AttemptError,
   type AttemptOutcome,
+  emptyUsage,
   exploredBy,
   parseJson,
   parseQuotaError,
@@ -146,10 +147,6 @@ export function codexError(message: string): AttemptError {
   if (USAGE_LIMIT.test(message)) return { message, retryable: true, quota: { daily: true } };
   const quota = parseQuotaError(message);
   return quota ? { message, retryable: true, quota } : { message, retryable: true };
-}
-
-function emptyUsage(): Usage {
-  return { inputTokens: 0, outputTokens: 0, reasoningTokens: 0, cachedTokens: 0, costUsd: 0 };
 }
 
 // Codex counts cached input inside its input tokens; the engine counts it

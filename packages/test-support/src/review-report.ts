@@ -1,17 +1,17 @@
-import type { Finding, PriorFinding, ReviewReport, TaskOutcome, Usage } from "@open-cr-agent/core";
+import {
+  emptyUsage,
+  type Finding,
+  type PriorFinding,
+  type ReviewReport,
+  type TaskOutcome,
+  type Usage,
+} from "@open-cr-agent/core";
 
 // Complete, valid values of core's report types for tests: a test names only
 // the fields it is about, and the type checker still sees a whole report.
 
 export function usage(overrides: Partial<Usage> = {}): Usage {
-  return {
-    inputTokens: 0,
-    outputTokens: 0,
-    reasoningTokens: 0,
-    cachedTokens: 0,
-    costUsd: 0,
-    ...overrides,
-  };
+  return { ...emptyUsage(), ...overrides };
 }
 
 export function finding(overrides: Partial<Finding> = {}): Finding {

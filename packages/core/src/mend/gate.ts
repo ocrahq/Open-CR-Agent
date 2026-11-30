@@ -1,8 +1,8 @@
 import picomatch from "picomatch";
 import type { SyntaxChecker } from "../contracts.js";
 import type { FileDiff } from "../domain.js";
-import { isTestFile } from "../generate/languages.js";
 import { headMode } from "../generate/targets.js";
+import { isTestFile } from "../review/reviewers/scopes.js";
 import { GENERATED_PATTERNS, MIGRATION_PATTERNS } from "../select/patterns.js";
 import { defaultSelectionPolicy, selectFiles } from "../select/select.js";
 import { isUnsafeCodePoint } from "../unsafe-text.js";
