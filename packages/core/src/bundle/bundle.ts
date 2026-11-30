@@ -1,6 +1,7 @@
 import { at } from "../at.js";
 import type { FileDiff } from "../domain.js";
 import { errorMessage } from "../errors.js";
+import { CHARS_PER_TOKEN } from "../tokens.js";
 import { buildGroupingPrompt, type FileGrouper, groupingResponseSchema } from "./grouping.js";
 
 export interface Bundle {
@@ -33,9 +34,8 @@ export const defaultBundlePolicy: BundlePolicy = {
 
 // The share of a model's context window a task's diff may fill: the rest
 // holds the context around it, what the agent reads and its answers
-// (ADR-0071). Four characters per token, like the rest of the plan.
+// (ADR-0071).
 const DIFF_SHARE = 0.25;
-const CHARS_PER_TOKEN = 4;
 
 // The policy for models whose smallest context window is `contextWindow`
 // tokens: the default one, with smaller bundles where the window asks for it.

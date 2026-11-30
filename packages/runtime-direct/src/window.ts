@@ -1,11 +1,9 @@
 import type { Usage } from "@open-cr-agent/core";
+import { estimateTokens } from "@open-cr-agent/core";
 
 // The share of the window a review turn leaves free: its next answer, then
 // the wrap-up turn's message and report (ADR-0071).
 export const TURN_HEADROOM = 0.15;
-
-// Four characters per token, as the plan estimates a prompt.
-const CHARS_PER_TOKEN = 4;
 
 // How much of a model's context window a conversation fills, so the loop
 // stops before the endpoint refuses a request. It counts what the endpoint
@@ -39,7 +37,7 @@ export class WindowGauge {
 
   // Tokens the next request would send.
   get tokens(): number {
-    return this.counted + Math.ceil(this.pendingChars / CHARS_PER_TOKEN);
+    return this.counted + estimateTokens(this.pendingChars);
   }
 
   // Whether the next request would leave less than `headroom` of the window.

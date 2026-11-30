@@ -17,6 +17,7 @@ const LAYERS: readonly (readonly string[])[] = [
     "unsafe-text",
     "text",
     "json",
+    "tokens",
     "diff/",
     "net/",
   ],

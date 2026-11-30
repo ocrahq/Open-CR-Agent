@@ -1,4 +1,5 @@
 import { createServer, type ServerResponse } from "node:http";
+import { estimateTokens } from "@open-cr-agent/core";
 
 type ModelCallKind = "review" | "plan" | "grouping" | "verify" | "judge" | "other";
 
@@ -32,7 +33,6 @@ interface Reply {
   toolCalls?: { name: string; args: unknown }[];
 }
 
-const CHARS_PER_TOKEN = 4;
 const FILES_READ = 3;
 const SEARCHES = 3;
 
@@ -197,13 +197,12 @@ function summarize(
     judge: empty(),
     other: empty(),
   };
-  const tokens = (chars: number) => Math.ceil(chars / CHARS_PER_TOKEN);
   for (const { kind, prompt, repeated } of seen) {
     const of = calls[kind];
     of.requests += 1;
-    of.inputTokens += tokens(prompt.length);
-    of.repeatedTokens += tokens(repeated);
-    of.largestRequestTokens = Math.max(of.largestRequestTokens, tokens(prompt.length));
+    of.inputTokens += estimateTokens(prompt.length);
+    of.repeatedTokens += estimateTokens(repeated);
+    of.largestRequestTokens = Math.max(of.largestRequestTokens, estimateTokens(prompt.length));
   }
   return calls;
 }
@@ -219,7 +218,7 @@ function respond(res: ServerResponse, request: ChatRequest, reply: Reply, prompt
       arguments: JSON.stringify(call.args),
     },
   }));
-  const promptTokens = Math.ceil(promptChars / CHARS_PER_TOKEN);
+  const promptTokens = estimateTokens(promptChars);
   const usage = {
     prompt_tokens: promptTokens,
     completion_tokens: 50,

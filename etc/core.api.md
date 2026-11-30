@@ -516,6 +516,9 @@ export type Env = Readonly<Record<string, string | undefined>>;
 export function errorMessage(error: unknown): string;
 
 // @public (undocumented)
+export function estimateTokens(text: string | number): number;
+
+// @public (undocumented)
 export type ExclusionReason = z.infer<typeof exclusionReasonSchema>;
 
 // @public (undocumented)

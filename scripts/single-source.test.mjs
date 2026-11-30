@@ -71,6 +71,12 @@ const OWNED = [
     owners: ["packages/core/src/text.ts"],
     within: "packages/",
   },
+  {
+    concept: "what a token is estimated as (CHARS_PER_TOKEN, estimateTokens)",
+    again: /CHARS_PER_TOKEN = |\.length \/ 4\b/,
+    owners: ["packages/core/src/tokens.ts"],
+    within: "packages/",
+  },
 ];
 
 describe("single source of truth", () => {

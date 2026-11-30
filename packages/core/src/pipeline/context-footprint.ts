@@ -1,5 +1,6 @@
 import type { ContextSource } from "../review/context-sources.js";
 import type { PromptPart } from "../review/prompt.js";
+import { estimateTokens } from "../tokens.js";
 
 export interface SourceFootprint {
   source: ContextSource;
@@ -40,8 +41,4 @@ export function contextFootprint(parts: readonly PromptPart[]): SourceFootprint[
     bySource.set(source, entry);
   }
   return [...bySource.values()];
-}
-
-export function estimateTokens(text: string | number): number {
-  return Math.ceil((typeof text === "number" ? text : text.length) / 4);
 }

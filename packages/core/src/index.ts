@@ -224,6 +224,7 @@ export {
   type TaskTracker,
 } from "./task/linked-task.js";
 export { clip, squeeze } from "./text.js";
+export { estimateTokens } from "./tokens.js";
 export type {
   ChangeChecks,
   ChangeCommit,
