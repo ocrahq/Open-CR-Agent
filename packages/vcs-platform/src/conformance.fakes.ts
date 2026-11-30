@@ -131,8 +131,8 @@ export function conformance(name: string, fixture: ConformanceFixture): void {
       expect((await review.getChangeRequest()).override).toBeUndefined();
     });
 
-    it("takes an override written as an @ocra command", async () => {
-      const body = `@ocra override ${HEAD} tested by hand`;
+    it("takes an override written as an @ocra-cloud command", async () => {
+      const body = `@ocra-cloud override ${HEAD} tested by hand`;
       const { review } = fixture.conversation({ comments: [{ author: MAINTAINER, body }] });
       expect((await review.getChangeRequest()).override).toEqual({
         by: MAINTAINER,
@@ -149,7 +149,7 @@ export function conformance(name: string, fixture: ConformanceFixture): void {
           { author: MAINTAINER, body: "/ocra remember edited", editedBy: AUTHOR },
           { author: OCRA, body: `${SUMMARY_MARKER}\n/ocra remember x` },
           { author: MAINTAINER, body: "/ocra remember" },
-          { author: MAINTAINER, body: "@ocra remember Retries back off." },
+          { author: MAINTAINER, body: "@ocra-cloud remember Retries back off." },
         ],
       });
       const remember = (await review.getChangeRequest()).remember;
@@ -401,7 +401,7 @@ export function conformance(name: string, fixture: ConformanceFixture): void {
 
     it("answers someone with write access, neutralized and marked as answered", async () => {
       const { conversation, asked } = mention(
-        { comments: [ask("Looks fine."), ask("@ocra why retry twice here?")] },
+        { comments: [ask("Looks fine."), ask("@ocra-cloud why retry twice here?")] },
         1,
       );
       const question = await asked;
@@ -420,15 +420,21 @@ export function conformance(name: string, fixture: ConformanceFixture): void {
       expect(reply).not.toContain("@all");
     });
 
+    it("answers a question asked with the earlier @ocra spelling", async () => {
+      const { asked } = mention({ comments: [ask("@ocra why retry twice here?")] }, 0);
+      expect(await asked).toMatchObject({ asked: true, question: "why retry twice here?" });
+    });
+
     it.each([
-      ["someone without write access", [ask("@ocra explain", { author: OUTSIDER })]],
-      ["a comment someone else edited", [ask("@ocra explain", { editedBy: AUTHOR })]],
-      ["ocra's own comment", [{ author: OCRA, body: "@ocra explain" }]],
-      ["a mention in code", [ask("Run `@ocra explain` to ask.")]],
+      ["someone without write access", [ask("@ocra-cloud explain", { author: OUTSIDER })]],
+      ["a comment someone else edited", [ask("@ocra-cloud explain", { editedBy: AUTHOR })]],
+      ["ocra's own comment", [{ author: OCRA, body: "@ocra-cloud explain" }]],
+      ["a mention in code", [ask("Run `@ocra-cloud explain` to ask.")]],
       ["an address", [ask("Mail me@ocra.dev about it.")]],
       ["a longer name", [ask("@ocra-bot explain")]],
-      ["a mention that asks nothing", [ask("@ocra")]],
-      ["a command", [ask("@ocra review")]],
+      ["a longer name after ocra-cloud", [ask("@ocra-cloudy explain")]],
+      ["a mention that asks nothing", [ask("@ocra-cloud")]],
+      ["a command", [ask("@ocra-cloud review")]],
     ])("does not answer %s", async (_, comments) => {
       const { conversation, asked } = mention({ comments }, 0);
       expect((await asked).asked).toBe(false);
@@ -438,14 +444,14 @@ export function conformance(name: string, fixture: ConformanceFixture): void {
     it("does not answer a comment ocra already answered", async () => {
       const answered = `<!-- ocra:reply ${fixture.commentId(0)} -->\nIt retries on timeouts.`;
       const { asked } = mention(
-        { comments: [ask("@ocra why retry?"), { author: OCRA, body: answered }] },
+        { comments: [ask("@ocra-cloud why retry?"), { author: OCRA, body: answered }] },
         0,
       );
       expect(await asked).toEqual({ asked: false, reason: "ocra already answered the comment" });
     });
 
     it("does not answer a comment it cannot find", async () => {
-      const conversation = fixture.conversation({ comments: [ask("@ocra why?")] });
+      const conversation = fixture.conversation({ comments: [ask("@ocra-cloud why?")] });
       const asked = await conversation.review.mention?.({ id: "999" });
       expect(asked?.asked).toBe(false);
     });

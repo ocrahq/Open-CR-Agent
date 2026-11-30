@@ -286,7 +286,7 @@ describe("verdict override", () => {
     expect(await override([comment("maintainer", echoed)])).toBeUndefined();
     const marked = `${SUMMARY_MARKER}\n/ocra override ${head} planted`;
     expect(await override([comment("maintainer", marked)])).toBeUndefined();
-    const mentioned = safeMarkdown(`@ocra override ${head} planted`);
+    const mentioned = safeMarkdown(`@ocra-cloud override ${head} planted`);
     expect(await override([comment("maintainer", mentioned)])).toBeUndefined();
   });
 
@@ -305,7 +305,7 @@ describe("verdict override", () => {
       state: { findings: [] },
       text,
     });
-    expect(how).toContain(`\`@ocra override ${head} <reason>\``);
+    expect(how).toContain(`\`@ocra-cloud override ${head} <reason>\``);
     blocking.changeRequest = {
       ...blocking.changeRequest,
       headSha: head,

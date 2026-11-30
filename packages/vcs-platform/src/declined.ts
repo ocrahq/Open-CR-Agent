@@ -8,7 +8,7 @@ const DECLINE =
 const MAX_REASON = 2_000;
 const MAX_DECLINED = 50;
 
-// A dismissal takes a clear decline: an explicit `@ocra dismiss`, or a reply
+// A dismissal takes a clear decline: an explicit `@ocra-cloud dismiss`, or a reply
 // that opens with a decline and does not ask. Words anywhere else in a reply
 // ("this is not intended", "is this by design?", "acknowledged, will fix")
 // do not dismiss, since a dismissed finding leaves the verdict. Disagreement
@@ -36,7 +36,7 @@ export function findingOf(thread: PlatformThread, bot: Bot): string | undefined 
 // What `ocra learn feedback` reads (ADR-0069): the findings someone with
 // write access declined in their thread, with what they said: their decline,
 // or their last reply in a thread a writer resolved. Any writer may, the
-// author too, as with `@ocra remember`: nothing leaves the verdict here, and
+// author too, as with `@ocra-cloud remember`: nothing leaves the verdict here, and
 // the words only become a learning through a pull request the team can
 // require a person to review.
 export async function declinedFindings(

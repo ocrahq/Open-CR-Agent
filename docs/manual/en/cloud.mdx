@@ -52,7 +52,7 @@ The pull request's page shows the result. The bot also posts it, as the `ocra / 
 
 *With the bot.* Up to 50 rules, each a set of conditions and the actions taken when they all hold. A rule runs when a pull request is queued for review (matching its repository, author, base branch, title or labels) or when its review is uploaded (matching a critical finding or the verdict). Actions add labels, request reviewers, post a comment as the bot, notify a channel, or skip the review. A dry run says which rules match a pull request you describe, and every run is listed for 30 days.
 
-## Auto review and @ocra
+## Auto review and @ocra-cloud
 
 *With the bot.* You enroll a repository on the Auto review page, and the server reviews its pull requests with your account's models, keys, budget and rules. Nothing from the pull request runs.
 
@@ -60,7 +60,7 @@ The pull request's page shows the result. The bot also posts it, as the `ocra / 
 - **Profile.** Balanced (the default) reviews as your settings say. Quiet posts only correctness and security findings on changed lines. Thorough runs every reviewer twice, at about twice the cost.
 - **The daily limit.** A review's model calls pass the gateway, which the hosted console caps at 500 calls per account each UTC day; a server of your own sets its cap. Once the calls are used, queued reviews wait until midnight UTC, a review the limit cut short runs again then, and the Auto review page says "Daily limit reached".
 - **Findings are kept.** From the first review the server runs for you, it keeps those reviews' findings with the code each one quotes, redacted like any upload, so that the pull request's page, the Reviews page and your notifications can show them. This does not turn on sharing for reviews from your own machine. Account and privacy switches it off and can delete what is kept; a later review does not switch it back on.
-- **@ocra.** A person's comment that mentions `@ocra` on an enrolled repository's pull request gets an answer in its thread ([`ocra reply`](./cli#ocra-reply)).
+- **@ocra-cloud.** A person's comment that mentions `@ocra-cloud` on an enrolled repository's pull request gets an answer in its thread ([`ocra reply`](./cli#ocra-reply)).
 
 On the hosted console the reviews run on remote runners: machines that ask the server for the next job, clone the repository and run the released CLI. A runner holds no model key and gets a token for one repository per job. A server of your own runs reviews itself, on [runners](https://github.com/ocrahq/ocra-cloud/blob/main/docs/runner.md), or both. Without a server, the [Action](./github#asking-ocra-about-the-change) does the same in your own workflow.
 

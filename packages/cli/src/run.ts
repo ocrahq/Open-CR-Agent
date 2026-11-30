@@ -40,7 +40,7 @@ Commands:
   memory      Remember findings the team accepts (run "ocra memory --help")
   learn       Draft the team's learnings from its fix commits (run "ocra learn --help")
   stack       Keep a stack of pull or merge requests (run "ocra stack --help")
-  reply       Answer a comment that mentions @ocra on a pull or merge request (run "ocra reply --help")
+  reply       Answer a comment that mentions @ocra-cloud on a pull or merge request (run "ocra reply --help")
   generate    Commit tests or docstrings for a pull or merge request's changes (run "ocra generate --help")
   fix         Write a checked fix for one finding a review reported (run "ocra fix --help")
   mend        Run one round of the fix loop over accepted findings (run "ocra mend --help")

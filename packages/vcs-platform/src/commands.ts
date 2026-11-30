@@ -1,6 +1,7 @@
-// ocra's commands start a line with `@ocra`, as people mention it and as
-// ocra Cloud reads its own commands. `/ocra`, the earlier form, still works.
-const PREFIX = String.raw`[@/]ocra`;
+// ocra's commands start a line with `@ocra-cloud`, as people mention it and as
+// ocra Cloud reads its own commands. `@ocra` and `/ocra`, the earlier forms,
+// still work.
+const PREFIX = String.raw`(?:@ocra-cloud|[@/]ocra)`;
 
 export const OVERRIDE = new RegExp(
   String.raw`^${PREFIX} override ([0-9a-fA-F]{40}(?:[0-9a-fA-F]{24})?)\s+(\S.*)$`,

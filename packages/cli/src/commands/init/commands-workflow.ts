@@ -1,18 +1,19 @@
 import { actionStep, CHECKOUT_USES, expr, HEADER, step, type WorkflowOptions } from "./workflow.js";
 
 // The workflow ocra init writes next to the review's for comments that ask
-// ocra something: `@ocra review` reviews the pull request again, and any
-// other `@ocra` mention is answered in its thread (commands such as
-// `@ocra override` are read by the next review, and ocra answers none).
+// ocra something: `@ocra-cloud review` reviews the pull request again, and any
+// other `@ocra-cloud` mention is answered in its thread (commands such as
+// `@ocra-cloud override` are read by the next review, and ocra answers none).
 
 const WRITER =
   'contains(fromJSON(\'["OWNER", "MEMBER", "COLLABORATOR"]\'), github.event.comment.author_association)';
 
 // The review job's condition, in its if: and in its concurrency group.
-// `/ocra review` is the earlier spelling, still taken.
+// `@ocra review` and `/ocra review` are earlier spellings, still taken.
 const ASKS_FOR_REVIEW = [
   "github.event_name == 'issue_comment' && github.event.issue.pull_request &&",
-  "(startsWith(github.event.comment.body, '@ocra review') ||",
+  "(startsWith(github.event.comment.body, '@ocra-cloud review') ||",
+  " startsWith(github.event.comment.body, '@ocra review') ||",
   " startsWith(github.event.comment.body, '/ocra review')) &&",
   WRITER,
 ];
@@ -20,6 +21,7 @@ const ASKS_FOR_REVIEW = [
 const MENTIONS = [
   "(github.event_name == 'pull_request_review_comment' || github.event.issue.pull_request) &&",
   "contains(github.event.comment.body, '@ocra') &&",
+  "!startsWith(github.event.comment.body, '@ocra-cloud review') &&",
   "!startsWith(github.event.comment.body, '@ocra review') &&",
   WRITER,
 ];
@@ -63,7 +65,7 @@ export function commandsWorkflowFor(options: WorkflowOptions): string {
     "",
     "jobs:",
     "  review:",
-    "    # @ocra review on a pull request, by someone who can write: every file",
+    "    # @ocra-cloud review on a pull request, by someone who can write: every file",
     "    # again, as with --full.",
     "    if: >-",
     ...ASKS_FOR_REVIEW.map((line) => `      ${line}`),
@@ -80,7 +82,7 @@ export function commandsWorkflowFor(options: WorkflowOptions): string {
     ...checkout(true),
     ...step(actionStep(options, ["args: --max-cost-usd 2"]), "      "),
     "  reply:",
-    "    # Any other @ocra mention by someone who can write, answered in its",
+    "    # Any other @ocra-cloud mention by someone who can write, answered in its",
     "    # thread. ocra checks both again and answers each comment once.",
     "    if: >-",
     ...MENTIONS.map((line) => `      ${line}`),

@@ -9,7 +9,7 @@ describe("a mention on GitLab", () => {
         {
           comments: [
             { author: AUTHOR, body: "Adds b." },
-            { author: MAINTAINER, body: "@ocra why b?" },
+            { author: MAINTAINER, body: "@ocra-cloud why b?" },
           ],
         },
       ],
@@ -29,7 +29,7 @@ describe("a mention on GitLab", () => {
 
   it("refuses a note whose editor GitLab does not say", async () => {
     const { fetchImpl } = fakeGitLab(
-      { comments: [{ author: MAINTAINER, body: "@ocra why?" }] },
+      { comments: [{ author: MAINTAINER, body: "@ocra-cloud why?" }] },
       { unknownEditors: [1] },
     );
     const mention = await adapter(fetchImpl).mention({ id: "1" });

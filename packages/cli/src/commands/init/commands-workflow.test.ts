@@ -31,11 +31,11 @@ describe("commandsWorkflowFor", () => {
     expect(workflow).not.toMatch(/ref:|head\.sha|npm |run:/);
   });
 
-  it("reviews on @ocra review or the earlier /ocra review, and answers any other mention", () => {
+  it("reviews on @ocra-cloud review or the earlier /ocra review, and answers any other mention", () => {
     const workflow = commandsWorkflowFor({ kind: "fork-safe", keyEnv: "K", direct: false });
-    expect(workflow).toContain("startsWith(github.event.comment.body, '@ocra review')");
+    expect(workflow).toContain("startsWith(github.event.comment.body, '@ocra-cloud review')");
     expect(workflow).toContain("startsWith(github.event.comment.body, '/ocra review')");
-    expect(workflow).toContain("!startsWith(github.event.comment.body, '@ocra review')");
+    expect(workflow).toContain("!startsWith(github.event.comment.body, '@ocra-cloud review')");
     expect(workflow).toContain("          reply: true\n");
   });
 

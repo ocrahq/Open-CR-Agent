@@ -17,7 +17,7 @@ ocra init --provider anthropic     # a provider whose key is not in this shell
 
 | Option | Meaning |
 |---|---|
-| `--github` | Also write `.github/workflows/ocra.yml`, the [fork recipe](./github#pull-requests-from-forks) on `pull_request_target`: members' and collaborators' pull requests are reviewed on every push, others' each time a maintainer adds the `ocra-review` label; only the base branch is checked out, and nothing from the pull request runs. And `.github/workflows/ocra-commands.yml`, the [comment workflow](./github#the-comment-workflow): `@ocra review` reviews a pull request again, any other `@ocra` mention is answered |
+| `--github` | Also write `.github/workflows/ocra.yml`, the [fork recipe](./github#pull-requests-from-forks) on `pull_request_target`: members' and collaborators' pull requests are reviewed on every push, others' each time a maintainer adds the `ocra-review` label; only the base branch is checked out, and nothing from the pull request runs. And `.github/workflows/ocra-commands.yml`, the [comment workflow](./github#the-comment-workflow): `@ocra-cloud review` reviews a pull request again, any other `@ocra-cloud` mention is answered |
 | `--same-repo-only` | With `--github`, the plain [`pull_request` workflow](./github#github-action) instead. It skips pull requests from forks, which get no secrets there |
 | `--provider <name>` | `gemini`, `anthropic`, `openai` or `openrouter`, in place of the key found in the environment |
 | `--force` | Replace existing files. Without it, an existing file is kept, and ocra init says so |
@@ -58,7 +58,7 @@ The key is never written; OpenCode reads it from `GEMINI_API_KEY`. Change the mo
 Wrote .ocra/config.json: Gemini models through GEMINI_API_KEY, on the OpenCode runtime.
   OpenCode makes the install about 175 MB; to switch to the 11 MB direct runtime later, see https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/manual/en/providers.mdx#choosing-the-runtime
 Wrote .github/workflows/ocra.yml: pull requests from members are reviewed on every push, anyone else's once each time a maintainer adds the ocra-review label.
-Wrote .github/workflows/ocra-commands.yml: a comment @ocra review by someone who can write reviews the pull request again, and ocra answers any other @ocra mention in its thread.
+Wrote .github/workflows/ocra-commands.yml: a comment @ocra-cloud review by someone who can write reviews the pull request again, and ocra answers any other @ocra-cloud mention in its thread.
 
 Next:
   1. Store the key as a repository secret (gh asks for its value):
@@ -141,7 +141,7 @@ When a model is quiet for 30 seconds, ocra prints `Model is thinking...`.
 | Code | Meaning |
 |---|---|
 | `0` | Review finished; verdict `approved`, `approved_with_comments` or `minor_issues` |
-| `1` | Verdict `significant_concerns`: at least one critical finding the verifier confirmed (unconfirmed ones give `minor_issues` and `0`). The verdict is advice and can be influenced by the change under review; see [How it works](./how-it-works#verdict). With `--pr`, a maintainer's `@ocra override` for the head commit turns this into `0` ([GitHub](./github#overriding-a-blocking-verdict)) |
+| `1` | Verdict `significant_concerns`: at least one critical finding the verifier confirmed (unconfirmed ones give `minor_issues` and `0`). The verdict is advice and can be influenced by the change under review; see [How it works](./how-it-works#verdict). With `--pr`, a maintainer's `@ocra-cloud override` for the head commit turns this into `0` ([GitHub](./github#overriding-a-blocking-verdict)) |
 | `2` | Usage, Git or configuration error, or no review task completed. The error line names its code, as in `ocra [VCS_REF_UNKNOWN]: Unknown commit: nope` ([codes](./embedding#errors)) |
 | `3` | Review incomplete: a selected file was not reviewed (task failed, timed out, hit the spend or task limit, or no reviewer covers it) or only partly (its reviewer used all 30 steps, or stopped, before the done tool; the message says what to do), or a critical finding could not be verified. Wins over `1`, so CI cannot pass an incomplete review |
 | `130` | Interrupted with Ctrl-C or SIGTERM; the partial report is still printed and nothing is published |
@@ -269,7 +269,7 @@ Each kept learning is written to `.ocra/learnings/<title>.md` in the working tre
 
 `ocra learn feedback` drafts from the findings the team accepted with [`ocra memory add`](#ocra-memory), newest first, read from `.ocra/memory.json` at the same revision a review reads it. Each call is given the finding's title, the reason the team gave and the file it is in, and writes a lesson only when the reason holds beyond that one finding (a pattern that is intended here, a risk handled elsewhere); the learning then tells reviewers what not to report there. Its paths are the file's directory, its `source` is `{ kind: review-feedback, ref: <finding id> }`, and the same checks, limits and `--propose` apply as for `mine`.
 
-`ocra learn feedback --pr <n>` (or `--mr <iid>`, with `--repo` or `--project` as for a review) also drafts from the findings of the pull or merge request's review that someone with write access declined in their thread: a reply that declines it (`@ocra dismiss`, "won't fix", "by design"), or their last reply in a thread someone with write access resolved. Each call is given the finding's title, what they said and the file as the change has it. The author may decline here too, as with `@ocra remember`: nothing leaves the verdict, and `--propose` leaves the learning to a pull request. A reply someone else edited, a reply by someone without write access, and a thread nobody answered give nothing.
+`ocra learn feedback --pr <n>` (or `--mr <iid>`, with `--repo` or `--project` as for a review) also drafts from the findings of the pull or merge request's review that someone with write access declined in their thread: a reply that declines it (`@ocra-cloud dismiss`, "won't fix", "by design"), or their last reply in a thread someone with write access resolved. Each call is given the finding's title, what they said and the file as the change has it. The author may decline here too, as with `@ocra-cloud remember`: nothing leaves the verdict, and `--propose` leaves the learning to a pull request. A reply someone else edited, a reply by someone without write access, and a thread nobody answered give nothing.
 
 ### From documents
 
@@ -277,7 +277,7 @@ Each kept learning is written to `.ocra/learnings/<title>.md` in the working tre
 
 ### From pull request notes
 
-`ocra learn remember --pr <n>` (or `--mr <iid>`, with `--repo` or `--project` as for a review) drafts from each [`@ocra remember <note>`](./github#asking-ocra-to-remember) on the pull or merge request by someone with write access, unedited by anyone else (at most 20). Each call is given the pull request's title, the note, and the files of its diff the note names by path, else the whole diff when it has at most 5 files; a note about neither is not drafted. Configuration comes from the base, as for a review. A note asking for anything but a lesson (to approve, to change settings) is declined. Its `source` is `{ kind: remember, ref: <repository>#<number>/<comment id> }`.
+`ocra learn remember --pr <n>` (or `--mr <iid>`, with `--repo` or `--project` as for a review) drafts from each [`@ocra-cloud remember <note>`](./github#asking-ocra-to-remember) on the pull or merge request by someone with write access, unedited by anyone else (at most 20). Each call is given the pull request's title, the note, and the files of its diff the note names by path, else the whole diff when it has at most 5 files; a note about neither is not drafted. Configuration comes from the base, as for a review. A note asking for anything but a lesson (to approve, to change settings) is declined. Its `source` is `{ kind: remember, ref: <repository>#<number>/<comment id> }`.
 
 ### Writing them back by pull request
 
@@ -291,7 +291,7 @@ On GitLab the merge request is set to merge when its pipeline succeeds, with the
 
 ## ocra reply
 
-Answers a comment that mentions `@ocra` on a pull or merge request, in its thread:
+Answers a comment that mentions `@ocra-cloud` on a pull or merge request, in its thread:
 
 ```bash
 ocra reply --pr 7 --comment 2154873301            # a conversation comment
@@ -299,7 +299,7 @@ ocra reply --pr 7 --comment 1891230045 --inline   # a comment on a line of the d
 ocra reply --mr 12 --comment 4811                 # a GitLab note
 ```
 
-`--repo` and `--project` name the repository as for a review, with the same tokens, and `--config <file>` reads that file instead of the base's `.ocra/config.json` (for example to set `github.botLogin`). ocra answers only a comment that is on that change request, mentions `@ocra` outside code, asks something, comes from someone with write access (on GitLab the Developer role or higher), was not edited by anyone else and is not ocra's own; each comment is answered once (the answer carries `<!-- ocra:reply <id> -->`). For any other comment it prints `[ocra] Not answering: <reason>` on stderr, calls no model and exits `0`, so a workflow can run it on every comment. It exits `2` on an error, such as a missing token or a model call that failed.
+`--repo` and `--project` name the repository as for a review, with the same tokens, and `--config <file>` reads that file instead of the base's `.ocra/config.json` (for example to set `github.botLogin`). ocra answers only a comment that is on that change request, mentions `@ocra-cloud` outside code, asks something, comes from someone with write access (on GitLab the Developer role or higher), was not edited by anyone else and is not ocra's own; each comment is answered once (the answer carries `<!-- ocra:reply <id> -->`). For any other comment it prints `[ocra] Not answering: <reason>` on stderr, calls no model and exits `0`, so a workflow can run it on every comment. It exits `2` on an error, such as a missing token or a model call that failed.
 
 The answer is one call on the writer role, given the description, the last comments of the thread and, for a comment on a line, that file's patch and the lines around it; otherwise the files the question names, else the smallest patches. Files come from the review's selection and are read through the same access policy, so a question cannot reach a secret or an excluded file. The answer is at most about 250 words, rendered as findings are (mentions and commands neutralized). Configuration comes from the base, as for a review. `ocra reply` reviews nothing and writes no session; a deeper look at a section is an `ocra review`. New in v0.10.0.
 

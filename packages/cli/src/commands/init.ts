@@ -25,8 +25,8 @@ Options:
   --github           Also write ${WORKFLOW_PATH}: members' pull requests
                      are reviewed on every push, anyone else's when a
                      maintainer adds the ${REVIEW_LABEL} label; and
-                     ${COMMANDS_PATH}: "@ocra review" reviews
-                     a pull request again, other @ocra mentions are answered
+                     ${COMMANDS_PATH}: "@ocra-cloud review" reviews
+                     a pull request again, other @ocra-cloud mentions are answered
   --same-repo-only   With --github, a pull_request workflow instead: it
                      skips pull requests from forks
   --provider <name>  ${PRESETS.map((p) => p.name).join(", ")}; by default the first key found
@@ -155,7 +155,7 @@ const WORKFLOW_SCOPE: Record<WorkflowKind, string> = {
 };
 
 const COMMANDS_SCOPE =
-  "a comment @ocra review by someone who can write reviews the pull request again, and ocra answers any other @ocra mention in its thread.";
+  "a comment @ocra-cloud review by someone who can write reviews the pull request again, and ocra answers any other @ocra-cloud mention in its thread.";
 
 function githubNext(kind: WorkflowKind, keyEnv: string, written: readonly string[]): string {
   const steps = [

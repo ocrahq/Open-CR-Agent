@@ -15,11 +15,12 @@ permissions:
 
 jobs:
   review:
-    # @ocra review on a pull request, by someone who can write: every file
+    # @ocra-cloud review on a pull request, by someone who can write: every file
     # again, as with --full.
     if: >-
       github.event_name == 'issue_comment' && github.event.issue.pull_request &&
-      (startsWith(github.event.comment.body, '@ocra review') ||
+      (startsWith(github.event.comment.body, '@ocra-cloud review') ||
+       startsWith(github.event.comment.body, '@ocra review') ||
        startsWith(github.event.comment.body, '/ocra review')) &&
       contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
     # The key repeats the if:, so any other comment gets a group of its own
@@ -28,7 +29,8 @@ jobs:
       group: >-
         ${{
           (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
-           (startsWith(github.event.comment.body, '@ocra review') ||
+           (startsWith(github.event.comment.body, '@ocra-cloud review') ||
+            startsWith(github.event.comment.body, '@ocra review') ||
             startsWith(github.event.comment.body, '/ocra review')) &&
            contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
           ) && format('ocra-{0}', github.event.issue.number) || github.run_id }}
@@ -48,11 +50,12 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   reply:
-    # Any other @ocra mention by someone who can write, answered in its
+    # Any other @ocra-cloud mention by someone who can write, answered in its
     # thread. ocra checks both again and answers each comment once.
     if: >-
       (github.event_name == 'pull_request_review_comment' || github.event.issue.pull_request) &&
       contains(github.event.comment.body, '@ocra') &&
+      !startsWith(github.event.comment.body, '@ocra-cloud review') &&
       !startsWith(github.event.comment.body, '@ocra review') &&
       contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
     concurrency:

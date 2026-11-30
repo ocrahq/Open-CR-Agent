@@ -92,7 +92,7 @@ export class PlatformReview implements VcsAdapter {
     };
   }
 
-  // `@ocra remember <note>`: the rest of the comment, from someone with
+  // `@ocra-cloud remember <note>`: the rest of the comment, from someone with
   // write access, unedited by anyone else. Any writer may, the author too:
   // the note only becomes a learning through `ocra learn remember`, whose
   // pull request the team can require a person to review.
@@ -122,7 +122,7 @@ export class PlatformReview implements VcsAdapter {
     return declinedFindings(threads, prior.state.findings, await this.bot(), canWrite);
   }
 
-  // "Break glass": `@ocra override <commit> <reason>` from someone with
+  // "Break glass": `@ocra-cloud override <commit> <reason>` from someone with
   // write access other than the author lets a blocking verdict pass for that
   // commit only, so a later push with new problems needs a new decision. The
   // author can never overrule the review of their own change. Comments are

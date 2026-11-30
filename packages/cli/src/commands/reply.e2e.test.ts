@@ -73,7 +73,9 @@ async function reply(cwd: string, args: string[], fetchImpl?: typeof fetch) {
 
 describe("ocra reply", () => {
   it("answers a maintainer's mention in its thread, from the change", async () => {
-    const { clone, calls, fetchImpl } = withComment("@ocra what happens when limit is negative?");
+    const { clone, calls, fetchImpl } = withComment(
+      "@ocra-cloud what happens when limit is negative?",
+    );
     const result = await reply(clone, ["--pr", "7", "--repo", "o/r", "--comment", "4"], fetchImpl);
     expect(result.code).toBe(0);
     expect(result.seen).toHaveLength(1);
@@ -97,7 +99,7 @@ describe("ocra reply", () => {
   });
 
   it("takes ocra's account from --config, as a review does", async () => {
-    const { clone, fetchImpl } = withComment("@ocra what happens when limit is negative?");
+    const { clone, fetchImpl } = withComment("@ocra-cloud what happens when limit is negative?");
     const config = join(clone, "..", `reply-config-${Date.now()}.json`);
     writeFileSync(config, JSON.stringify({ github: { botLogin: "maintainer" } }));
     const args = ["--pr", "7", "--repo", "o/r", "--comment", "4", "--config", config];

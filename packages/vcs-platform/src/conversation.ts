@@ -6,9 +6,10 @@ import type { Bot, PlatformDiscussion, ReviewPlatform } from "./platform.js";
 import { safeLine } from "./render.js";
 import { SUMMARY_MARKER } from "./state.js";
 
-// `@ocra` as a word of its own, outside code: not part of an address
-// (`me@ocra.dev`) or a longer name (`@ocra-bot`).
-const MENTION = /(^|[^\w@`.])@ocra(?![\w-])/i;
+// `@ocra-cloud`, or `@ocra` as it was spelled before, as a word of its own,
+// outside code: not part of an address (`me@ocra.dev`) or a longer name
+// (`@ocra-bot`).
+const MENTION = /(^|[^\w@`.])@ocra(?:-cloud)?(?![\w-])/i;
 const FENCE = /^ {0,3}(`{3,}|~{3,})[\s\S]*?^ {0,3}\1/gm;
 const CODE_SPAN = /`[^`\n]*`/g;
 const REPLY_MARKER = (id: string) => `<!-- ocra:reply ${id} -->`;
@@ -45,7 +46,7 @@ export async function mentionOf(ref: MentionRef, rules: ConversationRules): Prom
     return ignored("the comment is ocra's own");
   }
   const prose = comment.body.replace(FENCE, "").replace(CODE_SPAN, "");
-  if (!MENTION.test(prose)) return ignored("the comment does not mention @ocra");
+  if (!MENTION.test(prose)) return ignored("the comment does not mention @ocra-cloud");
   if (givesCommand(prose)) return ignored("the comment gives ocra a command");
   if (comment.editor !== undefined && comment.editor !== by) {
     return ignored("someone other than its author edited the comment");

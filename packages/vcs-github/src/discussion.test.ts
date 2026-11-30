@@ -18,7 +18,7 @@ const lineComments = [
   {
     id: 11,
     node_id: "C11",
-    body: "@ocra is twice enough?",
+    body: "@ocra-cloud is twice enough?",
     user: user("maintainer"),
     path: "src/retry.ts",
     line: 4,
@@ -49,7 +49,7 @@ function github(issueUrl = "https://api.github.com/repos/o/r/issues/7") {
       return json({
         id: 20,
         node_id: "I20",
-        body: "@ocra why?",
+        body: "@ocra-cloud why?",
         user: user("maintainer"),
         issue_url: issueUrl,
       });

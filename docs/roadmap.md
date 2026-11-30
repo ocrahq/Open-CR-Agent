@@ -12,7 +12,7 @@ Model runs cost money, and there is little. So: **ship what tests prove without 
 
 1. **Platforms.** PR-Agent and Kodus support five or more (GitHub, GitLab, Bitbucket, Azure DevOps, Gitea); ocra supports GitHub and GitLab.
 2. **Published quality numbers at scale.** Alibaba reports SEM-F1 25.1% on AACR-Bench (recall 12–20%); Kodus published how it raised recall from 53% to 62%. ocra publishes one run on 8 golden cases (16 expected issues), too few to decide changes.
-3. **Beyond one-shot review.** Learning from corrections in the conversation, IDE plugins. ocra now answers `@ocra` questions in the thread (0.10.0) and keeps a code graph (0.9.0).
+3. **Beyond one-shot review.** Learning from corrections in the conversation, IDE plugins. ocra now answers `@ocra-cloud` questions in the thread (0.10.0) and keeps a code graph (0.9.0).
 4. **Production mileage.** Cloudflare runs 130k reviews a month at $1.19 each; ocra reviews its own pull requests and one other repository's, and has no external user.
 
 **What ocra has that none of them publish:** defense in depth for untrusted pull requests (read-only agents, configuration and memory from the base commit, neutralized output, commands only from verified comments of people with write access, a threat model and a measured adversarial tier; see the manual's security page), structured output (a versioned JSON report, SARIF), a spend limit that says what it left, and a pipeline in which code decides everything but the judgment calls.
@@ -107,7 +107,7 @@ The milestones below keep their lists; the order of work is the one above.
 
 1. A public run of the Martian Code Review Bench on free models, precision first (part of M11).
 2. Committable suggestions. The plumbing landed ([ADR-0029](adr/0029-committable-suggestions.md)); a checked fix stage produces them behind `fixes` ([ADR-0058](adr/0058-checked-fix-proposals.md)), off by default until the golden smoke tier run with `--fixes` shows they are right often enough. `ocra fix` writes one for a stored finding ([ADR-0077](adr/0077-fix-one-finding.md)), and `ocra mend` runs one round of a fix loop over accepted findings, with a gate in code, a verifier call and one unforced commit ([ADR-0078](adr/0078-fix-loop.md)); `--checks` adds the checks that failed on the head and `--conflicts` the conflicts of merging the base branch, written back as a merge commit ([ADR-0079](adr/0079-merge-conflicts-as-a-merge-commit.md)); reviewers' requests are planned.
-3. Pull request commands follow `vcs-platform`'s trust rules. The [GitHub comment workflow](manual/en/github.mdx#commands-in-comments) handles `@ocra review`, `@ocra dismiss`, `@ocra remember`, and `@ocra override`; the old `/ocra` spelling is deprecated. The Action also posts an advisory `ocra review` check with the verdict and findings.
+3. Pull request commands follow `vcs-platform`'s trust rules. The [GitHub comment workflow](manual/en/github.mdx#commands-in-comments) handles `@ocra-cloud review`, `@ocra-cloud dismiss`, `@ocra-cloud remember`, and `@ocra-cloud override`; the old `/ocra` spelling is deprecated. The Action also posts an advisory `ocra review` check with the verdict and findings.
 4. Semgrep as the first bundled analyzer behind SARIF in, off unless configured. Landed: analyzer results as reviewer evidence (`--sarif-evidence`, [ADR-0042](adr/0042-analyzer-evidence.md)); whether they help is for the per-source ablation.
 5. A pull request summary from the judged findings and the change, not a second free-text pass.
 
