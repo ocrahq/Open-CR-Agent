@@ -6,8 +6,8 @@ import { sourceFiles } from "./lib/sources.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
-// What has one declaration: a pattern that would declare it again, and the
-// files that own it. cloud-contract repeats core's vocabulary because neither
+// What has one declaration: a pattern that would declare it again, the files
+// that own it and, for a rule of the packages only, where it holds. cloud-contract repeats core's vocabulary because neither
 // may depend on the other; the cli's contract test holds the two together.
 const OWNED = [
   {
@@ -15,14 +15,26 @@ const OWNED = [
     again: /\["critical", "warning", "suggestion"\]|\b(critical|suggestion): 0, warning: 1\b/,
     owners: ["packages/core/src/domain.ts", "packages/cloud-contract/src/vocabulary.ts"],
   },
+  {
+    // localeCompare with a named locale and options is a different order, and allowed.
+    concept: "the order of text (compareText)",
+    again: /\.localeCompare\([^,]*\)(?!,)|\? -1 : .*\? 1 : 0/,
+    owners: ["packages/core/src/text.ts"],
+    within: "packages/",
+  },
+  {
+    concept: "cutting text to a length (clip)",
+    again: /\.slice\(0, [^)]*\)\}…`/,
+    owners: ["packages/core/src/text.ts"],
+  },
 ];
 
 describe("single source of truth", () => {
-  for (const { concept, again, owners } of OWNED) {
+  for (const { concept, again, owners, within = "" } of OWNED) {
     it(`declares ${concept} once`, () => {
       const copies = sourceFiles(root)
         .map((path) => ({ path, file: relative(root, path) }))
-        .filter(({ file }) => !owners.includes(file) && file !== "scripts/single-source.test.mjs")
+        .filter(({ file }) => file.startsWith(within) && !owners.includes(file))
         .flatMap(({ path, file }) =>
           readFileSync(path, "utf8")
             .split("\n")

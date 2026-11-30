@@ -18,6 +18,7 @@ import {
 import { errorMessage } from "../errors.js";
 import type { TaskStatus } from "../report/report.js";
 import { oneLine } from "../review/prompt-text.js";
+import { clip } from "../text.js";
 
 export interface TaskResult {
   status: TaskStatus;
@@ -187,13 +188,12 @@ const MAX_TEXT = 4_000;
 const MAX_EVIDENCE = 10;
 
 export function boundFinding(f: ReportedFinding): ReportedFinding {
-  const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text);
   return {
     ...f,
-    title: cut(f.title, MAX_TITLE),
-    body: cut(f.body, MAX_TEXT),
-    ...(f.suggestion !== undefined ? { suggestion: cut(f.suggestion, MAX_TEXT) } : {}),
-    evidence: f.evidence.slice(0, MAX_EVIDENCE).map((e) => cut(e, 500)),
+    title: clip(f.title, MAX_TITLE),
+    body: clip(f.body, MAX_TEXT),
+    ...(f.suggestion !== undefined ? { suggestion: clip(f.suggestion, MAX_TEXT) } : {}),
+    evidence: f.evidence.slice(0, MAX_EVIDENCE).map((e) => clip(e, 500)),
   };
 }
 

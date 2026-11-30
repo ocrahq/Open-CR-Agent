@@ -1,3 +1,4 @@
+import { compareText } from "@open-cr-agent/core/internal";
 import { type FixCommit, isMinedPath } from "@open-cr-agent/vcs-local/internal";
 import { MAX_REQUIRED_CLAIMS, parseCandidate } from "./golden.js";
 
@@ -165,14 +166,14 @@ export function candidateCase(
   const groups = [...byFix.values()]
     .map((group) =>
       [...group].sort(
-        (a, b) => span(a) - span(b) || a.file.localeCompare(b.file) || a.lines[0] - b.lines[0],
+        (a, b) => span(a) - span(b) || compareText(a.file, b.file) || a.lines[0] - b.lines[0],
       ),
     )
     .sort(
       (a, b) =>
         a.length - b.length ||
         span(a[0] as MinedClaim) - span(b[0] as MinedClaim) ||
-        (a[0] as MinedClaim).fix.sha.localeCompare((b[0] as MinedClaim).fix.sha),
+        compareText((a[0] as MinedClaim).fix.sha, (b[0] as MinedClaim).fix.sha),
     )
     .slice(0, MAX_REQUIRED_CLAIMS);
   const ordered = groups.map((g) => g[0] as MinedClaim);

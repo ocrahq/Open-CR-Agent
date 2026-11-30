@@ -1,4 +1,5 @@
 import type { ReviewContext } from "../contracts.js";
+import { compareText } from "../text.js";
 import type { Hunk } from "./patch.js";
 
 // A line of a file as a lane left it: one of the head's, by its number
@@ -69,7 +70,7 @@ export class Workspace {
   patch(): { hunks: Hunk[]; heads: Map<string, string> } {
     const hunks: Hunk[] = [];
     const heads = new Map<string, string>();
-    for (const [path, file] of [...this.files].sort(([a], [b]) => a.localeCompare(b))) {
+    for (const [path, file] of [...this.files].sort(([a], [b]) => compareText(a, b))) {
       const changed = hunksOf(path, file);
       if (changed.length === 0) continue;
       hunks.push(...changed);

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { compareText } from "@open-cr-agent/core/internal";
 import { z } from "zod";
 import type { Instance, ReferenceComment } from "./instance.js";
 
@@ -73,7 +74,7 @@ export function toInstances(records: readonly DatasetRecord[]): Instance[] {
     }
     if (r.label === 1) instance.references.push(toReference(r));
   }
-  return [...byPr.values()].sort((a, b) => a.id.localeCompare(b.id));
+  return [...byPr.values()].sort((a, b) => compareText(a.id, b.id));
 }
 
 // The pull request a row belongs to, without its references.

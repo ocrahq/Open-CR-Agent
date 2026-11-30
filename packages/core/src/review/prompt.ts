@@ -5,6 +5,7 @@ import type { Learning } from "../knowledge/learning.js";
 import type { MemoryEntry } from "../memory/memory.js";
 import type { AnalyzerResult } from "../sarif/evidence.js";
 import { LINKED_TASK_LIMITS, type LinkedTask } from "../task/linked-task.js";
+import { clip } from "../text.js";
 import type { ContextSource, OptionalContext } from "./context-sources.js";
 import type { SymbolUse } from "./impact.js";
 import { PLAN_INSTRUCTIONS } from "./plan-phase.js";
@@ -429,8 +430,4 @@ function renderHunk(hunk: Hunk): string {
     return `${marker}${l.content}`;
   });
   return [hunk.header, ...lines].join("\n");
-}
-
-function clip(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max)}…` : text;
 }

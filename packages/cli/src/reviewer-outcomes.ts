@@ -1,4 +1,5 @@
 import type { Severity, TaskStatus, Verification } from "@open-cr-agent/core";
+import { compareText } from "@open-cr-agent/core/internal";
 
 // What a report holds that the per-reviewer counts read; both the domain
 // report (the ocra Cloud upload) and the JSON report (`ocra metrics`) have it.
@@ -107,7 +108,7 @@ export function reviewerOutcomes(reports: readonly CountedReport[]): ReviewOutco
     if (reviewer) of(reviewer).dismissed += 1;
   }
   return {
-    reviewers: Object.fromEntries([...reviewers].sort(([a], [b]) => a.localeCompare(b))),
+    reviewers: Object.fromEntries([...reviewers].sort(([a], [b]) => compareText(a, b))),
     verification,
     fixed: fixed.size,
     dismissed: dismissed.size,

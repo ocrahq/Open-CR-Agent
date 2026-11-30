@@ -327,6 +327,9 @@ export interface ChangeRequest {
 }
 
 // @public (undocumented)
+export function clip(text: string, max: number): string;
+
+// @public (undocumented)
 export interface CodeMatch {
     // (undocumented)
     line: number;

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { AttemptRecord, IncompleteEnding, Usage } from "../contracts.js";
 import { REVIEW_TOOLS } from "../review/tools.js";
+import { clip, compareText } from "../text.js";
 import type { QuotaError } from "./quota.js";
 
 // Each step resends the whole conversation, so an unbounded loop is the
@@ -114,7 +115,7 @@ function wrapUpSummary(wrapUp: WrapUpOutcome | undefined): string {
 export function toolSummary(toolCalls: readonly string[]): string {
   if (toolCalls.length === 0) return "no tool calls";
   const byUse = Object.entries(toolCounts(toolCalls)).sort(
-    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+    (a, b) => b[1] - a[1] || compareText(a[0], b[0]),
   );
   const finished = toolCalls.includes(REVIEW_TOOLS.taskDone) ? "" : "; no task_done";
   return `${toolCalls.length} tool call(s) (${byUse.map(([n, c]) => `${n} ${c}`).join(", ")}${finished})`;
@@ -167,7 +168,7 @@ function distinct(
   const values = new Set<string>();
   for (const use of uses) {
     const value = use.name === tool ? pick(use.input) : undefined;
-    if (value !== undefined) values.add(cut(value, MAX_EXPLORED_CHARS));
+    if (value !== undefined) values.add(clip(value, MAX_EXPLORED_CHARS));
     if (values.size >= MAX_EXPLORED) break;
   }
   return [...values];
@@ -200,8 +201,4 @@ function toolCounts(toolCalls: readonly string[]): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const name of toolCalls) counts[name] = (counts[name] ?? 0) + 1;
   return counts;
-}
-
-function cut(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max)}…` : text;
 }

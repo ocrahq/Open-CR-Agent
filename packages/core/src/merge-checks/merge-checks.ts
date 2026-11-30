@@ -4,6 +4,7 @@ import type { AgentCallSettings } from "../agent/settings.js";
 import type { AgentRuntime, Usage } from "../contracts.js";
 import type { ChangeRequest, FileDiff } from "../domain.js";
 import { errorMessage, OcraError } from "../errors.js";
+import { clip } from "../text.js";
 import type { MergeCheck, MergeCheckResult } from "./merge-check.js";
 import {
   buildMergeChecksPrompt,
@@ -88,8 +89,4 @@ export function fromResponse(
 
 function inconclusive(check: MergeCheck, reason: string): MergeCheckResult {
   return { ...check, outcome: "inconclusive", reason };
-}
-
-function clip(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }

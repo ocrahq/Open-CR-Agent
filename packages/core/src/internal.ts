@@ -75,4 +75,5 @@ export {
 } from "./rules/repo-rules.js";
 export { EVENTS_FILE, REPORT_FILE } from "./session/jsonl.js";
 export { readResumedRun } from "./session/resume-read.js";
+export { compareText } from "./text.js";
 export { isUnsafeCodePoint } from "./unsafe-text.js";

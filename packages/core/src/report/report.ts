@@ -19,6 +19,7 @@ import type { MergeCheckResult } from "../merge-checks/merge-check.js";
 import type { AnalyzerEvidenceUse } from "../sarif/evidence.js";
 import type { ExclusionReason } from "../select/select.js";
 import type { LinkedTaskUse } from "../task/linked-task.js";
+import { clip } from "../text.js";
 import type { RefutedFinding } from "../verify/verify.js";
 import type { Walkthrough } from "../walkthrough/walkthrough.js";
 import type { InlineSelection } from "./inline.js";
@@ -106,8 +107,7 @@ export function nothingReviewedSummary(
   }
   const error = failed.find((t) => t.error !== undefined)?.error;
   if (error !== undefined) {
-    const quoted = error.length > MAX_QUOTED_ERROR ? `${error.slice(0, MAX_QUOTED_ERROR)}…` : error;
-    return `${NOTHING_REVIEWED}: ${failed.length} review task(s) failed. The first error: ${quoted}`;
+    return `${NOTHING_REVIEWED}: ${failed.length} review task(s) failed. The first error: ${clip(error, MAX_QUOTED_ERROR)}`;
   }
   return `${NOTHING_REVIEWED}: no reviewer covered or finished any selected file.`;
 }

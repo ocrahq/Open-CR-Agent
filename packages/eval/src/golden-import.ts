@@ -1,5 +1,6 @@
 import type { Severity } from "@open-cr-agent/core";
 import { errorMessage } from "@open-cr-agent/core";
+import { compareText } from "@open-cr-agent/core/internal";
 import { isOutOfScope, type ReferenceReach } from "./ceiling.js";
 import { type DatasetRecord, prInstance, toReference } from "./dataset.js";
 import {
@@ -114,7 +115,7 @@ export function importCandidates(
       }));
     candidates.push({ instance, issues, leftOut, incorrect });
   }
-  return candidates.sort((a, b) => a.instance.id.localeCompare(b.instance.id));
+  return candidates.sort((a, b) => compareText(a.instance.id, b.instance.id));
 }
 
 // A case requires at most three claims (ADR-0036 point 7): the first three
@@ -149,7 +150,7 @@ export function byLanguage(
     groups.set(c.instance.language, group);
   }
   return [...groups.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => compareText(a, b))
     .map(([, group]) => shuffle(group, seed));
 }
 
@@ -353,7 +354,7 @@ function forbidSeeds(candidate: ImportCandidate, caseId: string): ForbidSeed[] {
 export function renderForbidSeeds(imported: readonly Imported[]): string {
   const seeds = imported
     .flatMap((i) => i.forbidSeeds)
-    .sort((a, b) => (a.case === b.case ? a.row - b.row : a.case < b.case ? -1 : 1));
+    .sort((a, b) => compareText(a.case, b.case) || a.row - b.row);
   const about =
     "AACR-Bench comments labelled incorrect (label 0) on the imported pull requests: seeds for forbid ranges, to vet like any claim (ADR-0036). No case includes them.";
   return `${JSON.stringify({ about, seeds }, null, 2)}\n`;

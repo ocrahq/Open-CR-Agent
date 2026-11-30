@@ -9,6 +9,7 @@ import { PLAN_INSTRUCTIONS } from "../review/plan-phase.js";
 import { buildReviewPrompt } from "../review/prompt.js";
 import type { ReviewerDefinition } from "../review/reviewer.js";
 import type { IdentifiedRule } from "../rules/rule-ids.js";
+import { compareText } from "../text.js";
 import { VERIFY_SYSTEM_PROMPT } from "../verify/prompt.js";
 
 // Supplied by the caller; the review adds the prompt hash and what the
@@ -33,7 +34,7 @@ function canonicalJson(value: unknown): string {
   if (value !== null && typeof value === "object") {
     const entries = Object.entries(value as Record<string, unknown>)
       .filter(([, v]) => v !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+      .sort(([a], [b]) => compareText(a, b));
     return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
   }
   return JSON.stringify(value) ?? "null";
@@ -50,7 +51,7 @@ export function promptHash(
   const reviewerPrompts = reviewers
     .filter((r) => overrides[r.id]?.enabled !== false)
     .map((r) => [r.id, reviewerSystemPrompt(r)])
-    .sort(([a], [b]) => ((a as string) < (b as string) ? -1 : 1));
+    .sort(([a], [b]) => compareText(a as string, b as string));
   return stableHash({
     reviewers: Object.fromEntries(reviewerPrompts),
     helpers: {

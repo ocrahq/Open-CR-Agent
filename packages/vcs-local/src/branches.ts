@@ -1,4 +1,5 @@
 import { OcraError } from "@open-cr-agent/core";
+import { compareText } from "@open-cr-agent/core/internal";
 import { credentialEnvironment, git, isShallow } from "./git.js";
 
 const FETCH_TIMEOUT_MS = 2 * 60_000;
@@ -38,7 +39,7 @@ export async function fetchRemoteBranches(
         : undefined;
     })
     .filter((b) => b !== undefined)
-    .sort((a, b) => (a.name < b.name ? 1 : a.name > b.name ? -1 : 0))
+    .sort((a, b) => compareText(b.name, a.name))
     .slice(0, max);
   const absent = await missing(root, branches);
   if (absent.length > 0) {

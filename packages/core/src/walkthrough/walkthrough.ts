@@ -4,6 +4,7 @@ import type { AgentCallSettings } from "../agent/settings.js";
 import type { AgentRuntime, Usage } from "../contracts.js";
 import type { ChangeRequest, FileDiff } from "../domain.js";
 import { errorMessage, OcraError } from "../errors.js";
+import { clip } from "../text.js";
 import { sequenceDiagram } from "./diagram.js";
 import {
   buildWalkthroughPrompt,
@@ -101,8 +102,4 @@ export function fromResponse(
 
 function oneLineOf(text: string): string {
   return text.replace(/\s+/g, " ").trim();
-}
-
-function clip(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }

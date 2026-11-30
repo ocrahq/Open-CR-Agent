@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { AppliedSampling } from "@open-cr-agent/core";
+import { compareText } from "@open-cr-agent/core/internal";
 import { z } from "zod";
 import { ocraBuildSchema, renderBuild } from "./ocra-build.js";
 import { catalogSchema, opencodeSchema } from "./ran-on.js";
@@ -79,7 +80,7 @@ function agentSetups(
 function distinct<T>(values: readonly T[]): T[] {
   const seen = new Map<string, T>();
   for (const v of values) seen.set(JSON.stringify(v), v);
-  return [...seen.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, v]) => v);
+  return [...seen.entries()].sort(([a], [b]) => compareText(a, b)).map(([, v]) => v);
 }
 
 interface Field {

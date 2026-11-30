@@ -1,3 +1,4 @@
+import { compareText } from "@open-cr-agent/core/internal";
 import type { GoldenCase } from "./golden.js";
 import type { Imported } from "./golden-import.js";
 
@@ -16,7 +17,7 @@ function vettingOrder(imported: readonly Imported[]): GoldenCase[] {
 function count(keys: readonly string[]): [string, number][] {
   const totals = new Map<string, number>();
   for (const k of keys) totals.set(k, (totals.get(k) ?? 0) + 1);
-  return [...totals.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return [...totals.entries()].sort(([a], [b]) => compareText(a, b));
 }
 
 function table(header: readonly string[], rows: readonly (readonly (string | number)[])[]) {

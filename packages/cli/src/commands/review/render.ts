@@ -6,6 +6,7 @@ import {
   type Verification,
 } from "@open-cr-agent/core";
 import {
+  compareText,
   nothingReviewedSummary,
   quotaNote,
   SEVERITIES,
@@ -196,7 +197,7 @@ function indented(text: string, indent: string): string[] {
 
 function groupByFile(findings: readonly Finding[]): Map<string, Finding[]> {
   const groups = new Map<string, Finding[]>();
-  for (const finding of [...findings].sort((a, b) => a.file.localeCompare(b.file))) {
+  for (const finding of [...findings].sort((a, b) => compareText(a.file, b.file))) {
     const list = groups.get(finding.file) ?? [];
     list.push(finding);
     groups.set(finding.file, list);

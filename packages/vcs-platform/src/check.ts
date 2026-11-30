@@ -1,4 +1,5 @@
 import {
+  clip,
   coverageGaps,
   type Finding,
   isBlocking,
@@ -48,6 +49,7 @@ export function checkOutcome(report: ReviewReport): CheckOutcome {
     conclusion: passes ? "success" : "neutral",
     title: clip(
       `${agentPrefix(report)}${VERDICT[report.verdict]} · ${counts(findings)}${incomplete}`,
+      MAX_TITLE_CHARS,
     ),
     summary: findings.length === 0 ? "No issues found." : table(findings),
   };
@@ -96,8 +98,4 @@ function where(f: Finding): string {
 
 function cell(text: string): string {
   return text.replaceAll("|", "\\|");
-}
-
-function clip(text: string): string {
-  return text.length <= MAX_TITLE_CHARS ? text : `${text.slice(0, MAX_TITLE_CHARS - 1)}…`;
 }

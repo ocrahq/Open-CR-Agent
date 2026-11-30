@@ -7,6 +7,7 @@ import {
   severitySchema,
   type Verification,
 } from "../domain.js";
+import { compareText } from "../text.js";
 
 // Which findings a platform may post as inline comments (ADR-0076). A
 // policy never removes a finding from the report or changes the verdict: a
@@ -52,10 +53,6 @@ function compareForInline(a: Finding, b: Finding): number {
     (a.lineRange?.start ?? 0) - (b.lineRange?.start ?? 0) ||
     compareText(a.fingerprint, b.fingerprint)
   );
-}
-
-function compareText(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /** A finding a platform can comment on inline: anchored to lines in the diff. */

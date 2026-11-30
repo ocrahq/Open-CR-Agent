@@ -9,6 +9,7 @@ import {
   type ReportedFinding,
 } from "../domain.js";
 import { shortHash } from "../hash.js";
+import { compareText } from "../text.js";
 
 export function fingerprint(category: string, file: string, existingCode: string): string {
   const key = [category, file, ...normalizeSnippet(existingCode)].join("\n");
@@ -65,4 +66,14 @@ export function dedupeFindings(
     }
   }
   return [...byFingerprint.values()];
+}
+
+// A report's order: the most severe first, then by place, paths in git's order.
+export function sortFindings(findings: Finding[]): Finding[] {
+  return findings.sort(
+    (a, b) =>
+      compareSeverity(a.severity, b.severity) ||
+      compareText(a.file, b.file) ||
+      (a.lineRange?.start ?? 0) - (b.lineRange?.start ?? 0),
+  );
 }

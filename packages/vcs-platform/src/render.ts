@@ -1,5 +1,6 @@
 import {
   type CoverageEntry,
+  clip,
   coverageGaps,
   type Finding,
   type IncompleteEnding,
@@ -117,10 +118,6 @@ export const FINDING_MARKER = /<!-- ocra:finding ([0-9a-f]{16}) -->/;
 
 const MAX_EVIDENCE_ITEMS = 5;
 const MAX_EVIDENCE_CHARS = 300;
-
-function clip(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
-}
 
 // What a finding is and how far to trust it, least surprising first.
 function notes(f: Finding): string {

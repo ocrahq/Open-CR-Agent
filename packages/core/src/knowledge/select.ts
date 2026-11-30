@@ -1,4 +1,5 @@
 import type { FileDiff } from "../domain.js";
+import { compareText } from "../text.js";
 import type { Learning } from "./learning.js";
 import { pathMatcher } from "./paths.js";
 import {
@@ -163,7 +164,7 @@ function byRank(a: Match, b: Match): number {
     b.keywords - a.keywords ||
     b.around - a.around ||
     b.terms - a.terms ||
-    (a.indexed.learning.id < b.indexed.learning.id ? -1 : 1)
+    compareText(a.indexed.learning.id, b.indexed.learning.id)
   );
 }
 

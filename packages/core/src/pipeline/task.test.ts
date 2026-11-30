@@ -220,7 +220,7 @@ describe("executeTask", () => {
       callbacks,
     );
     expect(result.findings).toHaveLength(50);
-    expect(result.findings[0]?.reported.title.length).toBe(301);
+    expect(result.findings[0]?.reported.title.length).toBe(300);
     expect(result.warnings).toEqual(["more than 50 findings in one task; the rest were dropped"]);
   });
 });

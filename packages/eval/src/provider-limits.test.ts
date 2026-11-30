@@ -74,6 +74,6 @@ describe("logLine", () => {
     expect(logLine("quota\u001b]8;;https://x\u0007 spent\n  retry‮ later")).toBe(
       "quota]8;;https://x spent retry later",
     );
-    expect(logLine("x".repeat(400))).toHaveLength(301);
+    expect(logLine("x".repeat(400))).toHaveLength(300);
   });
 });

@@ -2,15 +2,17 @@ import { effortWarnings, resolveAgents } from "../agent/settings.js";
 import { addUsage, emptyUsage, unpricedCalls } from "../agent/usage.js";
 import type { Usage } from "../contracts.js";
 import { projectDocUses } from "../docs/project-docs.js";
-import { compareSeverity, type Finding } from "../domain.js";
+import type { Finding } from "../domain.js";
 import type { LearningUse } from "../knowledge/learning.js";
 import { selectInline } from "../report/inline.js";
 import { nothingReviewedSummary, type ReviewReport, summarizeAnchoring } from "../report/report.js";
 import type { ReviewerDefinition } from "../review/reviewer.js";
 import { evidenceUses } from "../sarif/evidence.js";
+import { compareText } from "../text.js";
 import type { CheckStage } from "./check-stage.js";
 import type { ExecuteStage, StageContext } from "./execute-stage.js";
 import type { FilterStage } from "./filter-stage.js";
+import { sortFindings } from "./findings.js";
 import type { FixStage } from "./fix-stage.js";
 import type { MergeChecksStage } from "./merge-checks-stage.js";
 import type { ReviewPlan } from "./plan.js";
@@ -122,15 +124,6 @@ function reportBody(
   };
 }
 
-function sortFindings(findings: Finding[]): Finding[] {
-  return findings.sort(
-    (a, b) =>
-      compareSeverity(a.severity, b.severity) ||
-      a.file.localeCompare(b.file) ||
-      (a.lineRange?.start ?? 0) - (b.lineRange?.start ?? 0),
-  );
-}
-
 function unpricedWarning(calls: readonly Usage[]): string[] {
   const unpriced = unpricedCalls(calls);
   return unpriced > 0
@@ -172,5 +165,5 @@ function learningUses(plan: ReviewPlan): LearningUse[] {
       uses.set(l.id, use);
     }
   }
-  return [...uses.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
+  return [...uses.values()].sort((a, b) => compareText(a.id, b.id));
 }

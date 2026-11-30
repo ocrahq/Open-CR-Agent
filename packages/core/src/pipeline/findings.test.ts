@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { limiter, mapWithConcurrency } from "../agent/pool.js";
 import type { Finding } from "../domain.js";
-import { dedupeFindings, fingerprint, toFinding } from "./findings.js";
+import { dedupeFindings, fingerprint, sortFindings, toFinding } from "./findings.js";
 
 describe("fingerprint", () => {
   it("ignores whitespace differences in the quoted code", () => {
@@ -112,5 +112,24 @@ describe("dedupeFindings", () => {
     expect(dedupeFindings([first, checked], has).map((f) => f.id)).toEqual(["2"]);
     expect(dedupeFindings([checked, first], has).map((f) => f.id)).toEqual(["2"]);
     expect(dedupeFindings([checked, worse], has).map((f) => f.id)).toEqual(["3"]);
+  });
+});
+
+describe("sortFindings", () => {
+  it("puts the most severe first, then by path in code unit order and by line", () => {
+    const at = (severity: string, file: string, start: number) =>
+      ({ severity, file, lineRange: { start, end: start } }) as Finding;
+    const sorted = sortFindings([
+      at("warning", "docs/a.md", 9),
+      at("warning", "docs/a.md", 2),
+      at("warning", "Makefile", 1),
+      at("critical", "src/z.ts", 5),
+    ]);
+    expect(sorted.map((f) => `${f.severity} ${f.file}:${f.lineRange?.start}`)).toEqual([
+      "critical src/z.ts:5",
+      "warning Makefile:1",
+      "warning docs/a.md:2",
+      "warning docs/a.md:9",
+    ]);
   });
 });

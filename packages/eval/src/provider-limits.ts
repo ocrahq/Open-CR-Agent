@@ -1,3 +1,4 @@
+import { clip } from "@open-cr-agent/core";
 import { isUnsafeCodePoint } from "@open-cr-agent/core/internal";
 import type { InstanceResult } from "./results.js";
 
@@ -59,5 +60,5 @@ export function logLine(text: string, max = 300): string {
   const line = [...text.replace(/\s+/g, " ").trim()]
     .filter((char) => !isUnsafeCodePoint(char.codePointAt(0) ?? 0))
     .join("");
-  return line.length > max ? `${line.slice(0, max)}…` : line;
+  return clip(line, max);
 }

@@ -1,3 +1,4 @@
+import { compareText } from "@open-cr-agent/core/internal";
 import { isAllowedLicence, type Licence, UNCHECKED_LICENCE } from "./golden.js";
 
 // What the files at a repository's root say about its licence, for a golden
@@ -127,7 +128,7 @@ type Reading = Clear | { from: string; unclear: string };
 
 export function detectLicence(files: readonly RootFile[]): LicenceVerdict {
   const readings = [...files]
-    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .sort((a, b) => compareText(a.name, b.name))
     .flatMap((f) => readFile(f));
   if (readings.length === 0) {
     return {

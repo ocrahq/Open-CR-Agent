@@ -1,5 +1,10 @@
 import type { OutputFinding } from "@open-cr-agent/core";
-import { compareSeverity, severityAtLeast, shortHash } from "@open-cr-agent/core/internal";
+import {
+  compareSeverity,
+  compareText,
+  severityAtLeast,
+  shortHash,
+} from "@open-cr-agent/core/internal";
 import { type ClaimStage, claimStages, countFunnel, type Funnel } from "./funnel.js";
 import type { Adjudication, ForbiddenRange, Instance } from "./instance.js";
 import { matchComments, type SemanticJudge } from "./match.js";
@@ -334,10 +339,10 @@ function casesHash(instances: readonly Instance[]): string {
           minSeverity: minSeverity[k],
           also: alternates[k],
         }))
-        .sort((a, b) => (a.id ?? "").localeCompare(b.id ?? ""));
+        .sort((a, b) => compareText(a.id ?? "", b.id ?? ""));
       return { id, base: baseCommit, head: headCommit, claims: byId, golden: rest };
     })
-    .sort((a, b) => a.id.localeCompare(b.id));
+    .sort((a, b) => compareText(a.id, b.id));
   return shortHash(JSON.stringify(cases));
 }
 

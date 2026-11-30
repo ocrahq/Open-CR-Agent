@@ -2,6 +2,7 @@ import { oneShot } from "../agent/model-call.js";
 import type { AgentCallSettings } from "../agent/settings.js";
 import type { AgentRuntime, Usage } from "../contracts.js";
 import { OcraError } from "../errors.js";
+import { clip } from "../text.js";
 import { buildAnswerPrompt, type Question, type QuestionContext } from "./prompt.js";
 
 const ANSWER_TIMEOUT_MS = 120_000;
@@ -42,5 +43,5 @@ export async function answerQuestion(
   );
   const text = answer.trim();
   if (text === "") throw new OcraError("RUNTIME_INVALID_OUTPUT", "the answer is empty");
-  return text.length > MAX_ANSWER_CHARS ? `${text.slice(0, MAX_ANSWER_CHARS - 1)}…` : text;
+  return clip(text, MAX_ANSWER_CHARS);
 }

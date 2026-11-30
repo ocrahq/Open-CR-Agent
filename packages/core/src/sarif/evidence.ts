@@ -1,4 +1,5 @@
 import { compareSeverity, type FileDiff, type LineRange, type Severity } from "../domain.js";
+import { compareText } from "../text.js";
 import { type SarifCandidate, type SarifTool, sarifCandidates } from "./candidates.js";
 import type { SarifLog } from "./schema.js";
 
@@ -120,9 +121,9 @@ function byRelevance(a: AnalyzerResult, b: AnalyzerResult): number {
     Number(b.onChange) - Number(a.onChange) ||
     compareSeverity(a.severity, b.severity) ||
     Number(b.security) - Number(a.security) ||
-    (a.file < b.file ? -1 : a.file > b.file ? 1 : 0) ||
+    compareText(a.file, b.file) ||
     a.lines.start - b.lines.start ||
-    (a.ruleId < b.ruleId ? -1 : a.ruleId > b.ruleId ? 1 : 0)
+    compareText(a.ruleId, b.ruleId)
   );
 }
 
