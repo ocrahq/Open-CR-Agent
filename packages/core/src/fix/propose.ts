@@ -37,6 +37,8 @@ export interface FixOptions {
   maxFixes: number;
   spendLimit?: Pick<SpendLimit, "mayCall" | "charge">;
   call?: AgentCallSettings | undefined;
+  // The maintainers' fix instructions (./instructions.ts).
+  instructions?: string | undefined;
 }
 
 // One call per file with candidates, then every answer checked on its own
@@ -79,7 +81,7 @@ export async function proposeFixes(
     let answers: Map<number, string | null>;
     try {
       const patch = options.diffs.find((d) => d.newPath === file)?.patch ?? "";
-      const prompt = buildFixPrompt(file, group, content, patch);
+      const prompt = buildFixPrompt(file, group, content, patch, options.instructions);
       const text = await ask(
         {
           tier: "standard",

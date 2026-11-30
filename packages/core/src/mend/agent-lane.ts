@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { AgentCallSettings } from "../agent/settings.js";
 import type { AgentTaskSpec, ReviewContext, TaskToolset, ToolDefinition } from "../contracts.js";
+import { withInstructions } from "../fix/instructions.js";
 import { data, join, labelled, type PromptText, section } from "../review/prompt-text.js";
 import { REVIEW_TOOLS as T } from "../review/tools.js";
 import type { MendScope } from "./gate.js";
@@ -39,6 +40,8 @@ export interface AgentTaskDeps {
   context: ReviewContext;
   scope: MendScope;
   call: AgentCallSettings;
+  // The maintainers' fix instructions (../fix/instructions.ts).
+  instructions?: string | undefined;
 }
 
 const SYSTEM_PROMPT = `You fix one reported problem in a pull request by editing its files. You cannot run anything: no build, no test, no command. Other code checks your edits afterwards and the pull request's own checks test them.
@@ -170,7 +173,7 @@ export function agentTask(item: AgentItem, deps: AgentTaskDeps): AgentTask {
       reviewer: "fixer",
       modelTier: "standard",
       ...deps.call,
-      systemPrompt: prompt.system,
+      systemPrompt: withInstructions(prompt.system, deps.instructions),
       userPrompt: prompt.user,
       context: workspace.context,
       toolset,

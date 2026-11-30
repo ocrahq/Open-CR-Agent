@@ -1,6 +1,6 @@
 import { readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
-import type { sharedFindingSchema } from "@open-cr-agent/cloud-contract";
+import { MAX_FIX_INSTRUCTIONS, type sharedFindingSchema } from "@open-cr-agent/cloud-contract";
 import { errorMessage, OcraError } from "@open-cr-agent/core";
 import type { StoredFinding } from "@open-cr-agent/core/internal";
 import type { z } from "zod";
@@ -31,24 +31,46 @@ interface JsonInput<T> {
   maxBytes: number;
 }
 
+// A flag's text, from a file or from stdin (-), bounded before it is read.
+async function readInput(
+  source: string,
+  deps: ReviewDeps,
+  input: Pick<JsonInput<unknown>, "flag" | "maxBytes">,
+): Promise<string> {
+  const tooLarge = () =>
+    new OcraError("INPUT_INVALID", `${input.flag} is over ${input.maxBytes} bytes`);
+  if (source === "-") {
+    return deps.readStdin
+      ? await deps.readStdin(input.maxBytes)
+      : await readStdin(input.maxBytes, tooLarge);
+  }
+  const path = resolve(deps.cwd, source);
+  if ((await stat(path)).size > input.maxBytes) throw tooLarge();
+  return readFile(path, "utf8");
+}
+
+// The maintainers' fix instructions, as text from a file.
+export async function readInstructions(
+  source: string | undefined,
+  deps: ReviewDeps,
+): Promise<string | undefined> {
+  if (source === undefined) return undefined;
+  if (source === "" || source === "-") throw new UsageError("--instructions needs a file");
+  const flag = "--instructions";
+  const text = (await readInput(source, deps, { flag, maxBytes: 4 * MAX_FIX_INSTRUCTIONS })).trim();
+  if (text.length > MAX_FIX_INSTRUCTIONS) {
+    throw new OcraError("INPUT_INVALID", `${flag} is over ${MAX_FIX_INSTRUCTIONS} characters`);
+  }
+  return text === "" ? undefined : text;
+}
+
 // A flag's JSON, from a file or from stdin (-), bounded before it is read.
 export async function readJsonInput<T>(
   source: string,
   deps: ReviewDeps,
   input: JsonInput<T>,
 ): Promise<T> {
-  const tooLarge = () =>
-    new OcraError("INPUT_INVALID", `${input.flag} is over ${input.maxBytes} bytes`);
-  let text: string;
-  if (source === "-") {
-    text = deps.readStdin
-      ? await deps.readStdin(input.maxBytes)
-      : await readStdin(input.maxBytes, tooLarge);
-  } else {
-    const path = resolve(deps.cwd, source);
-    if ((await stat(path)).size > input.maxBytes) throw tooLarge();
-    text = await readFile(path, "utf8");
-  }
+  const text = await readInput(source, deps, input);
   let json: unknown;
   try {
     json = JSON.parse(text);

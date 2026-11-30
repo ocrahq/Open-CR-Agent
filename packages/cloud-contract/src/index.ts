@@ -127,6 +127,7 @@ export {
   rememberRequestSchema,
 } from "./memory.js";
 export {
+  MAX_FIX_INSTRUCTIONS,
   MAX_MEND_CHECKS,
   MAX_MEND_CONFLICTS,
   MAX_MEND_FINDINGS,

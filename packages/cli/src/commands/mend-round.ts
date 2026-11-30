@@ -23,6 +23,7 @@ export interface RoundAsk {
   state?: MendState;
   expectedHead?: string;
   maxCostUsd?: number;
+  instructions?: string;
 }
 
 export interface RoundRan {
@@ -58,6 +59,7 @@ export async function runMendRound(
       ...(ask.state ? { state: ask.state } : {}),
       ...(ask.expectedHead !== undefined ? { expectedHead: ask.expectedHead } : {}),
       ...(limit !== undefined ? { maxCostUsd: limit } : {}),
+      ...(ask.instructions ? { instructions: ask.instructions } : {}),
       signal: run.interrupt.signal,
       onUsage: (spent) => (usage = addUsage(usage, spent)),
     });

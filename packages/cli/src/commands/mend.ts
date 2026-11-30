@@ -11,7 +11,13 @@ import { EXIT } from "../io/exit.js";
 import { forTerminal } from "../io/terminal.js";
 import { UsageError } from "../io/usage-error.js";
 import { changeOf } from "./change-flags.js";
-import { expectedHead, maxCost, readJsonInput, storedFinding } from "./fix-input.js";
+import {
+  expectedHead,
+  maxCost,
+  readInstructions,
+  readJsonInput,
+  storedFinding,
+} from "./fix-input.js";
 import { runMendRound } from "./mend-round.js";
 import { parseLocalTarget, type ReviewArgs } from "./review/args.js";
 import type { ReviewDeps } from "./review/deps.js";
@@ -69,6 +75,9 @@ Options:
   --protect <glob>    A path no round may edit, besides the built-in ones
                       (CI configuration, .ocra/, manifests, migrations,
                       generated files); repeatable
+  --instructions <file> The maintainers' instructions for every fix here
+                      (house style, what to leave alone), at most 4000
+                      characters; they never widen what a fix may edit
   --pr <n>            The GitHub pull request (needs GITHUB_TOKEN)
   --repo <owner/name> Its repository (default: GITHUB_REPOSITORY or origin)
   --mr <n>            The GitLab merge request (needs GITLAB_TOKEN)
@@ -105,6 +114,7 @@ export async function mendCommand(argv: string[], io: ReviewIo, deps: ReviewDeps
       state: { type: "string" },
       head: { type: "string" },
       protect: { type: "string", multiple: true },
+      instructions: { type: "string" },
       pr: { type: "string" },
       repo: { type: "string" },
       mr: { type: "string" },
@@ -145,6 +155,7 @@ export async function mendCommand(argv: string[], io: ReviewIo, deps: ReviewDeps
   if (values.config === "") throw new UsageError("--config needs a file");
   if (values.state === "" || values.state === "-") throw new UsageError("--state needs a file");
   const maxCostUsd = maxCost(values["max-cost-usd"]);
+  const instructions = await readInstructions(values.instructions, deps);
   const findings = values.findings
     ? (
         await readJsonInput(values.findings, deps, {
@@ -182,6 +193,7 @@ export async function mendCommand(argv: string[], io: ReviewIo, deps: ReviewDeps
       ...(state ? { state } : {}),
       ...(head !== undefined ? { expectedHead: head } : {}),
       ...(maxCostUsd !== undefined ? { maxCostUsd } : {}),
+      ...(instructions ? { instructions } : {}),
     },
     io,
     deps,

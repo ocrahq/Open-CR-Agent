@@ -104,6 +104,7 @@ interface HeadFixOptions {
   context: ReviewContext;
   spendLimit: Pick<SpendLimit, "mayCall" | "charge">;
   call: AgentCallSettings;
+  instructions?: string | undefined;
   signal: AbortSignal;
   onUsage: (usage: Usage) => void;
 }
@@ -158,6 +159,7 @@ export async function fixAtHead(finding: StoredFinding, options: HeadFixOptions)
     maxFixes: 1,
     spendLimit: options.spendLimit,
     call: options.call,
+    instructions: options.instructions,
   });
   for (const usage of result.usage) options.onUsage(usage);
   const fix = result.findings[0]?.fix;

@@ -55,6 +55,7 @@ const SECTIONS = [
   "merge_checks",
   "check",
   "check_log",
+  "fix_instructions",
   "conflict",
   "lines_before",
   "lines_after",

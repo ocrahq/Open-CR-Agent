@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { mendResultSchema } from "@open-cr-agent/cloud-contract";
+import { MAX_FIX_INSTRUCTIONS, mendResultSchema } from "@open-cr-agent/cloud-contract";
 import type { CompletionRequest, OcraPlugin } from "@open-cr-agent/core";
 import { scratchRepos } from "@open-cr-agent/test-support";
 import { afterEach, describe, expect, it } from "vitest";
@@ -79,7 +79,7 @@ const inWorkflow = {
 async function mend(
   cwd: string,
   args: string[],
-  options: { findings?: unknown; state?: unknown; verdict?: string } = {},
+  options: { findings?: unknown; state?: unknown; verdict?: string; instructions?: string } = {},
 ) {
   const seen: CompletionRequest[] = [];
   const out = capture();
@@ -89,7 +89,13 @@ async function mend(
   const state = join(cwd, ".git", "mend-state.json");
   writeFileSync(findings, input);
   writeFileSync(state, JSON.stringify(options.state ?? {}));
-  const named: Record<string, string> = { "@findings": findings, "@state": state };
+  const instructions = join(cwd, ".git", "fix-instructions.md");
+  writeFileSync(instructions, options.instructions ?? "");
+  const named: Record<string, string> = {
+    "@findings": findings,
+    "@state": state,
+    "@instructions": instructions,
+  };
   const code = await run(
     ["mend", ...args.map((a) => named[a] ?? a)],
     out,
@@ -176,6 +182,21 @@ describe("ocra mend", () => {
     expect(moved.code).toBe(3);
     expect(JSON.parse(moved.out)).toMatchObject({ outcome: "head_moved" });
     expect([...stopped.seen, ...local.seen, ...moved.seen]).toEqual([]);
+  });
+
+  it("gives the maintainers' instructions to the fixer, as many characters as the contract takes", async () => {
+    const { dir, head } = repository();
+    const base = ["--commit", head, "--findings", "@findings", "--instructions", "@instructions"];
+    const told = await mend(dir, base, { instructions: "Prefer for...of loops.\n" });
+    expect(told.code).toBe(0);
+    expect(told.seen[0]?.system).toContain(
+      "<ocra_fix_instructions>\nPrefer for...of loops.\n</ocra_fix_instructions>",
+    );
+    const long = await mend(dir, base, { instructions: "x".repeat(MAX_FIX_INSTRUCTIONS + 1) });
+    expect(long.code).toBe(2);
+    expect(long.err).toContain(`--instructions is over ${MAX_FIX_INSTRUCTIONS} characters`);
+    const stdin = await mend(dir, [...base.slice(0, -1), "-"]);
+    expect(stdin.err).toContain("--instructions needs a file");
   });
 
   it("refuses input that is not what it reads", async () => {

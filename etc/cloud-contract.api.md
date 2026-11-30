@@ -883,6 +883,9 @@ export const MAX_FIELD = 4096;
 export const MAX_FINDINGS = 200;
 
 // @public
+export const MAX_FIX_INSTRUCTIONS = 4000;
+
+// @public
 export const MAX_GENERATED_FILES = 20;
 
 // @public

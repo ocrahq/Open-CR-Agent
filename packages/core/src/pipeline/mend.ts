@@ -51,6 +51,8 @@ interface MendOptions extends Pick<ReviewOptions, "effort" | "roles"> {
   // For the change request's rounds together, the state's spend included.
   maxCostUsd?: number;
   protectedPaths?: readonly string[];
+  // What the repository's maintainers tell every fix (../fix/instructions.ts).
+  instructions?: string;
   signal: AbortSignal;
   onUsage: (usage: Usage) => void;
 }
@@ -145,6 +147,7 @@ export async function mendRound(options: MendOptions): Promise<MendRound> {
       syntax: options.syntax,
       spendLimit: limit,
       call: roleCall("fixer", options),
+      instructions: options.instructions,
       signal: options.signal,
       onUsage,
       onWarning: (w) => warnings.push(w),

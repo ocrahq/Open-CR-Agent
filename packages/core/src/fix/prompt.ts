@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { data, join, labelled, oneLine, type PromptText, section } from "../review/prompt-text.js";
 import { fileExcerpt } from "../verify/prompt.js";
+import { withInstructions } from "./instructions.js";
 import type { FixCandidate } from "./select.js";
 
 export const fixResponseSchema = z.array(
@@ -34,6 +35,7 @@ export function buildFixPrompt(
   findings: readonly FixCandidate[],
   content: string,
   patch: string,
+  instructions?: string,
 ): FixPrompt {
   const lines = content.split("\n");
   const items = findings.map((f, i) => {
@@ -54,5 +56,8 @@ export function buildFixPrompt(
   const sections = [section("findings", items, { file }), section("diff", data(patch))];
   const excerpt = fileExcerpt(content, findings);
   if (excerpt !== undefined) sections.push(section("file_excerpt", data(excerpt)));
-  return { system: FIX_SYSTEM_PROMPT, user: join(sections, "\n\n") };
+  return {
+    system: withInstructions(FIX_SYSTEM_PROMPT, instructions),
+    user: join(sections, "\n\n"),
+  };
 }

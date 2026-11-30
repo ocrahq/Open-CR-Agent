@@ -89,6 +89,12 @@ export const MAX_MEND_CHECKS = 3;
 /** The most conflicted files one round names, with `--conflicts`; it resolves fewer. */
 export const MAX_MEND_CONFLICTS = 50;
 
+/**
+ * The longest fix instructions a repository's maintainers give every fix
+ * (`ocra mend --instructions`), in characters.
+ */
+export const MAX_FIX_INSTRUCTIONS = 4_000;
+
 /** The most characters of a conflicted file a round resolves. */
 export const MAX_RESOLVED_CHARS = 400_000;
 
