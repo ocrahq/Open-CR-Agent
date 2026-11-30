@@ -140,7 +140,7 @@ Read the direct **workspace** dependencies below from left to right. Third-party
 | eval (private) | Benchmark replay and quality metrics | cli, cloud-contract, core, vcs-local |
 | test-support (private) | Test fixtures | core; consumed only as a dev dependency |
 
-The [workspace test](../scripts/workspace-exports.test.mjs) guards the installed dependency direction of core and the adapter packages. Adding a reviewer need not change an adapter; adding a platform need not change core.
+The [workspace test](../scripts/workspace-exports.test.mjs) guards the installed dependency direction of core and the adapter packages. Adding a reviewer need not change an adapter; adding a platform need not change core. Below the package level, the [single-source test](../scripts/single-source.test.mjs) lists the small rules that have one owner (severity order, text order, reading JSON) and fails on a second copy ([ADR-0086](adr/0086-one-owner-per-rule.md)).
 
 Each published package's main entry is its public API, recorded in `etc/<package>.api.md` (`npm run check:api`); `./internal` subpaths are not a contract (see `AGENTS.md` and the manual's Stability page). `npm run check:packages` lints the packed tarballs with publint and attw.
 

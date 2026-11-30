@@ -31,7 +31,7 @@ Open-CR-Agent is an open-source multi-agent code review system. Deterministic en
 1. **Design complete, implement restrained.** Make domain boundaries, dependency direction and data flow explicit before coding; add an abstraction only when its second real use case appears.
 2. **Small modules.** **No source file may exceed 500 lines**, tests included (`scripts/file-size.e2e.test.mjs`); refactor boundaries before a file nears it. Shared test fakes go in a `*.fakes.ts` file next to the tests (kept out of the build by `tsconfig.package.json`).
 3. **Models do not leak across layers.** Protocol (VCS APIs, LLM I/O), domain, persistence and presentation models are converted and validated at every boundary; no mutable state is shared across layers.
-4. **Reuse before adding.** Check the existing dependencies (root `package.json`, `packages/`) and their docs before adding one; never re-implement a generic library. Deliberate duplication gets a comment saying why.
+4. **Reuse before adding.** Check the existing dependencies (root `package.json`, `packages/`) and their docs before adding one; never re-implement a generic library. A rule several modules need has one owner, listed in `scripts/single-source.test.mjs` (ADR-0086); deliberate duplication gets a comment saying why.
 5. **Leave the why behind.** Workarounds and known defects record reason, scope and removal condition; debt links an issue, decisions an ADR; no `TODO` without context.
 6. **Delete rather than keep compatibility** on internal paths: no shims or dual writes. External contracts (CLI flags, config format, plugin interfaces, published APIs, session files) are weighed against the contract.
 
