@@ -1,3 +1,5 @@
+import { markdownLines } from "./markdown.js";
+
 // The team's design documents (ADR-0052), as the caller read them from the
 // trusted revision, and the sections of them a bundle's files are named in.
 export interface ProjectDoc {
@@ -31,17 +33,14 @@ export function docSections(docs: readonly ProjectDoc[]): DocSection[] {
   for (const doc of docs) {
     let heading = doc.path;
     let lines: string[] = [];
-    let fenced = false;
     const flush = () => {
       const text = lines.join("\n").trim();
       if (text) sections.push({ path: doc.path, heading, text, order: sections.length });
     };
-    for (const line of doc.text.split(/\r?\n/)) {
-      if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
-      const title = fenced ? undefined : /^#{1,3}\s+(.+?)\s*#*\s*$/.exec(line)?.[1];
-      if (title) {
+    for (const { line, heading: found } of markdownLines(doc.text.split(/\r?\n/))) {
+      if (found && found.level <= 3) {
         flush();
-        heading = title;
+        heading = found.title;
         lines = [];
       } else {
         lines.push(line);

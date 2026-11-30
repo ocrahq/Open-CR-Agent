@@ -6,6 +6,7 @@ export { mapWithConcurrency } from "./agent/pool.js";
 export { AGENT_ROLES } from "./agent/settings.js";
 export { at } from "./at.js";
 export { parseUnifiedDiff } from "./diff/parse.js";
+export { markdownLines } from "./docs/markdown.js";
 export {
   compareSeverity,
   RISK_TIERS,

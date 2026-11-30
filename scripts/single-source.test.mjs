@@ -43,6 +43,12 @@ const OWNED = [
     within: "packages/",
   },
   {
+    concept: "where a Markdown code fence runs and what a heading is (markdownLines)",
+    again: /\(```\|~~~\)/,
+    owners: ["packages/core/src/docs/markdown.ts"],
+    within: "packages/",
+  },
+  {
     // A parse that reports why the text is not JSON keeps its own try.
     concept: "JSON or undefined (parseJson)",
     again: /try \{\s*(?:return |\w+ = )JSON\.parse\(\w+\);\s*\} catch \{/,

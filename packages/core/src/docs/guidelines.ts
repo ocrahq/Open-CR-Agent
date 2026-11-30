@@ -1,3 +1,5 @@
+import { markdownLines } from "./markdown.js";
+
 // The repository's guidelines (AGENTS.md) as whole sections, and which of
 // them a review task is given (ADR-0059). A section is never cut: one that
 // does not fit the budget is left out and listed by its heading.
@@ -33,17 +35,14 @@ export function guidelineSections(text: string): GuidelineSection[] {
   let heading = "";
   let scope: string[] = [];
   let lines: string[] = [];
-  let fenced = false;
   const flush = () => {
     if (lines.length > 0) sections.push({ heading, raw: lines.join("\n"), scope });
   };
-  for (const line of text.split("\n")) {
-    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
-    const match = fenced ? null : /^(#{1,3})\s+(.+?)\s*#*\s*$/.exec(line);
-    if (match) {
+  for (const { line, heading: found } of markdownLines(text.split("\n"))) {
+    if (found && found.level <= 3) {
       flush();
-      const level = match[1]?.length ?? 1;
-      heading = match[2] ?? "";
+      const { level } = found;
+      heading = found.title;
       const own = pathsIn(heading);
       // The scope each open heading level gives the sections below it.
       while (scopes.length < level - 1) scopes.push(scopes.at(-1) ?? []);

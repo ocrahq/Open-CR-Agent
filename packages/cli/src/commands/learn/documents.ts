@@ -1,6 +1,7 @@
 import { readFile, realpath, stat } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 import type { FileDiff } from "@open-cr-agent/core";
+import { markdownLines } from "@open-cr-agent/core/internal";
 import { UsageError } from "../../io/usage-error.js";
 import type { TrustedTree } from "../review/target.js";
 import { unchanged } from "./evidence.js";
@@ -61,14 +62,12 @@ export function sectionsOf(markdown: string): Section[] {
   const slugs = new Map<string, number>();
   let heading = /^#\s+(.+)$/m.exec(markdown)?.[1]?.trim() ?? "Introduction";
   let lines: string[] = [];
-  let fenced = false;
   const flush = () => {
     const text = lines.join("\n").trim();
     if (text !== "") sections.push({ heading, slug: slugOf(heading, slugs), text });
     lines = [];
   };
-  for (const line of markdown.split("\n")) {
-    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+  for (const { line, fenced } of markdownLines(markdown.split("\n"))) {
     const next = fenced ? undefined : /^##\s+(.+)$/.exec(line)?.[1];
     if (next === undefined) {
       if (!/^#\s/.test(line) || fenced) lines.push(line);
