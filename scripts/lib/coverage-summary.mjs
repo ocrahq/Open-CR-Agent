@@ -1,3 +1,5 @@
+import { compareText } from "./text.mjs";
+
 // vitest's coverage summary as a Markdown table (scripts/coverage-summary.mjs).
 
 const METRICS = /** @type {const} */ (["lines", "statements", "functions", "branches"]);
@@ -39,7 +41,7 @@ export function renderCoverage(summary) {
     "|---|---|---|---|---|",
     `| **total** | ${METRICS.map((m) => `**${pct(summary.total[m].covered, summary.total[m].total)}**`).join(" | ")} |`,
   ];
-  for (const [name, sums] of [...byPackage].sort((a, b) => a[0].localeCompare(b[0]))) {
+  for (const [name, sums] of [...byPackage].sort((a, b) => compareText(a[0], b[0]))) {
     lines.push(`| ${name} | ${METRICS.map((m) => pct(...sums[m])).join(" | ")} |`);
   }
   return `${lines.join("\n")}\n`;

@@ -1,5 +1,7 @@
 // The recall-ceiling gate's comparison (scripts/ceiling-gate.mjs).
 
+import { compareText } from "./text.mjs";
+
 export const DEFAULT_BASELINE = "evals/ceiling-baseline.json";
 
 /**
@@ -48,7 +50,7 @@ export function baselineOf(ceiling) {
     instances: ceiling.summary.instances,
     references: ceiling.summary.references,
     reachable: ceiling.summary.byReach.reachable,
-    reaches: Object.fromEntries(Object.entries(reaches).sort(([a], [b]) => a.localeCompare(b))),
+    reaches: Object.fromEntries(Object.entries(reaches).sort(([a], [b]) => compareText(a, b))),
   };
 }
 

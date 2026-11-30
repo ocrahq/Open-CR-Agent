@@ -19,8 +19,7 @@ const OWNED = [
     // localeCompare with a named locale and options is a different order, and allowed.
     concept: "the order of text (compareText)",
     again: /\.localeCompare\([^,]*\)(?!,)|\? -1 : .*\? 1 : 0/,
-    owners: ["packages/core/src/text.ts"],
-    within: "packages/",
+    owners: ["packages/core/src/text.ts", "scripts/lib/text.mjs"],
   },
   {
     concept: "what git sees of ocra's environment (vcs-local's git.ts)",
