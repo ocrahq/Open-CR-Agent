@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { OcraError } from "@open-cr-agent/core";
-import { credentialEnvironment, GitError, git } from "./git.js";
+import { GitError, git, remoteEnvironment } from "./git.js";
 
 const SHA = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
 const REGULAR = new Set(["100644", "100755"]);
@@ -177,7 +177,7 @@ async function push(
       {
         cwd: root,
         timeoutMs: PUSH_TIMEOUT_MS,
-        env: { ...credentialEnvironment(process.env), GIT_TERMINAL_PROMPT: "0" },
+        env: remoteEnvironment(),
       },
     );
     return { committed: true, sha };

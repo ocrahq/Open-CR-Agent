@@ -23,6 +23,12 @@ const OWNED = [
     within: "packages/",
   },
   {
+    concept: "what git sees of ocra's environment (vcs-local's git.ts)",
+    again: /\bprocess\.env\b/,
+    owners: ["packages/vcs-local/src/git.ts"],
+    within: "packages/vcs-local/",
+  },
+  {
     // ocra-build.ts reads ocra's own checkout, not a benchmark clone.
     concept: "git in a benchmark clone (eval's git and tryGit)",
     again: /\bexec\(\s*"git"/,

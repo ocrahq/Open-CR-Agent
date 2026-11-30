@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { git, gitEnvironment } from "./git.js";
+import { childEnvironment, git } from "./git.js";
 
 interface RevisionFile {
   path: string;
@@ -38,7 +38,7 @@ export function blobReader(
   root: string,
   maxBytes: number,
 ): (blobId: string) => Promise<Uint8Array | undefined> {
-  const env = { ...gitEnvironment(process.env), LC_ALL: "C", GIT_OPTIONAL_LOCKS: "0" };
+  const env = childEnvironment();
   return (blobId) =>
     new Promise((resolve) => {
       if (!OBJECT_ID.test(blobId)) {

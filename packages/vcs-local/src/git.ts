@@ -199,6 +199,12 @@ export function gitEnvironment(
 const CREDENTIAL_PREFIXES = ["GH_", "GLAB_", "GITLAB_", "GCM_"];
 const CREDENTIAL_NAMES = new Set(["GITHUB_TOKEN", "GITHUB_ENTERPRISE_TOKEN"]);
 
+// What a git call that reaches a remote adds to its environment: the
+// credentials, and no prompt that could block a non-interactive run.
+export function remoteEnvironment(): Record<string, string> {
+  return { ...credentialEnvironment(process.env), GIT_TERMINAL_PROMPT: "0" };
+}
+
 export function credentialEnvironment(
   env: Readonly<Record<string, string | undefined>>,
 ): Record<string, string> {

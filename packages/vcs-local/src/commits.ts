@@ -1,5 +1,5 @@
 import { OcraError } from "@open-cr-agent/core";
-import { credentialEnvironment, git } from "./git.js";
+import { git, remoteEnvironment } from "./git.js";
 
 const FETCH_TIMEOUT_MS = 5 * 60_000;
 
@@ -32,12 +32,11 @@ export async function ensureCommits(
   for (const attempt of [absent, refspecs]) {
     if (absent.length === 0) return;
     if (attempt.length === 0) continue;
-    // No credential prompt can block a non-interactive run.
     await git(["fetch", "--quiet", "--no-tags", remote, ...attempt], {
       cwd: root,
       okExitCodes: [0, 1, 128],
       timeoutMs: FETCH_TIMEOUT_MS,
-      env: { ...credentialEnvironment(process.env), GIT_TERMINAL_PROMPT: "0" },
+      env: remoteEnvironment(),
     });
     absent = await missing();
   }

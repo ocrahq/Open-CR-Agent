@@ -1,6 +1,6 @@
 import { OcraError } from "@open-cr-agent/core";
 import { compareText } from "@open-cr-agent/core/internal";
-import { credentialEnvironment, git, isShallow } from "./git.js";
+import { git, isShallow, remoteEnvironment } from "./git.js";
 
 const FETCH_TIMEOUT_MS = 2 * 60_000;
 const BRANCH = /^refs\/heads\/([A-Za-z0-9._/-]+)$/;
@@ -22,8 +22,7 @@ export async function fetchRemoteBranches(
   if (!/^[A-Za-z0-9._-][A-Za-z0-9._/-]*$/.test(prefix) || prefix.includes("..")) {
     throw new OcraError("INPUT_INVALID", `Not a branch name prefix: ${prefix}`);
   }
-  // No credential prompt can block a non-interactive run.
-  const env = { ...credentialEnvironment(process.env), GIT_TERMINAL_PROMPT: "0" };
+  const env = remoteEnvironment();
   const listed = await git(["ls-remote", "--heads", remote, `refs/heads/${prefix}*`], {
     cwd: root,
     timeoutMs: FETCH_TIMEOUT_MS,
