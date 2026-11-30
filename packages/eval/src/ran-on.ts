@@ -6,6 +6,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { redact } from "@open-cr-agent/cloud-contract";
 import type { RunProvenance } from "@open-cr-agent/core";
+import { parseJson } from "@open-cr-agent/core";
 import { z } from "zod";
 import { type OcraBuild, ocraBuildSchema } from "./ocra-build.js";
 
@@ -101,12 +102,7 @@ async function snapshotConfig(file: string, runDir: string): Promise<ConfigSnaps
 }
 
 function configuredRuntime(text: string): string | undefined {
-  let data: unknown;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    return undefined;
-  }
+  const data = parseJson(text);
   if (typeof data !== "object" || data === null) return undefined;
   const { runtime, extends: shared } = data as { runtime?: unknown; extends?: unknown };
   if (typeof runtime === "string") return runtime;

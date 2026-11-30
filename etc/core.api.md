@@ -1037,6 +1037,9 @@ export type OutputFinding = ReportOutput["findings"][number];
 export type OutputPriorFinding = NonNullable<ReportOutput["rereview"]>["fixed"][number];
 
 // @public (undocumented)
+export function parseJson(text: string): unknown;
+
+// @public (undocumented)
 export function parseModel(model: string): ModelRef;
 
 // @public (undocumented)

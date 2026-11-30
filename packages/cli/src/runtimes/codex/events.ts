@@ -2,6 +2,7 @@ import {
   type AttemptError,
   type AttemptOutcome,
   exploredBy,
+  parseJson,
   parseQuotaError,
   REVIEW_TOOLS,
   type ToolUse,
@@ -164,12 +165,4 @@ function addUsage(total: Usage, turn: z.output<typeof usageSchema> | undefined):
     cachedTokens: total.cachedTokens + cached,
     costUsd: 0,
   };
-}
-
-function parseJson(line: string): unknown {
-  try {
-    return JSON.parse(line);
-  } catch {
-    return undefined;
-  }
 }

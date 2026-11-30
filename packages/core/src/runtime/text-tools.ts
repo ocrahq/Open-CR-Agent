@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ToolDefinition } from "../contracts.js";
+import { parseJson } from "../json.js";
 import { data, join, type PromptText, section } from "../review/prompt-text.js";
 
 // Tool calls as text, for a model endpoint that takes no `tools` parameter
@@ -50,21 +51,12 @@ export function parseTextToolCalls(answer: string): { text: string; calls: TextT
 }
 
 function toolCall(body: string): TextToolCall {
-  let json: unknown;
-  try {
-    json = JSON.parse(body);
-  } catch {
-    return { name: "unknown", input: undefined, malformed: true };
-  }
-  const parsed = callSchema.safeParse(json);
+  const parsed = callSchema.safeParse(parseJson(body));
   if (!parsed.success) return { name: "unknown", input: undefined, malformed: true };
   const { name, arguments: given = {} } = parsed.data;
   if (typeof given !== "string") return { name, input: given };
-  try {
-    return { name, input: JSON.parse(given || "{}") };
-  } catch {
-    return { name, input: undefined, malformed: true };
-  }
+  const input = parseJson(given || "{}");
+  return input === undefined ? { name, input, malformed: true } : { name, input };
 }
 
 // The message that answers a step's calls. A result is data: whatever a

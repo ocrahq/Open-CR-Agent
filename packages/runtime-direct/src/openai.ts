@@ -2,6 +2,7 @@ import {
   type Effort,
   fetchFailure,
   type ModelPrice,
+  parseJson,
   parseQuotaError,
   parseTextToolCalls,
   type ToolDefinition,
@@ -177,11 +178,8 @@ function params(
 function toolRequest(call: ToolCall): ToolRequest {
   const { id } = call;
   const { name } = call.function;
-  try {
-    return { id, name, input: JSON.parse(call.function.arguments || "{}") };
-  } catch {
-    return { id, name, input: undefined, malformed: true };
-  }
+  const input = parseJson(call.function.arguments || "{}");
+  return input === undefined ? { id, name, input, malformed: true } : { id, name, input };
 }
 
 function toolSpec(tool: ToolDefinition): ToolSpec {
@@ -250,10 +248,8 @@ async function send(
   }
   const body = await response.text().catch(() => "");
   if (!response.ok) return { ok: false, error: failure(response, body, secrets) };
-  let json: unknown;
-  try {
-    json = JSON.parse(body);
-  } catch {
+  const json = parseJson(body);
+  if (json === undefined) {
     return { ok: false, error: malformed("did not answer with JSON", body, secrets) };
   }
   const reported = errorBodySchema.safeParse(json);

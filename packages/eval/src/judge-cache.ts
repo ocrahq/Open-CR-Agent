@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { appendFile, readFile } from "node:fs/promises";
+import { parseJson } from "@open-cr-agent/core";
 import { isNotFound } from "@open-cr-agent/core/internal";
 import { z } from "zod";
 import { JUDGE_VERSION, type JudgeUsage, UnusableJudgeAnswer } from "./judges.js";
@@ -50,7 +51,7 @@ export class CachedJudge implements SemanticJudge {
     }
     for (const line of text.split("\n")) {
       // A line cut short by a stopped scoring is asked again.
-      const parsed = lineSchema.safeParse(parseOrUndefined(line));
+      const parsed = lineSchema.safeParse(parseJson(line));
       if (parsed.success) this.cache.set(parsed.data.key, parsed.data.same);
     }
   }
@@ -95,13 +96,5 @@ export class CachedJudge implements SemanticJudge {
     throw new Error(
       `The judge gave no usable answer to ${unusable} of ${questions} questions, more than ${MAX_UNUSABLE_SHARE * 100}%, so the score would be wrong; score again to ask those again (the answers it gave are cached). First: ${this.firstUnusable}`,
     );
-  }
-}
-
-function parseOrUndefined(line: string): unknown {
-  try {
-    return JSON.parse(line);
-  } catch {
-    return undefined;
   }
 }

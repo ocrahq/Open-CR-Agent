@@ -1,4 +1,5 @@
 import type { LinkedTask, TaskState, TaskTracker } from "@open-cr-agent/core";
+import { parseJson } from "@open-cr-agent/core";
 
 // Tool output past this is cut before it is parsed.
 export const MAX_RESULT_CHARS = 64_000;
@@ -49,14 +50,6 @@ function resultText(result: ToolResult): string {
     )
     .map((c) => c.text)
     .join("\n");
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
 }
 
 // `{ data: { Story: { ... } } }` reads as the story itself.

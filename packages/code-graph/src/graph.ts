@@ -1,4 +1,5 @@
 import type { FileSymbols, ReferenceIndex, SymbolReference } from "@open-cr-agent/core";
+import { parseJson } from "@open-cr-agent/core";
 import { compareText, mapWithConcurrency } from "@open-cr-agent/core/internal";
 import { z } from "zod";
 import { languageOf } from "./languages.js";
@@ -180,13 +181,7 @@ export function serializeGraph(graph: CodeGraph): string {
 
 // Undefined for text that is not a graph of a format this version reads.
 export function parseGraph(text: string): CodeGraph | undefined {
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-  const parsed = graphSchema.safeParse(json);
+  const parsed = graphSchema.safeParse(parseJson(text));
   if (!parsed.success) return undefined;
   const { parser, revision, files, symbols } = parsed.data;
   return {

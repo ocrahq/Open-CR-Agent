@@ -36,6 +36,13 @@ const OWNED = [
     within: "packages/eval/",
   },
   {
+    // A parse that reports why the text is not JSON keeps its own try.
+    concept: "JSON or undefined (parseJson)",
+    again: /try \{\s*(?:return |\w+ = )JSON\.parse\(\w+\);\s*\} catch \{/,
+    owners: ["packages/core/src/json.ts"],
+    within: "packages/",
+  },
+  {
     concept: "cutting text to a length (clip)",
     again: /\.slice\(0, [^)]*\)\}…`/,
     owners: ["packages/core/src/text.ts"],
@@ -48,11 +55,12 @@ describe("single source of truth", () => {
       const copies = sourceFiles(root)
         .map((path) => ({ path, file: relative(root, path) }))
         .filter(({ file }) => file.startsWith(within) && !owners.includes(file))
-        .flatMap(({ path, file }) =>
-          readFileSync(path, "utf8")
-            .split("\n")
-            .flatMap((line, i) => (again.test(line) ? [`${file}:${i + 1}`] : [])),
-        );
+        .flatMap(({ path, file }) => {
+          const text = readFileSync(path, "utf8");
+          return [...text.matchAll(new RegExp(again, "g"))].map(
+            (match) => `${file}:${text.slice(0, match.index).split("\n").length}`,
+          );
+        });
       expect(copies).toEqual([]);
     });
   }

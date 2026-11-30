@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { FileSymbols } from "@open-cr-agent/core";
+import { parseJson } from "@open-cr-agent/core";
 import { fromStored, storedSymbols, toStored } from "./stored.js";
 
 // Symbols keyed by what they were parsed from: a file's git blob id, the
@@ -22,13 +23,7 @@ export function gitBlobId(content: string): string {
 }
 
 function deserialize(text: string): FileSymbols | undefined {
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-  const parsed = storedSymbols.safeParse(json);
+  const parsed = storedSymbols.safeParse(parseJson(text));
   return parsed.success ? fromStored(parsed.data) : undefined;
 }
 

@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { ReviewEvent as WireEvent } from "@open-cr-agent/cloud-contract";
-import { errorMessage, toReportOutput } from "@open-cr-agent/core";
+import { errorMessage, parseJson, toReportOutput } from "@open-cr-agent/core";
 import { z } from "zod";
 import { type RunRequest, runRequestSchema } from "../commands/review/request.js";
 import { targetLabel } from "./review-events.js";
@@ -147,11 +147,9 @@ async function jsonBody(req: IncomingMessage): Promise<unknown> {
   }
   const text = Buffer.concat(chunks).toString("utf8");
   if (text.trim() === "") return {};
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new HttpError(400, "the body is not JSON");
-  }
+  const json = parseJson(text);
+  if (json === undefined) throw new HttpError(400, "the body is not JSON");
+  return json;
 }
 
 function json(res: ServerResponse, status: number, body: unknown): void {

@@ -19,7 +19,7 @@ import {
   tokenAnswerSchema,
   uploadAnswerSchema,
 } from "@open-cr-agent/cloud-contract";
-import { errorMessage, fetchFailure, OcraError } from "@open-cr-agent/core";
+import { errorMessage, fetchFailure, OcraError, parseJson } from "@open-cr-agent/core";
 import type { z } from "zod";
 import { readLimited } from "../io/read-limited.js";
 import { VERSION } from "../version.js";
@@ -395,12 +395,4 @@ async function answerOf<S extends z.ZodType>(
   if (text === undefined) return undefined;
   const parsed = schema.safeParse(parseJson(text));
   return parsed.success ? parsed.data : undefined;
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
 }

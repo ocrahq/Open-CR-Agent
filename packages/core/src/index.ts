@@ -84,6 +84,7 @@ export {
 } from "./errors.js";
 export { FIX_REJECTIONS, type FixRejection } from "./fix/check.js";
 export type { FixSummary } from "./fix/propose.js";
+export { parseJson } from "./json.js";
 export type { JudgeDecisions } from "./judge/judge.js";
 export type { Learning, LearningSource, LearningUse } from "./knowledge/learning.js";
 export type { SkippedCell, SkipReason } from "./matrix/matrix.js";

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { readBoundedFile } from "../bounded-file.js";
 import { reportedFindingSchema, type TaskFinding } from "../domain.js";
 import { errorMessage, OcraError } from "../errors.js";
+import { parseJson } from "../json.js";
 import type { ResumedRun, ResumedTask } from "../pipeline/resume.js";
 import { boundFinding, MAX_FINDINGS_PER_TASK } from "../pipeline/task.js";
 import { taskOutcomeSchema } from "../report/output-schema.js";
@@ -67,12 +68,8 @@ export async function readResumedRun(
       continue;
     }
     sealed += 1;
-    let data: unknown;
-    try {
-      data = JSON.parse(line);
-    } catch {
-      continue;
-    }
+    const data = parseJson(line);
+    if (data === undefined) continue;
     const r = reportedEventSchema.safeParse(data);
     if (r.success) reported.set(r.data.taskId, r.data);
     const f = finishedEventSchema.safeParse(data);

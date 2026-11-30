@@ -1,5 +1,6 @@
 import { access, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { parseJson } from "@open-cr-agent/core";
 import { ConfigError } from "../config/cli-config.js";
 import { EXIT } from "../io/exit.js";
 import type { Output } from "../io/output.js";
@@ -164,12 +165,8 @@ interface View {
 }
 
 function describe(stdout: string): View {
-  let data: unknown;
-  try {
-    data = JSON.parse(stdout);
-  } catch {
-    throw new ConfigError("npm view did not answer with JSON");
-  }
+  let data = parseJson(stdout);
+  if (data === undefined) throw new ConfigError("npm view did not answer with JSON");
   if (Array.isArray(data)) data = data.length === 1 ? data[0] : undefined;
   if (typeof data !== "object" || data === null) {
     throw new ConfigError("npm view did not describe one version");

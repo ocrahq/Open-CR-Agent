@@ -1,5 +1,5 @@
 import { setTimeout } from "node:timers/promises";
-import { errorMessage, proxiedFetch, withoutSecrets } from "@open-cr-agent/core";
+import { errorMessage, parseJson, proxiedFetch, withoutSecrets } from "@open-cr-agent/core";
 import { isUnsafeCodePoint } from "@open-cr-agent/core/internal";
 import { z } from "zod";
 import type { SemanticJudge } from "./match.js";
@@ -239,12 +239,9 @@ export class OpenAICompatibleJudge implements SemanticJudge {
         ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
       };
     }
-    let json: unknown;
-    try {
-      json = JSON.parse(text);
-    } catch {
+    const json = parseJson(text);
+    if (json === undefined)
       return { ok: false, retryable: true, message: `answered without JSON: ${shown}` };
-    }
     const parsed = completionSchema.safeParse(json);
     if (!parsed.success)
       return { ok: false, retryable: true, message: `answered without a completion: ${shown}` };

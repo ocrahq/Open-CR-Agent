@@ -1,5 +1,6 @@
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { parseJson } from "@open-cr-agent/core";
 import { compareText, isNotFound } from "@open-cr-agent/core/internal";
 import { z } from "zod";
 import { ConfigError } from "../config/cli-config.js";
@@ -46,13 +47,7 @@ export async function readAllowed(dir: string): Promise<AllowedPlugin[]> {
     if (isNotFound(error)) return [];
     throw error;
   }
-  let data: unknown;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    data = undefined;
-  }
-  const parsed = fileSchema.safeParse(data);
+  const parsed = fileSchema.safeParse(parseJson(text));
   if (!parsed.success) {
     throw new ConfigError(
       `${join(dir, "plugins.json")} is invalid; allow the plugins again or remove it`,
