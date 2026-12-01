@@ -109,6 +109,18 @@ describe("pinnedLockfile", () => {
     expect(lockfile.packages["node_modules/shared"]?.version).toBe("1.5.0");
   });
 
+  it("carries the repository's overrides, which npm ci checks the lockfile against", () => {
+    const overrides = { shared: "^1.5.0" };
+    const { manifest } = pinnedLockfile({
+      ...repository(),
+      root: "/repo",
+      target: "@x/cli",
+      integrity: (name) => `sha512-tarball-of-${name}`,
+      overrides,
+    });
+    expect(manifest.overrides).toEqual(overrides);
+  });
+
   it("installs workspace packages from their published tarballs", () => {
     const { lockfile } = build(repository());
     expect(lockfile.packages["node_modules/@x/core"]).toEqual({

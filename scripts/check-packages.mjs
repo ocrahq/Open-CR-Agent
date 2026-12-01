@@ -215,6 +215,7 @@ try {
     root,
     workspaces: readWorkspaces(root),
     target: "@open-cr-agent/cli",
+    overrides: JSON.parse(readFileSync(join(root, "package.json"), "utf8")).overrides,
     integrity: (name) =>
       `sha512-${createHash("sha512")
         .update(readFileSync(/** @type {string} */ (tarballOf.get(name))))

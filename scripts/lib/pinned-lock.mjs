@@ -92,6 +92,8 @@ export function lookupPaths(from, name) {
 //   target      the workspace package to install
 //   integrity   (name) => the integrity of that workspace package's tarball
 //   resolved    (name, version) => where that tarball is; the registry by default
+//   overrides   the repository's package.json overrides, which the lockfile
+//               was resolved under and npm ci checks it against
 // Returns the manifest and the lockfile of a project that depends on target.
 /**
  * @param {{
@@ -101,6 +103,7 @@ export function lookupPaths(from, name) {
  *   target: string,
  *   integrity: (name: string) => string | undefined,
  *   resolved?: (name: string, version: string) => string | undefined,
+ *   overrides?: Record<string, unknown> | undefined,
  * }} options
  */
 export function pinnedLockfile({
@@ -110,6 +113,7 @@ export function pinnedLockfile({
   target,
   integrity,
   resolved = registryUrl,
+  overrides,
 }) {
   if (lock?.lockfileVersion !== 3) {
     throw new Error(`package-lock.json has lockfile version ${lock?.lockfileVersion}, not 3`);
@@ -189,6 +193,7 @@ export function pinnedLockfile({
     name: "ocra-install",
     private: true,
     dependencies: { [target]: /** @type {string} */ (byDir.get(start)?.version) },
+    ...(overrides && Object.keys(overrides).length > 0 ? { overrides } : {}),
   };
   /** @type {Record<string, Manifest>} */
   const packages = { "": { name: project.name, dependencies: project.dependencies } };

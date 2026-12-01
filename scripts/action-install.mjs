@@ -204,6 +204,7 @@ async function fromRegistry(workspaces, version, omit) {
       root,
       workspaces,
       target: TARGET,
+      overrides: JSON.parse(readFileSync(join(root, "package.json"), "utf8")).overrides,
       integrity: (name) => dist.get(name)?.integrity,
       resolved: (name) => dist.get(name)?.tarball,
     });
