@@ -25,7 +25,7 @@ A pull request gets its result in under 1 minute at the median and under 2 minut
 
 On a partial rerun, the check uses each job's most recent execution across attempts. A job that did not rerun keeps its original timing; rerunning a matrix leg replaces only that leg's timing.
 
-The ceilings start just above the p99 of the last 150 runs, so a run fails on a real slowdown rather than on an ordinary slow runner, and they only go down: a pull request that makes CI faster lowers them to its new numbers, so the gain is kept. A ceiling is raised only with a measured reason in the pull request, never to make a slow run pass.
+The ceilings start just above the p99 of the last 150 runs, so a run fails on a real slowdown rather than on an ordinary slow runner, and they only go down: a pull request that makes CI faster lowers them to its new numbers, so the gain is kept. A ceiling is raised only with a measured reason in the pull request, never to make a slow run pass. A matrix leg whose runner is slower than its siblings (Windows) gets its own ceiling under its full job name, so the others stay tight. A leg that goes over once is rerun alone; the check then takes its new timing.
 
 ## Changing CI
 

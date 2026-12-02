@@ -1,13 +1,17 @@
 {
   "setup": {
+    "platforms (windows-latest)": 75,
     "platforms": 60,
-    "*": 30
+    "action (windows-latest, npm)": 60,
+    "action (windows-latest, source)": 60,
+    "*": 35
   },
   "running": {
     "verify": 170,
     "node-matrix": 140,
-    "image": 125,
+    "image": 155,
     "platforms": 105,
+    "action (windows-latest, npm)": 80,
     "action": 70,
     "packages": 70,
     "*": 40

@@ -86,7 +86,7 @@ const seconds = (from, to) => (from && to ? (Date.parse(to) - Date.parse(from)) 
 
 /** @param {Ceilings} ceilings @param {string} name */
 export function ceiling(ceilings, name) {
-  const value = ceilings[name.replace(/ \(.*\)$/, "")] ?? ceilings["*"];
+  const value = ceilings[name] ?? ceilings[name.replace(/ \(.*\)$/, "")] ?? ceilings["*"];
   if (value === undefined) throw new Error(`no ceiling for job "${name}" and no "*"`);
   return value;
 }

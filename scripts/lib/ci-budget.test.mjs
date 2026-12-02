@@ -139,6 +139,12 @@ describe("ceiling", () => {
     expect(ceiling(BUDGETS.setup, "verify")).toBe(15);
   });
 
+  it("takes a matrix leg's own ceiling before its job's", () => {
+    const setup = { "platforms (windows-latest)": 75, platforms: 40, "*": 15 };
+    expect(ceiling(setup, "platforms (windows-latest)")).toBe(75);
+    expect(ceiling(setup, "platforms (macos-latest)")).toBe(40);
+  });
+
   it("refuses a job no ceiling covers", () => {
     expect(() => ceiling({}, "image")).toThrow(/no ceiling/);
   });
