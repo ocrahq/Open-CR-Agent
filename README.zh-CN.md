@@ -98,7 +98,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: ocrahq/Open-CR-Agent@5d1dd737bcd7ab8be4cd71b975d5c2dbacbbb1a4 # v0.27.0
+      - uses: ocrahq/Open-CR-Agent@78f17e6ed437b52c12116cffc07d21a111e42288 # v0.29.1
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
 ```

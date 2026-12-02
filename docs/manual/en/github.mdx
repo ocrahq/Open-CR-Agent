@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: ocrahq/Open-CR-Agent@5d1dd737bcd7ab8be4cd71b975d5c2dbacbbb1a4 # v0.27.0
+      - uses: ocrahq/Open-CR-Agent@78f17e6ed437b52c12116cffc07d21a111e42288 # v0.29.1
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
 ```
@@ -73,7 +73,7 @@ Give the step an `id` to read its outputs. They are set whenever ocra ran, also 
 
 ```yaml
       - id: ocra
-        uses: ocrahq/Open-CR-Agent@5d1dd737bcd7ab8be4cd71b975d5c2dbacbbb1a4 # v0.27.0
+        uses: ocrahq/Open-CR-Agent@78f17e6ed437b52c12116cffc07d21a111e42288 # v0.29.1
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - if: ${{ !cancelled() && steps.ocra.outputs.report != '' }}
@@ -100,7 +100,7 @@ On `pull_request`, pull requests from forks get no secrets, so the `if:` skips t
 OpenCode, the default runtime, with its native binary is 97 of the 108 packages the Action installs and about 165 MB of 175 MB. When every model in the base branch's configuration is on an endpoint you declare and it sets `"runtime": "direct"` ([Choosing the runtime](./providers#choosing-the-runtime)), set `opencode: false` (new in v0.3.0) to install 11 packages. If the configuration then selects `opencode`, the review stops before any model call with exit code `2`, naming the missing package.
 
 ```yaml
-      - uses: ocrahq/Open-CR-Agent@<commit> # v0.27.0
+      - uses: ocrahq/Open-CR-Agent@<commit> # v0.29.1
         with:
           opencode: false
         env:
@@ -156,7 +156,7 @@ jobs:
         with:
           fetch-depth: 0
       - id: ocra
-        uses: ocrahq/Open-CR-Agent@5d1dd737bcd7ab8be4cd71b975d5c2dbacbbb1a4 # v0.27.0
+        uses: ocrahq/Open-CR-Agent@78f17e6ed437b52c12116cffc07d21a111e42288 # v0.29.1
         with:
           sarif: true
         env:
@@ -180,7 +180,7 @@ Run Semgrep, CodeQL or another SARIF-writing analyzer first and pass its log wit
 
 ```yaml
       - run: pipx run semgrep scan --config p/default --metrics=off --sarif --output semgrep.sarif
-      - uses: ocrahq/Open-CR-Agent@5d1dd737bcd7ab8be4cd71b975d5c2dbacbbb1a4 # v0.27.0
+      - uses: ocrahq/Open-CR-Agent@78f17e6ed437b52c12116cffc07d21a111e42288 # v0.29.1
         with:
           args: --import-sarif semgrep.sarif
         env:
@@ -252,7 +252,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: ocrahq/Open-CR-Agent@5d1dd737bcd7ab8be4cd71b975d5c2dbacbbb1a4 # v0.27.0
+      - uses: ocrahq/Open-CR-Agent@78f17e6ed437b52c12116cffc07d21a111e42288 # v0.29.1
         with:
           learn: ${{ github.event_name == 'schedule' && 'mine' || 'remember' }}
         env:
@@ -345,7 +345,7 @@ jobs:
           # In a private repository, remove this line: ocra fetches the
           # pull request's commits with the checkout's credentials.
           persist-credentials: false
-      - uses: ocrahq/Open-CR-Agent@5d1dd737bcd7ab8be4cd71b975d5c2dbacbbb1a4 # v0.27.0
+      - uses: ocrahq/Open-CR-Agent@78f17e6ed437b52c12116cffc07d21a111e42288 # v0.29.1
         with:
           args: --max-cost-usd 2
         env:
@@ -368,7 +368,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ocrahq/Open-CR-Agent@5d1dd737bcd7ab8be4cd71b975d5c2dbacbbb1a4 # v0.27.0
+      - uses: ocrahq/Open-CR-Agent@78f17e6ed437b52c12116cffc07d21a111e42288 # v0.29.1
         with:
           reply: true
         env:
@@ -426,7 +426,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ocrahq/Open-CR-Agent@5d1dd737bcd7ab8be4cd71b975d5c2dbacbbb1a4 # v0.27.0
+      - uses: ocrahq/Open-CR-Agent@78f17e6ed437b52c12116cffc07d21a111e42288 # v0.29.1
         with:
           args: --max-cost-usd 2
         env:
@@ -491,7 +491,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: ocrahq/Open-CR-Agent@5d1dd737bcd7ab8be4cd71b975d5c2dbacbbb1a4 # v0.27.0
+      - uses: ocrahq/Open-CR-Agent@78f17e6ed437b52c12116cffc07d21a111e42288 # v0.29.1
         with:
           github-token: ${{ steps.app.outputs.token }}
           args: --max-cost-usd 2
