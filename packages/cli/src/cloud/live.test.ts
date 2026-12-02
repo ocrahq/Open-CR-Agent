@@ -1,7 +1,7 @@
 import { type LiveBatch, liveBatchSchema, readReviewEvent } from "@open-cr-agent/cloud-contract";
 import type { ReviewEvent } from "@open-cr-agent/core";
 import { finding, reviewReport } from "@open-cr-agent/test-support";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Answer, machine } from "./client.fakes.js";
 import { LiveRelay } from "./live.js";
 
@@ -42,6 +42,20 @@ function relayWith(answers: Answer[]) {
 }
 
 describe("the live relay", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("leaves no timer behind once the last batch was taken", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { relay, kinds } = relayWith([ok()]);
+    relay.onEvent(started, false);
+    relay.onEvent(finished, false);
+    await relay.close();
+    expect(kinds()).toEqual(["started", "finding", "finished"]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("sends a run's events in order, under the contract, and says where to watch once", async () => {
     const { relay, bodies, notices, kinds } = relayWith([ok()]);
     relay.onEvent(started, false);

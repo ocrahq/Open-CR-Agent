@@ -70,8 +70,7 @@ export class LiveRelay {
     const deadline = Date.now() + (this.options.closeMs ?? CLOSE_MS);
     while (!this.stopped && (this.queue.length > 0 || this.sending) && Date.now() < deadline) {
       this.flush();
-      const left = deadline - Date.now();
-      await Promise.race([this.sending, new Promise((r) => setTimeout(r, Math.max(left, 0)))]);
+      await settleWithin(this.sending, deadline - Date.now());
     }
     this.stopped = true;
   }
@@ -121,6 +120,16 @@ export class LiveRelay {
     this.stopped = true;
     this.queue = [];
     clearInterval(this.timer);
+  }
+}
+
+// A referenced timer left behind would keep the CLI alive after the review.
+async function settleWithin(work: Promise<void> | undefined, ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([work, new Promise((r) => (timer = setTimeout(r, Math.max(ms, 0))))]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
