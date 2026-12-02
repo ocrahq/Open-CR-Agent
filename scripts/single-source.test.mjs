@@ -77,6 +77,12 @@ const OWNED = [
     owners: ["packages/core/src/tokens.ts"],
     within: "packages/",
   },
+  {
+    concept: "the CLI's argument parsing and what it says of a refused argument (parseArgs)",
+    again: /\bparseArgs\b[^;]*from "node:util"/,
+    owners: ["packages/cli/src/io/parse-args.ts"],
+    within: "packages/cli/",
+  },
 ];
 
 describe("single source of truth", () => {

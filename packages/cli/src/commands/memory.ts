@@ -1,7 +1,6 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { parseArgs } from "node:util";
 import type { MemoryEntry, OutputFinding } from "@open-cr-agent/core";
 import {
   isNotFound,
@@ -13,6 +12,7 @@ import {
 import { findRepositoryRoot } from "@open-cr-agent/vcs-local/internal";
 import { EXIT } from "../io/exit.js";
 import type { Output } from "../io/output.js";
+import { parseArgs } from "../io/parse-args.js";
 import { writeRepositoryFile } from "../io/repository-file.js";
 import { forTerminal } from "../io/terminal.js";
 import { UsageError } from "../io/usage-error.js";

@@ -1,4 +1,3 @@
-import { parseArgs } from "node:util";
 import { errorMessage, isOcraError } from "@open-cr-agent/core";
 import { defaultCloudDeps } from "./cloud/deps.js";
 import { FIX_USAGE, fixCommand } from "./commands/fix.js";
@@ -22,6 +21,7 @@ import { SHIP_USAGE, shipCommand } from "./commands/ship.js";
 import { STACK_USAGE, stackCommand } from "./commands/stack.js";
 import { EXIT } from "./io/exit.js";
 import type { Output } from "./io/output.js";
+import { parseArgs } from "./io/parse-args.js";
 import { forTerminal } from "./io/terminal.js";
 import { UsageError } from "./io/usage-error.js";
 import { defaultNpm } from "./plugins/npm.js";

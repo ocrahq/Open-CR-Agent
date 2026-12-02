@@ -1,11 +1,11 @@
 import { lstat, readFile } from "node:fs/promises";
-import { parseArgs } from "node:util";
 import { configSchema } from "@open-cr-agent/cloud-contract";
-import { errorMessage, parseModel } from "@open-cr-agent/core";
+import { parseModel } from "@open-cr-agent/core";
 import { findRepositoryRoot } from "@open-cr-agent/vcs-local/internal";
 import { agentChains } from "../config/cli-config.js";
 import { EXIT } from "../io/exit.js";
 import type { Output } from "../io/output.js";
+import { parseArgs } from "../io/parse-args.js";
 import { resolveRepositoryFile, writeRepositoryFile } from "../io/repository-file.js";
 import { UsageError } from "../io/usage-error.js";
 import { commandsWorkflowFor } from "./init/commands-workflow.js";
@@ -98,22 +98,18 @@ export async function initCommand(
 }
 
 function parse(argv: string[]) {
-  try {
-    return parseArgs({
-      args: argv,
-      allowPositionals: true,
-      strict: true,
-      options: {
-        github: { type: "boolean" },
-        "same-repo-only": { type: "boolean" },
-        provider: { type: "string" },
-        force: { type: "boolean" },
-        help: { type: "boolean", short: "h" },
-      },
-    });
-  } catch (error) {
-    throw new UsageError(errorMessage(error));
-  }
+  return parseArgs({
+    args: argv,
+    allowPositionals: true,
+    strict: true,
+    options: {
+      github: { type: "boolean" },
+      "same-repo-only": { type: "boolean" },
+      provider: { type: "string" },
+      force: { type: "boolean" },
+      help: { type: "boolean", short: "h" },
+    },
+  });
 }
 
 function configWritten({ preset, found, others }: Choice): string {

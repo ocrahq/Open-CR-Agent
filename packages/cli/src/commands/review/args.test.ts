@@ -135,7 +135,7 @@ describe("parseReviewArgs", () => {
     [["--format", "xml"], "--format must be text, json or sarif, got xml"],
     [["--plan", "--format", "sarif"], "--plan has no findings for --format sarif"],
     [["extra"], "Unexpected argument: extra"],
-    [["--nope"], "Unknown option '--nope'"],
+    [["--nope"], "Unknown option: --nope"],
   ])("rejects %j", (argv, message) => {
     expect(() => parseReviewArgs(argv)).toThrow(UsageError);
     expect(() => parseReviewArgs(argv)).toThrow(message);

@@ -1,4 +1,4 @@
-import { parseArgs } from "node:util";
+import { parseArgs } from "../../io/parse-args.js";
 import { UsageError } from "../../io/usage-error.js";
 import { type ChangeFlags, changeOf } from "../change-flags.js";
 import type { ProposalPlace } from "../platform-place.js";

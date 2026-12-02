@@ -1,4 +1,3 @@
-import { parseArgs } from "node:util";
 import type { TokenAnswer } from "@open-cr-agent/cloud-contract";
 import { errorMessage } from "@open-cr-agent/core";
 import { saveAccountSalt } from "../cloud/account-salt.js";
@@ -9,6 +8,7 @@ import { type CloudDeps, cloudUrl, DEFAULT_CLOUD_URL } from "../cloud/deps.js";
 import { hasSharingConsent, saveSharingConsent } from "../cloud/sharing-consent.js";
 import { EXIT } from "../io/exit.js";
 import type { Output } from "../io/output.js";
+import { parseArgs } from "../io/parse-args.js";
 import { forTerminal } from "../io/terminal.js";
 
 // ocra Cloud sign-in (ADR-0024): `ocra login` runs the OAuth device flow

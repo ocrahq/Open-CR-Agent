@@ -1,12 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import { parseArgs } from "node:util";
-import { errorMessage } from "@open-cr-agent/core";
 import { findRepositoryRoot } from "@open-cr-agent/vcs-local/internal";
 import { ocraConfigDir } from "../config/user-dir.js";
 import { EXIT } from "../io/exit.js";
 import type { Output } from "../io/output.js";
+import { parseArgs } from "../io/parse-args.js";
 import { writePrivateFile } from "../io/private-file.js";
 import { UsageError } from "../io/usage-error.js";
 import { Runs } from "../serve/runs.js";
@@ -68,16 +67,11 @@ function stateFile(env: ReviewDeps["env"], root: string): string {
 }
 
 export function parseServeArgs(argv: string[]): number | "help" {
-  let values: { port?: string; help?: boolean };
-  try {
-    ({ values } = parseArgs({
-      args: argv,
-      options: { port: { type: "string" }, help: { type: "boolean", short: "h" } },
-      strict: true,
-    }));
-  } catch (error) {
-    throw new UsageError(errorMessage(error));
-  }
+  const { values } = parseArgs({
+    args: argv,
+    options: { port: { type: "string" }, help: { type: "boolean", short: "h" } },
+    strict: true,
+  });
   if (values.help) return "help";
   if (values.port === undefined) return 0;
   const port = Number(values.port);

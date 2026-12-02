@@ -1,4 +1,3 @@
-import { parseArgs } from "node:util";
 import {
   type FixResult,
   fixResultSchema,
@@ -8,6 +7,7 @@ import { treeSitterSyntax } from "@open-cr-agent/code-graph";
 import { addUsage, emptyUsage, type Usage } from "@open-cr-agent/core";
 import { type FixedFinding, fixFinding } from "@open-cr-agent/core/internal";
 import { EXIT } from "../io/exit.js";
+import { parseArgs } from "../io/parse-args.js";
 import { forTerminal } from "../io/terminal.js";
 import { UsageError } from "../io/usage-error.js";
 import { changeOf } from "./change-flags.js";

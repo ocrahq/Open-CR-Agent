@@ -1,6 +1,6 @@
-import { parseArgs } from "node:util";
 import { EXIT } from "../io/exit.js";
 import type { Output } from "../io/output.js";
+import { parseArgs } from "../io/parse-args.js";
 import { UsageError } from "../io/usage-error.js";
 import { namedPlace } from "./platform-place.js";
 import type { ReviewDeps } from "./review/deps.js";

@@ -1,7 +1,7 @@
-import { parseArgs } from "node:util";
 import { OcraError } from "@open-cr-agent/core";
 import { answerMention } from "@open-cr-agent/core/internal";
 import { EXIT } from "../io/exit.js";
+import { parseArgs } from "../io/parse-args.js";
 import { forTerminal } from "../io/terminal.js";
 import { UsageError } from "../io/usage-error.js";
 import { changeOf } from "./change-flags.js";

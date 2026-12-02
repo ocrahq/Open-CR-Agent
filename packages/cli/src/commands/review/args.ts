@@ -1,4 +1,3 @@
-import { parseArgs } from "node:util";
 import {
   configSchema,
   REVIEW_DEPTHS,
@@ -6,7 +5,6 @@ import {
   SEVERITIES,
 } from "@open-cr-agent/cloud-contract";
 import {
-  errorMessage,
   GUIDELINE_SCOPES,
   type GuidelineScope,
   isOptionalContext,
@@ -15,6 +13,7 @@ import {
   type Severity,
 } from "@open-cr-agent/core";
 import type { LocalTarget } from "@open-cr-agent/vcs-local";
+import { parseArgs } from "../../io/parse-args.js";
 import { UsageError } from "../../io/usage-error.js";
 
 type OutputFormat = "text" | "json" | "sarif";
@@ -137,13 +136,7 @@ Options:
 `;
 
 export function parseReviewArgs(argv: string[]): ReviewArgs | "help" {
-  let parsed: ReturnType<typeof parse>;
-  try {
-    parsed = parse(argv);
-  } catch (error) {
-    throw new UsageError(errorMessage(error));
-  }
-  const { values, positionals } = parsed;
+  const { values, positionals } = parse(argv);
   if (values.help) return "help";
   if (positionals.length > 0) throw new UsageError(`Unexpected argument: ${positionals[0]}`);
 

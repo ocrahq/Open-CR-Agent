@@ -1,5 +1,4 @@
 import { resolve } from "node:path";
-import { parseArgs } from "node:util";
 import { type CodeGraph, serializeGraph, updateGraph } from "@open-cr-agent/code-graph";
 import { errorMessage } from "@open-cr-agent/core";
 import {
@@ -14,6 +13,7 @@ import { readGraphFile } from "../graph/file.js";
 import { EXIT } from "../io/exit.js";
 import type { Output } from "../io/output.js";
 import { refuseLinkedOutput, writeOutputFile } from "../io/output-file.js";
+import { parseArgs } from "../io/parse-args.js";
 import { forTerminal } from "../io/terminal.js";
 import { UsageError } from "../io/usage-error.js";
 import { originRepository } from "../repository-id.js";
