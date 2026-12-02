@@ -67,6 +67,8 @@ npm install --prefix ~/.ocra --omit=optional @open-cr-agent/cli
 
 In the GitHub Action, the input `opencode: false` does the same ([GitHub](./github#the-runtime)).
 
+`npm audit` on an install with OpenCode reports a critical advisory in `cross-spawn`, which OpenCode's SDK (`@opencode-ai/sdk`) pins at a version that can run the wrong command when it starts a batch file on Windows. ocra does not reach that code: it starts OpenCode with Node's own `spawn` and uses only the SDK's HTTP client. An install without OpenCode reports nothing. In a project of your own, an `overrides` entry (`"cross-spawn": "^7.1.2"`) clears the report as well.
+
 ## Container image
 
 Each release since 0.2.0 is also a container image for amd64 and arm64, `ghcr.io/ocrahq/ocra:<version>`: the just-published packages installed as the GitHub Action installs them (pinned dependencies, signatures and provenance checked), with git, running as the unprivileged `node` user.

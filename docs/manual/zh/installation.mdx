@@ -67,6 +67,8 @@ npm install --prefix ~/.ocra --omit=optional @open-cr-agent/cli
 
 在 GitHub Action 里，输入 `opencode: false` 起同样的作用（见 [GitHub](./github#运行时)）。
 
+对装了 OpenCode 的安装运行 `npm audit`，会报出 `cross-spawn` 的一条严重（critical）公告：OpenCode 的 SDK（`@opencode-ai/sdk`）锁定的版本在 Windows 上启动批处理文件时可能执行错误的命令。ocra 不会走到这段代码：它用 Node 自带的 `spawn` 启动 OpenCode，只用 SDK 的 HTTP 客户端。不装 OpenCode 的安装不会报出任何问题。在你自己的项目里，加一条 `overrides`（`"cross-spawn": "^7.1.2"`）也能消除这条报告。
+
 ## 容器镜像
 
 从 0.2.0 起，每个发布版本都提供 amd64 和 arm64 的容器镜像 `ghcr.io/ocrahq/ocra:<版本>`：刚发布的包，按 GitHub Action 的方式安装（依赖版本固定，校验签名和 provenance），带有 git，以非特权用户 `node` 运行。
