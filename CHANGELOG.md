@@ -6,6 +6,13 @@ Entries come from the changesets in `.changeset/`, one per pull request that cha
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-02
+
+### Changed
+
+- `ocra init` writes a workflow that pins the Action to v0.29.1.
+- A critical finding stays critical only when Verify also finds its consequence critical (crash or outage on a real path, data loss, exploitable vulnerability, exposed secret); otherwise it becomes a warning. The judge no longer raises findings to critical (ADR-0088).
+
 ## [0.29.1] - 2026-12-02
 
 ### Changed
@@ -907,7 +914,8 @@ Known limitations: recall is the weak point (the [quality page](https://ocra.maj
 
 - Agents cannot write files, run commands or browse; likely secret files cannot be read; configuration comes from the base branch; text from the change is fenced off in every prompt.
 
-[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.29.1...HEAD
+[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.29.1...v0.30.0
 [0.29.1]: https://github.com/jma49/Open-CR-Agent/compare/v0.29.0...v0.29.1
 [0.29.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.27.0...v0.28.0

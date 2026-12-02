@@ -16,6 +16,6 @@
     }
   },
   "dependencies": {
-    "@open-cr-agent/core": "0.29.1"
+    "@open-cr-agent/core": "0.30.0"
   }
 }
