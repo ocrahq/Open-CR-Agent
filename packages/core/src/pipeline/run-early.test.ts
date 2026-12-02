@@ -17,6 +17,8 @@ interface Script {
   // The task reviewing src/b.ts ends only once src/a.ts was verified.
   gated?: boolean;
   verdict?: "confirmed" | "uncertain" | "refuted";
+  // The verifier's answer on whether a critical finding's consequence is critical.
+  critical?: boolean;
   judge?: string;
 }
 
@@ -43,6 +45,7 @@ function scripted(script: Script) {
       index,
       verdict: script.verdict ?? "confirmed",
       reason: "read the code",
+      ...(script.critical === undefined ? {} : { critical: script.critical }),
     }));
     return { text: JSON.stringify(answers), usage };
   };
@@ -83,6 +86,23 @@ describe("findings checked while tasks still run", () => {
     expect(settledIds(s.events)).toEqual(report.findings.map((f) => f.id));
     expect(report.findings[0]).toMatchObject({ severity: "critical", verification: "confirmed" });
     expect(verifierCalls(s)).toBe(1);
+  });
+
+  it("lowers a critical finding below the bar early, and settles nothing", async () => {
+    const s = scripted({
+      reports: { "src/a.ts": [critical("src/a.ts", "const a = 1;")] },
+      gated: true,
+      critical: false,
+      judge: '{"severity":[{"index":0,"severity":"critical","reason":"outage"}]}',
+    });
+    const report = await run(s);
+    expect(settledIds(s.events)).toEqual([]);
+    expect(report.findings[0]).toMatchObject({ severity: "warning", verification: "confirmed" });
+    expect(report.verdict).toBe("approved_with_comments");
+    const verification = s.events.find((e) => e.type === "verification_finished");
+    expect(verification).toMatchObject({
+      recalibrated: [{ from: "critical", to: "warning", reason: "read the code" }],
+    });
   });
 
   it("settles nothing the judge may still drop or downgrade", async () => {

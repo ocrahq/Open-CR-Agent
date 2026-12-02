@@ -102,6 +102,7 @@ const session: ReviewEvent[] = [
   {
     type: "verification_finished",
     checked: 3,
+    recalibrated: [],
     refuted: [
       {
         fingerprint: "000000000000000d",

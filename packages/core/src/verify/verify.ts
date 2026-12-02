@@ -4,12 +4,14 @@ import { mapWithConcurrency } from "../agent/pool.js";
 import type { AgentCallSettings } from "../agent/settings.js";
 import type { SpendLimit } from "../agent/spend-limit.js";
 import type { AgentRuntime, ReviewContext, Usage } from "../contracts.js";
-import type { FileDiff, Finding, Verification } from "../domain.js";
+import type { FileDiff, Finding, Severity, Verification } from "../domain.js";
 import { errorMessage, OcraError } from "../errors.js";
 import { buildVerificationPrompt, fileExcerpt, verificationResponseSchema } from "./prompt.js";
 import { relatedCode } from "./related.js";
 
 const VERIFY_TIMEOUT_MS = 120_000;
+// Lowered, not dropped: the verifier found the problem real, only smaller.
+const BELOW_CRITICAL: Severity = "warning";
 
 export interface RefutedFinding {
   fingerprint: string;
@@ -18,11 +20,20 @@ export interface RefutedFinding {
   reason: string;
 }
 
+// A critical finding whose consequence the verifier found below the bar.
+export interface Recalibration {
+  fingerprint: string;
+  from: Severity;
+  to: Severity;
+  reason: string;
+}
+
 export interface VerificationResult {
   // How many findings went to the verifier (0 when verification was skipped).
   checked: number;
   kept: Finding[];
   refuted: RefutedFinding[];
+  recalibrated: Recalibration[];
   // Fingerprints of findings Verify should have checked but could not
   // (failed, timed out, out of budget, or no helper model): a run that
   // could not check its blockers is incomplete, not clean.
@@ -45,6 +56,8 @@ export interface VerifyOptions {
 
 // Precision without losing recall to doubt: a finding is dropped only when
 // the verifier says the code shown proves it wrong. Any failure keeps it.
+// A critical finding stays critical only when the verifier also finds its
+// consequence critical (ADR-0088); one it finds smaller becomes a warning.
 export async function verifyFindings(
   findings: readonly Finding[],
   options: VerifyOptions,
@@ -53,6 +66,7 @@ export async function verifyFindings(
     checked: 0,
     kept: [],
     refuted: [],
+    recalibrated: [],
     missed: [],
     usage: [],
     warnings: [],
@@ -78,6 +92,7 @@ export async function verifyFindings(
     const verified = await verifyFile(file, group, options, ask);
     result.kept.push(...verified.kept);
     result.refuted.push(...verified.refuted.map(refutedFinding));
+    result.recalibrated.push(...verified.recalibrated);
     if (verified.warning) result.warnings.push(verified.warning);
   });
   result.missed = missedOf(result.kept);
@@ -115,6 +130,7 @@ export interface Refutation {
 export interface FileVerification {
   kept: Finding[];
   refuted: Refutation[];
+  recalibrated: Recalibration[];
   // The call failed: its findings are kept, unchecked.
   warning?: string;
 }
@@ -126,10 +142,11 @@ export async function verifyFile(
   options: Pick<VerifyOptions, "diffs" | "context" | "signal" | "call">,
   ask: OneShot,
 ): Promise<FileVerification> {
-  const verified: FileVerification = { kept: [], refuted: [] };
+  const verified: FileVerification = { kept: [], refuted: [], recalibrated: [] };
   const refutedIndexes = new Map<number, string>();
   const outcomes = new Map<number, Verification>();
   const preExisting = new Set<number>();
+  const notCritical = new Map<number, string>();
   try {
     const patch = options.diffs.find((d) => d.newPath === file)?.patch ?? "";
     const [content, related] = await Promise.all([
@@ -164,6 +181,9 @@ export async function verifyFile(
       if (entry.verdict === "refuted") refutedIndexes.set(index, entry.reason);
       else outcomes.set(index, entry.verdict);
       if (entry.verdict !== "refuted" && entry.origin === "pre_existing") preExisting.add(index);
+      if (entry.verdict !== "refuted" && entry.critical === false) {
+        notCritical.set(index, entry.criticalReason?.trim() || entry.reason);
+      }
     }
   } catch (error) {
     verified.warning = `verification of ${file} failed, keeping its findings: ${errorMessage(error)}`;
@@ -171,11 +191,21 @@ export async function verifyFile(
   group.forEach((finding, i) => {
     const reason = refutedIndexes.get(i);
     if (reason === undefined) {
+      const lowered = finding.severity === "critical" ? notCritical.get(i) : undefined;
       verified.kept.push({
         ...finding,
         verification: outcomes.get(i) ?? "unchecked",
         ...(preExisting.has(i) ? { preExisting: true as const } : {}),
+        ...(lowered === undefined ? {} : { severity: BELOW_CRITICAL }),
       });
+      if (lowered !== undefined) {
+        verified.recalibrated.push({
+          fingerprint: finding.fingerprint,
+          from: "critical",
+          to: BELOW_CRITICAL,
+          reason: lowered,
+        });
+      }
     } else {
       verified.refuted.push({ finding, reason });
     }

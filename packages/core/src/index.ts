@@ -238,5 +238,5 @@ export type {
   RoundNoteItem,
   VcsAdapter,
 } from "./vcs.js";
-export type { RefutedFinding } from "./verify/verify.js";
+export type { Recalibration, RefutedFinding } from "./verify/verify.js";
 export type { Walkthrough } from "./walkthrough/walkthrough.js";

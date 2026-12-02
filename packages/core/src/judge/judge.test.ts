@@ -102,8 +102,8 @@ describe("applyDecisions", () => {
         { index: 2, reason: "nitpick" },
       ],
       severity: [
-        { index: 3, severity: "critical", reason: "data loss" },
-        { index: 3, severity: "suggestion", reason: "ignored duplicate" },
+        { index: 3, severity: "suggestion", reason: "low risk" },
+        { index: 3, severity: "warning", reason: "ignored duplicate" },
         { index: 0, severity: "warning", reason: "unchanged" },
       ],
     });
@@ -111,13 +111,30 @@ describe("applyDecisions", () => {
 
     expect(kept.map((f) => [f.title, f.severity])).toEqual([
       ["a", "warning"],
-      ["d", "critical"],
+      ["d", "suggestion"],
     ]);
     expect(decisions).toEqual({
       merged: [{ kept: "fp-a", merged: ["fp-b"] }],
       dropped: [{ fingerprint: "fp-c", file: "a.ts", title: "c", reason: "nitpick" }],
-      recalibrated: [{ fingerprint: "fp-d", from: "warning", to: "critical", reason: "data loss" }],
+      recalibrated: [
+        { fingerprint: "fp-d", from: "warning", to: "suggestion", reason: "low risk" },
+      ],
     });
+  });
+
+  it("never raises a finding to critical", () => {
+    const response = judgeResponseSchema.parse({
+      severity: [
+        { index: 0, severity: "critical", reason: "data loss" },
+        { index: 1, severity: "warning", reason: "realistic input" },
+      ],
+    });
+    const { findings: kept, decisions } = applyDecisions(
+      [finding("a"), finding("b", "suggestion")],
+      response,
+    );
+    expect(kept.map((f) => f.severity)).toEqual(["warning", "warning"]);
+    expect(decisions.recalibrated.map((r) => r.to)).toEqual(["warning"]);
   });
 });
 
@@ -172,11 +189,11 @@ describe("applyDecisions on confirmed critical findings", () => {
 describe("judgeFindings", () => {
   it("asks the top tier and derives the verdict from the judged findings", async () => {
     const rt = runtime(
-      '{"severity":[{"index":0,"severity":"critical","reason":"exploitable"}],"summary":"Fix the query first."}',
+      '{"severity":[{"index":0,"severity":"suggestion","reason":"low risk"}],"summary":"Fix the query first."}',
     );
     const result = await judgeFindings([finding("sql", "warning", "security")], options(rt));
     expect(rt.requests[0]?.tier).toBe("top");
-    expect(result.verdict).toBe("significant_concerns");
+    expect(result.verdict).toBe("approved_with_comments");
     expect(result.summary).toBe("Fix the query first.");
     expect(result.decisions?.recalibrated).toHaveLength(1);
     expect(result.usage).toEqual([usage]);

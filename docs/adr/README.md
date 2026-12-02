@@ -87,5 +87,6 @@
 | [0085](0085-ocra-ship-local.md) | `ocra ship` (beta) reviews the branch, fixes its critical findings and warnings into the clone, commits and pushes after 3 seconds to cancel, opens a draft, then watches it as ADR-0078's scheduler: a `mend` round on each new head over failed checks and conflicts, until merge, close, stop, 7 days or the caps; never approves, merges or forces |
 | [0086](0086-one-owner-per-rule.md) | A rule several modules need (severity order, text order and cutting, reading JSON, how a package starts git) has one declaration, and `scripts/single-source.test.mjs` holds a table of concept, forbidden pattern and owner files that fails on a second copy; what differs in meaning stays apart |
 | [0087](0087-security-stores-from-second-request.md) | The security reviewer also sets `firstAnswerUsuallyFinal`: 42 of 48 of its tasks ended at their first answer, above ADR-0084's break-even |
+| [0088](0088-critical-needs-a-critical-consequence.md) | A critical finding stays critical only when the verifier also finds its consequence critical (crash or outage on a real path, data loss, exploitable vulnerability, exposed secret); otherwise it becomes a warning. The judge never raises a finding to critical |
 
 Copy [0000-template.md](0000-template.md) to add a new record.

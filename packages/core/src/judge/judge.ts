@@ -165,7 +165,8 @@ export function applyDecisions(
   findings.forEach((finding, i) => {
     if (removed.has(i)) return;
     const change = severities.get(i);
-    if (!change || change.severity === finding.severity) {
+    // Only Verify, which reads the code, may let a finding be critical (ADR-0088).
+    if (!change || change.severity === finding.severity || change.severity === "critical") {
       kept.push(finding);
       return;
     }

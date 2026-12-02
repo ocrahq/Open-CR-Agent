@@ -12,6 +12,11 @@ export const verificationResponseSchema = z.array(
     // Whether the change brought the problem in, or it was already in the
     // code the change touches; absent when the verifier cannot tell.
     origin: z.enum(["introduced", "pre_existing"]).optional().catch(undefined),
+    // For a finding marked critical: whether the code shown supports a
+    // critical consequence; absent for the others, or when the verifier
+    // does not say.
+    critical: z.boolean().optional().catch(undefined),
+    criticalReason: z.string().optional().catch(undefined),
   }),
 );
 
@@ -35,9 +40,15 @@ The related code lists where names from each finding's quoted code are defined o
 
 For a finding you do not refute, also say where the problem comes from: "introduced" when the diff's added or changed lines cause it, "pre_existing" when the code shown had it before this change and the change only touches or moves it. Leave "origin" out when you cannot tell.
 
-Refute only with evidence from the code shown. Doubt, taste or missing context is "uncertain", never "refuted". Severity and style are not your concern.
+Refute only with evidence from the code shown. Doubt, taste or missing context is "uncertain", never "refuted". Style is not your concern.
 
-Answer with only a JSON array, one entry per finding, such as [{"index": 0, "verdict": "confirmed", "reason": "the new loop never ends when n is 0", "origin": "introduced"}]. Keep each reason to one sentence.`;
+## Critical findings
+Critical blocks the merge, so it must be earned. For each finding marked critical that you do not refute, also say whether its consequence is critical:
+- "critical": true only when the code shown supports a concrete consequence once the change ships: a crash, hang or outage on a path real use takes; data loss or corruption; a security vulnerability someone can exploit (code execution, an authentication or authorization bypass, reading or changing other users' data); or a secret exposed.
+- "critical": false, with a one-sentence "criticalReason", when the consequence is smaller: wrong behaviour in a narrow or rarely used path; something the build, the compiler, the type checker or the test suite reports before merging; a mismatch between documentation and code; dead or redundant code; or a consequence the finding itself calls harmless or limited.
+Judge the consequence the code shows, not the finding's wording. Leave "critical" out for findings not marked critical.
+
+Answer with only a JSON array, one entry per finding, such as [{"index": 0, "verdict": "confirmed", "reason": "the new loop never ends when n is 0", "origin": "introduced", "critical": true}]. Keep each reason to one sentence.`;
 
 export function buildVerificationPrompt(
   file: string,

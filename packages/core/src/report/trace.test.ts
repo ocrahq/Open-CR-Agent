@@ -140,6 +140,7 @@ describe("TraceRecorder", () => {
     trace.record({
       type: "verification_finished",
       checked: 2,
+      recalibrated: [],
       refuted: [
         { fingerprint: "refuted", file: "a.ts", title: "", reason: "the value is checked above" },
       ],

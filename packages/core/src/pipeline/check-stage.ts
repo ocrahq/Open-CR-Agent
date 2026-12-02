@@ -50,6 +50,7 @@ async function verify(
       checked: 0,
       kept: markUnchecked(reconciled.findings),
       refuted: [],
+      recalibrated: [],
       missed: [],
       usage: [],
       warnings: [],
@@ -61,6 +62,7 @@ async function verify(
       type: "verification_finished",
       checked: verification.checked,
       refuted: verification.refuted,
+      recalibrated: verification.recalibrated,
     });
   }
   return verification;

@@ -74,6 +74,58 @@ describe("verifyFindings", () => {
     ]);
   });
 
+  it("lowers a critical finding whose consequence the verifier finds below the bar", async () => {
+    const rt = runtime(() =>
+      JSON.stringify([
+        { index: 0, verdict: "confirmed", critical: true },
+        { index: 1, verdict: "confirmed", critical: false, criticalReason: "dead code" },
+        { index: 2, verdict: "uncertain", critical: false, reason: "the build reports it" },
+        { index: 3, verdict: "confirmed", critical: false },
+        { index: 4, verdict: "refuted", reason: "handled above", critical: false },
+        { index: 5, verdict: "confirmed", critical: "yes" },
+      ]),
+    );
+    const critical = (title: string) => ({
+      ...finding("a.ts", title),
+      severity: "critical" as const,
+    });
+    const findings = [
+      critical("outage"),
+      critical("stray entry"),
+      critical("compile error"),
+      finding("a.ts", "already a warning"),
+      critical("wrong"),
+      critical("unclear answer"),
+    ];
+    const result = await verifyFindings(findings, { ...base, runtime: rt });
+    expect(result.kept.map((f) => [f.title, f.severity, f.verification])).toEqual([
+      ["outage", "critical", "confirmed"],
+      ["stray entry", "warning", "confirmed"],
+      ["compile error", "warning", "uncertain"],
+      ["already a warning", "warning", "confirmed"],
+      ["unclear answer", "critical", "confirmed"],
+    ]);
+    expect(result.recalibrated).toEqual([
+      { fingerprint: "fp-stray entry", from: "critical", to: "warning", reason: "dead code" },
+      {
+        fingerprint: "fp-compile error",
+        from: "critical",
+        to: "warning",
+        reason: "the build reports it",
+      },
+    ]);
+  });
+
+  it("keeps a critical finding critical when the verifier fails", async () => {
+    const rt = runtime(() => "not json");
+    const findings = [{ ...finding("a.ts", "outage"), severity: "critical" as const }];
+    const result = await verifyFindings(findings, { ...base, runtime: rt });
+    expect(result.kept.map((f) => [f.severity, f.verification])).toEqual([
+      ["critical", "unchecked"],
+    ]);
+    expect(result.recalibrated).toEqual([]);
+  });
+
   it("marks a finding the verifier traces to code the change did not bring in", async () => {
     const rt = runtime(() =>
       JSON.stringify([

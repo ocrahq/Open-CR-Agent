@@ -1,10 +1,11 @@
 import { oneShot } from "../agent/model-call.js";
 import { limiter } from "../agent/pool.js";
 import type { Usage } from "../contracts.js";
-import type { Finding, Verification } from "../domain.js";
+import type { Finding, Severity, Verification } from "../domain.js";
 import {
   type FileVerification,
   missedOf,
+  type Recalibration,
   refutedFinding,
   type VerificationResult,
   type VerifyOptions,
@@ -17,10 +18,13 @@ import {
 // checked once, so what a watcher was shown early cannot be checked again
 // with another answer.
 
-type Outcome = { verification: Verification; preExisting?: true } | { refuted: string };
+type Outcome =
+  | { verification: Verification; severity: Severity; preExisting?: true }
+  | { refuted: string };
 
 export interface EarlyVerification {
   outcomes: ReadonlyMap<string, Outcome>;
+  recalibrated: Recalibration[];
   usage: Usage[];
   warnings: string[];
 }
@@ -48,6 +52,7 @@ export function earlyVerifier(
   const limited = limiter(options.concurrency);
   const submitted = new Set<string>();
   const outcomes = new Map<string, Outcome>();
+  const recalibrated: Recalibration[] = [];
   const warnings: string[] = [];
   const calls: Promise<void>[] = [];
   return {
@@ -60,12 +65,14 @@ export function earlyVerifier(
           for (const f of verified.kept) {
             outcomes.set(f.id, {
               verification: f.verification ?? "unchecked",
+              severity: f.severity,
               ...(f.preExisting ? { preExisting: true as const } : {}),
             });
           }
           for (const { finding, reason } of verified.refuted) {
             outcomes.set(finding.id, { refuted: reason });
           }
+          recalibrated.push(...verified.recalibrated);
           if (verified.warning) warnings.push(verified.warning);
           onFile(file, verified);
         }),
@@ -74,7 +81,7 @@ export function earlyVerifier(
     },
     async result() {
       await Promise.all(calls);
-      return { outcomes, usage, warnings };
+      return { outcomes, recalibrated, usage, warnings };
     },
   };
 }
@@ -95,6 +102,7 @@ export async function verifyRemaining(
     checked: rest.checked,
     kept: [],
     refuted: [...rest.refuted],
+    recalibrated: [...early.recalibrated, ...rest.recalibrated],
     missed: [],
     usage: [...early.usage, ...rest.usage],
     warnings: [...early.warnings, ...rest.warnings],

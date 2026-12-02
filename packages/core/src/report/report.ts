@@ -20,7 +20,7 @@ import type { AnalyzerEvidenceUse } from "../sarif/evidence.js";
 import type { ExclusionReason } from "../select/select.js";
 import type { LinkedTaskUse } from "../task/linked-task.js";
 import { clip } from "../text.js";
-import type { RefutedFinding } from "../verify/verify.js";
+import type { Recalibration, RefutedFinding } from "../verify/verify.js";
 import type { Walkthrough } from "../walkthrough/walkthrough.js";
 import type { InlineSelection } from "./inline.js";
 import type { RunProvenance } from "./provenance.js";
@@ -307,7 +307,13 @@ export type ReviewEvent =
       refuted: string[];
       settled: string[];
     }
-  | { type: "verification_finished"; checked: number; refuted: RefutedFinding[] }
+  // recalibrated: critical findings Verify lowered (ADR-0088).
+  | {
+      type: "verification_finished";
+      checked: number;
+      refuted: RefutedFinding[];
+      recalibrated: Recalibration[];
+    }
   | { type: "judge_finished"; verdict: Verdict; judgement?: JudgeDecisions }
   | { type: "run_finished"; report: ReviewReport };
 

@@ -1270,6 +1270,18 @@ export interface RateLimits {
 export const readTools: readonly ToolDefinition[];
 
 // @public (undocumented)
+export interface Recalibration {
+    // (undocumented)
+    fingerprint: string;
+    // (undocumented)
+    from: Severity;
+    // (undocumented)
+    reason: string;
+    // (undocumented)
+    to: Severity;
+}
+
+// @public (undocumented)
 export interface ReferenceIndex {
     // (undocumented)
     usesOf(path: string, name: string): Promise<readonly SymbolReference[] | undefined>;
@@ -1970,6 +1982,7 @@ export type ReviewEvent = {
     type: "verification_finished";
     checked: number;
     refuted: RefutedFinding[];
+    recalibrated: Recalibration[];
 } | {
     type: "judge_finished";
     verdict: Verdict;

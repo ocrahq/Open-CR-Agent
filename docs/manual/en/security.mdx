@@ -44,7 +44,7 @@ Pull request text, linked issues and tracker tasks, diffs, repository files, rul
 
 <Callout type="warn">
 
-Every model in the pipeline (reviewers, verifier, judge) reads the change, so the change can try to steer them: hide an issue from a reviewer, or argue a finding away before the judge. Code limits the damage: only a critical finding the verifier confirmed (or a confirmed finding the judge raised to critical) can make the verdict `significant_concerns`, and the judge can neither drop nor downgrade it. A clean verdict never proves a change safe: keep human review and dedicated security tooling for anything that must not slip through.
+Every model in the pipeline (reviewers, verifier, judge) reads the change, so the change can try to steer them: hide an issue from a reviewer, or argue a finding away before the judge. Code limits the damage: only a critical finding the verifier confirmed, and whose consequence it found critical, can make the verdict `significant_concerns`, and the judge can neither drop nor downgrade it. A clean verdict never proves a change safe: keep human review and dedicated security tooling for anything that must not slip through.
 
 </Callout>
 
