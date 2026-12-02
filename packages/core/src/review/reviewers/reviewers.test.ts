@@ -23,3 +23,10 @@ describe("built-in reviewer prompts", () => {
     },
   );
 });
+
+describe("reviewers whose first answer is usually their last", () => {
+  it("are the ones measured to end at their first answer more than the break-even (ADR-0084, ADR-0087)", () => {
+    const flagged = builtIn.filter((r) => r.firstAnswerUsuallyFinal).map((r) => r.id);
+    expect(flagged).toEqual(["security", "performance", "agents-md"]);
+  });
+});

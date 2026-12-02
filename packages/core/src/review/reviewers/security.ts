@@ -52,6 +52,7 @@ export const securityReviewer: ReviewerDefinition = {
   category: "security",
   modelTier: "standard",
   systemPrompt: SYSTEM_PROMPT,
+  firstAnswerUsuallyFinal: true,
   scope: { minTier: "lite", span: "packed", ignore: [...DOCUMENTATION_FILES, ...TEST_FILES] },
   rules: { general: SECURITY_RULES },
 };
