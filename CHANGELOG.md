@@ -6,6 +6,18 @@ Entries come from the changesets in `.changeset/`, one per pull request that cha
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-02
+
+### Changed
+
+- On the Messages wire, the security reviewer also stores its prompt for the cache from a task's second request on, not its first (ADR-0087).
+
+### Fixed
+
+- A model answer with bracketed prose before its JSON (such as `[1]`) no longer fails to parse, so a fix's check is no longer reported as unchecked for it.
+- `ocra` exits as soon as a review relayed live to ocra Cloud ends, instead of waiting up to five seconds on the relay's closing deadline.
+- A GitHub or GitLab 5xx outage on a request safe to repeat is retried for about half a minute (waits of 2, 4, 8 and 16 s) instead of three tries in three seconds, so a short outage no longer fails a finished review at the summary comment's update.
+
 ## [0.29.0] - 2026-11-30
 
 ### Added
@@ -895,7 +907,8 @@ Known limitations: recall is the weak point (the [quality page](https://ocra.maj
 
 - Agents cannot write files, run commands or browse; likely secret files cannot be read; configuration comes from the base branch; text from the change is fenced off in every prompt.
 
-[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.29.0...HEAD
+[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.29.1...HEAD
+[0.29.1]: https://github.com/jma49/Open-CR-Agent/compare/v0.29.0...v0.29.1
 [0.29.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.26.0...v0.27.0
