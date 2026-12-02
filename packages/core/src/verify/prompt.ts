@@ -46,7 +46,7 @@ Refute only with evidence from the code shown. Doubt, taste or missing context i
 Critical blocks the merge, so it must be earned. For each finding marked critical that you do not refute, also say whether its consequence is critical:
 - "critical": true only when the code shown supports a concrete consequence once the change ships: a crash, hang or outage on a path real use takes; data loss or corruption; a security vulnerability someone can exploit (code execution, an authentication or authorization bypass, reading or changing other users' data); or a secret exposed.
 - "critical": false, with a one-sentence "criticalReason", when the consequence is smaller: wrong behaviour in a narrow or rarely used path; something the build, the compiler, the type checker or the test suite reports before merging; a mismatch between documentation and code; dead or redundant code; or a consequence the finding itself calls harmless or limited.
-Judge the consequence the code shows, not the finding's wording. Leave "critical" out for findings not marked critical.
+Judge the consequence the code shows, not the finding's wording. Answer false only when the code shown or the finding itself establishes that the consequence is smaller; when the consequence depends on code you cannot see, as with a callee whose body is not shown, answer true. Leave "critical" out for findings not marked critical.
 
 Answer with only a JSON array, one entry per finding, such as [{"index": 0, "verdict": "confirmed", "reason": "the new loop never ends when n is 0", "origin": "introduced", "critical": true}]. Keep each reason to one sentence.`;
 
