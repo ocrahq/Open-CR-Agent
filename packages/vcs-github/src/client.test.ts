@@ -35,10 +35,10 @@ describe("GitHubApi retries", () => {
     expect(calls).toHaveLength(3);
   });
 
-  it("gives up after three attempts", async () => {
-    const { client, calls } = api([status(503), status(503), status(503), ok()]);
+  it("gives up on an outage after five attempts", async () => {
+    const { client, calls } = api([...Array.from({ length: 5 }, () => status(503)), ok()]);
     await expect(client.listIssueComments(7)).rejects.toBeInstanceOf(GitHubApiError);
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(5);
   });
 
   it("never repeats a POST that GitHub may have acted on", async () => {

@@ -3,6 +3,11 @@
 // publish used to throw away a paid review, so requests are retried a
 // bounded number of times.
 export const MAX_ATTEMPTS = 3;
+// A 5xx outage outlasts the seconds a rate limit's retries take: one that
+// failed three tries in three seconds used to fail the whole review at its
+// last step, the summary comment's update. Waits of 2, 4, 8 and 16 s ride
+// out about half a minute.
+const OUTAGE_ATTEMPTS = 5;
 const MAX_WAIT_MS = 60_000;
 
 export interface RetryDecision {
@@ -22,18 +27,20 @@ export function retryDecision(
   now = Date.now(),
 ): RetryDecision {
   const stop = { retry: false, waitMs: 0 };
-  if (attempt >= MAX_ATTEMPTS) return stop;
-  const backoff = 1_000 * 2 ** (attempt - 1);
   const safe = idempotent || method === "GET";
-  if (outcome === "network_error") return safe ? { retry: true, waitMs: backoff } : stop;
+  const outage = { retry: true, waitMs: 2_000 * 2 ** (attempt - 1) };
+  if (outcome === "network_error") return safe && attempt < OUTAGE_ATTEMPTS ? outage : stop;
 
   const { status, headers, body } = outcome;
   const rateLimited =
     status === 429 ||
     (status === 403 &&
       (headers.get("x-ratelimit-remaining") === "0" || /secondary rate limit/i.test(body)));
-  if (rateLimited) return { retry: true, waitMs: rateLimitWait(headers, now) ?? backoff };
-  if (safe && status >= 500) return { retry: true, waitMs: backoff };
+  if (rateLimited) {
+    if (attempt >= MAX_ATTEMPTS) return stop;
+    return { retry: true, waitMs: rateLimitWait(headers, now) ?? 1_000 * 2 ** (attempt - 1) };
+  }
+  if (safe && status >= 500 && attempt < OUTAGE_ATTEMPTS) return outage;
   return stop;
 }
 

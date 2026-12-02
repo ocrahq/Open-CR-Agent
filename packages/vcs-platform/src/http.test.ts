@@ -65,7 +65,7 @@ describe("sendWithRetry", () => {
       Response.json([]),
     ]);
     expect(await send()).toEqual([]);
-    expect(waits).toEqual([1_000, 2_000]);
+    expect(waits).toEqual([2_000, 4_000]);
   });
 
   it("does not repeat a POST whose connection was lost", async () => {
