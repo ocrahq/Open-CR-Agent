@@ -49,6 +49,17 @@ describe("gitlabStackHost", () => {
     expect(calls[0]?.path).toBe("/merge_requests?source_branch=feat%2Fa&per_page=20");
   });
 
+  it("returns the merged source head rather than the squash or merge commit", async () => {
+    const sha = "a".repeat(40);
+    const { options } = gitlab([
+      request({ state: "merged", sha, squash_commit_sha: "b".repeat(40), merge_commit_sha: null }),
+    ]);
+    expect(await (await gitlabStackHost(options, () => {})).find("feat/a")).toMatchObject({
+      state: "merged",
+      headSha: sha,
+    });
+  });
+
   it("opens a draft merge request on its parent and retargets one", async () => {
     const { calls, options } = gitlab([]);
     const host = await gitlabStackHost(options, () => {});

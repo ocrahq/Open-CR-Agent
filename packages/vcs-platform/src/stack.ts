@@ -2,6 +2,7 @@
 export interface StackedChangeRequest {
   number: number;
   head: string;
+  headSha?: string;
   base: string;
   state: "open" | "merged" | "closed";
   title: string;

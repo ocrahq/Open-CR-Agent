@@ -14,11 +14,11 @@ interface Pull {
   title: string;
   body: string | null;
   html_url: string;
-  head: { ref: string };
+  head: { ref: string; sha?: string };
   base: { ref: string };
 }
 
-function fakeGitHub() {
+function fakeGitHub(onFind?: (branch: string) => void) {
   const pulls: Pull[] = [];
   const fetchImpl = (async (url: string, init?: RequestInit) => {
     const { pathname, searchParams } = new URL(url);
@@ -27,6 +27,7 @@ function fakeGitHub() {
     const method = init?.method ?? "GET";
     if (method === "GET" && path === "/pulls") {
       const head = searchParams.get("head")?.replace(/^o:/, "");
+      if (head) onFind?.(head);
       return Response.json(pulls.filter((p) => p.head.ref === head));
     }
     if (method === "POST" && path === "/pulls") {
@@ -52,9 +53,11 @@ function fakeGitHub() {
     }
     return Response.json({ message: "Not Found" }, { status: 404 });
   }) as typeof fetch;
-  const merge = (number: number) => {
+  const merge = (number: number, sha: string | undefined) => {
     const pull = pulls[number - 1];
-    if (pull) Object.assign(pull, { state: "closed", merged_at: "2026-11-22T00:00:00Z" });
+    if (!pull) throw new Error(`No pull request #${number}`);
+    if (sha) pull.head.sha = sha;
+    Object.assign(pull, { state: "closed", merged_at: "2026-11-22T00:00:00Z" });
   };
   return { pulls, fetch: fetchImpl, merge };
 }
@@ -124,13 +127,14 @@ describe("ocra stack", () => {
     expect((await ocra(r, github, "restack")).out).toBe("Restacked feat/b\n");
     expect(r.git("branch", "--show-current")).toBe("feat/a");
     expect(r.git("show", "feat/b:a.ts")).toBe("a fixed");
+    expect((await ocra(r, github, "--repo", "o/r", "submit")).code).toBe(0);
 
     r.git("switch", "-q", "main");
     r.git("merge", "-q", "--squash", "feat/a");
     r.git("commit", "-q", "-m", "feat: a (#1)");
     r.git("push", "-q", "origin", "main");
     r.git("reset", "-q", "--hard", "HEAD~1");
-    github.merge(1);
+    github.merge(1, r.git("-C", remote, "rev-parse", "feat/a"));
     r.git("switch", "-q", "feat/b");
 
     const synced = await ocra(r, github, "--repo", "o/r", "sync");
@@ -147,6 +151,37 @@ describe("ocra stack", () => {
     expect(github.pulls[1]?.body).toContain("1. **#2 feat: b** (this one)");
     expect(r.git("-C", remote, "rev-parse", "feat/b")).toBe(r.git("rev-parse", "feat/b"));
   });
+
+  it.each(["unpublished commit", "missing head", "tip moved during sync"])(
+    "preserves the merged branch and child link: %s",
+    async (reason) => {
+      const { r, remote } = clone();
+      let syncing = false;
+      const github = fakeGitHub((branch) => {
+        if (syncing && reason === "tip moved during sync" && branch === "feat/b") {
+          r.commit("unpublished", { "local.ts": "local" });
+        }
+      });
+      stage(r, "a.ts", "a");
+      await ocra(r, github, "create", "feat/a", "-m", "feat: a");
+      stage(r, "b.ts", "b");
+      await ocra(r, github, "create", "feat/b", "-m", "feat: b");
+      expect((await ocra(r, github, "--repo", "o/r", "submit")).code).toBe(0);
+      const published = r.git("-C", remote, "rev-parse", "feat/a");
+      github.merge(1, reason === "missing head" ? undefined : published);
+      r.git("switch", "-q", "feat/a");
+      if (reason === "unpublished commit") r.commit("unpublished", { "local.ts": "local" });
+      syncing = true;
+      const result = await ocra(r, github, "--repo", "o/r", "sync");
+      expect(result.code).toBe(2);
+      expect(result.err).toContain("Keeping feat/a");
+      expect(r.git("log", "-1", "--format=%s", "feat/a")).toBe(
+        reason === "missing head" ? "feat: a" : "unpublished",
+      );
+      expect(r.git("config", "branch.feat/b.ocraparent")).toBe("feat/a");
+      expect(r.git("config", "branch.feat/b.ocraparenthead")).toBe(published);
+    },
+  );
 
   it("stops a restack at a conflict and picks it up once the rebase is finished", async () => {
     const { r } = clone();
@@ -176,7 +211,7 @@ describe("ocra stack", () => {
     stage(r, "a.ts", "a\n");
     await ocra(r, github, "create", "feat/a", "-m", "feat: a");
     await ocra(r, github, "--repo", "o/r", "submit");
-    github.merge(1);
+    github.merge(1, r.git("-C", remote, "rev-parse", "feat/a"));
     r.commit("more", { "a.ts": "more\n" });
     const refused = await ocra(r, github, "--repo", "o/r", "submit");
     expect(refused.err).toContain("merged; run ocra stack sync first");

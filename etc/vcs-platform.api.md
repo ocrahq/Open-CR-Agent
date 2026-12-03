@@ -430,6 +430,8 @@ export interface StackedChangeRequest {
     // (undocumented)
     head: string;
     // (undocumented)
+    headSha?: string;
+    // (undocumented)
     number: number;
     // (undocumented)
     state: "open" | "merged" | "closed";

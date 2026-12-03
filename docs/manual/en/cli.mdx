@@ -313,6 +313,7 @@ ocra stack create feat/apply -m "feat: apply it"          # the next step, on to
 ocra stack submit --draft                                  # push both, open #1 on main and #2 on feat/parse
 git switch feat/parse && git commit --amend               # change a lower branch
 ocra stack restack                                         # rebase feat/apply onto it
+ocra stack submit                                          # publish the amended stack before #1 merges
 ocra stack sync                                            # after #1 merged: delete feat/parse, move feat/apply onto main
 ocra stack submit                                          # push, retarget #2 to main
 ```
@@ -325,6 +326,8 @@ ocra stack submit                                          # push, retarget #2 t
 | `restack` | Rebases each branch onto its parent's tip, bottom to top, and returns to the branch you were on |
 | `submit` | Pushes every branch (`--force-with-lease`), opens a change request for each one that has none (`--draft` for drafts) with its parent as the base, and updates each base and the stack's list in every description |
 | `sync` | Fetches, finds the branches whose change requests merged, moves their children onto the merged branch's parent, deletes them and restacks. It pushes nothing: run `submit` next |
+
+Before deleting any branch, `sync` checks that each merged request's source commit matches the local branch tip. If the host omits that commit or the tip differs, `sync` stops and leaves the branch and its children linked. Inspect the merged request and save any unpublished work on another branch before reconciling the tips. Squash merges work: the comparison uses the published source commit, not the squash commit on the trunk.
 
 The stack is the tree of branches recorded in this clone's git config (`branch.<name>.ocraParent` and `branch.<name>.ocraParentHead`, the parent's commit the branch is built on), rooted at the trunk, origin's default branch. Restack runs `git rebase --onto <parent> <parentHead> <branch>`, so a parent that was amended or squash-merged is not replayed. A conflict stops it at that branch: resolve it, run `git rebase --continue`, then `ocra stack restack` again. Every command but `create` and `track` needs a clean working tree.
 

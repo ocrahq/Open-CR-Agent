@@ -10,7 +10,7 @@ const pullSchema = z.object({
   title: z.string(),
   body: z.string().nullish(),
   html_url: z.string(),
-  head: z.object({ ref: z.string() }),
+  head: z.object({ ref: z.string(), sha: z.string().nullish() }),
   base: z.object({ ref: z.string() }),
 });
 
@@ -18,6 +18,7 @@ function stacked(pull: z.infer<typeof pullSchema>): StackedChangeRequest {
   return {
     number: pull.number,
     head: pull.head.ref,
+    ...(pull.head.sha && { headSha: pull.head.sha }),
     base: pull.base.ref,
     state: pull.state === "open" ? "open" : pull.merged_at ? "merged" : "closed",
     title: pull.title,

@@ -58,8 +58,19 @@ describe("githubStackHost", () => {
   });
 
   it("reads a closed pull request with a merge time as merged and ignores one without", async () => {
-    const merged = github([pull({ state: "closed", merged_at: "2026-11-01T00:00:00Z" })]);
-    expect((await (await githubStackHost(merged.options)).find("feat/a"))?.state).toBe("merged");
+    const sha = "a".repeat(40);
+    const merged = github([
+      pull({
+        state: "closed",
+        merged_at: "2026-11-01T00:00:00Z",
+        head: { ref: "feat/a", sha },
+        merge_commit_sha: "b".repeat(40),
+      }),
+    ]);
+    expect(await (await githubStackHost(merged.options)).find("feat/a")).toMatchObject({
+      state: "merged",
+      headSha: sha,
+    });
     const closed = github([pull({ state: "closed" })]);
     expect(await (await githubStackHost(closed.options)).find("feat/a")).toBeUndefined();
   });

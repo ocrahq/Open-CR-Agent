@@ -10,6 +10,7 @@ const mergeRequestSchema = z.object({
   description: z.string().nullish(),
   web_url: z.string(),
   source_branch: z.string(),
+  sha: z.string().nullish(),
   target_branch: z.string(),
 });
 
@@ -17,6 +18,7 @@ function stacked(request: z.infer<typeof mergeRequestSchema>): StackedChangeRequ
   return {
     number: request.iid,
     head: request.source_branch,
+    ...(request.sha && { headSha: request.sha }),
     base: request.target_branch,
     state: request.state === "opened" ? "open" : request.state === "merged" ? "merged" : "closed",
     title: request.title,
