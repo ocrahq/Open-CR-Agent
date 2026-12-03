@@ -119,6 +119,8 @@ ocra review [options]
 
 `--commit` 不能和 `--from`、`--to` 同时使用。
 
+`--commit` 需要该 commit 的父 commit。如果浅克隆把历史截断在父 commit 之前，ocra 会停止并提示获取完整历史，而不会把这个 commit 当作仓库的根 commit 去审查整棵树。真正的根 commit 仍会相对于空树审查。
+
 ### 进度
 
 进度输出到 stderr，所以用 `--format json` 时 stdout 上的内容仍可直接给程序解析：

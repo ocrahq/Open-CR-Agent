@@ -119,6 +119,8 @@ ocra review [options]
 
 `--commit` cannot be combined with `--from` or `--to`.
 
+`--commit` needs the commit's parent. If a shallow checkout cuts the history before that parent, ocra stops and asks for the full history instead of treating the commit as the repository's root and reviewing the whole tree. A genuine root commit is still reviewed against the empty tree.
+
 ### Progress
 
 Progress goes to stderr, so `--format json` on stdout stays machine-readable:
