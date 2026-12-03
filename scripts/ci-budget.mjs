@@ -10,6 +10,7 @@
 // and GITHUB_TOKEN; appends the table to GITHUB_STEP_SUMMARY when set.
 import { appendFileSync, readFileSync } from "node:fs";
 import {
+  budgetsAt,
   checkBudgets,
   markRepeated,
   previousRun,
@@ -35,7 +36,10 @@ async function main([path = ".github/ci-budgets.json"]) {
   if (rows.some((r) => r.over.length > 0)) {
     const previous = await previousRun(api, repository, env("GITHUB_RUN_ID"), token);
     const before = previous
-      ? checkBudgets(await runJobs(previous.url, previous.attempt, token), budgets)
+      ? checkBudgets(
+          await runJobs(previous.url, previous.attempt, token),
+          (await budgetsAt(api, repository, path, previous.sha, token)) ?? budgets,
+        )
       : [];
     rows = markRepeated(rows, before);
   }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  budgetsAt,
   ceiling,
   checkBudgets,
   markRepeated,
@@ -181,9 +182,10 @@ describe("previousRun", () => {
     [repo]: { default_branch: "main" },
     [`${repo}/actions/workflows/7/runs?branch=main&status=completed&per_page=20`]: {
       workflow_runs: [
-        { id: 42, run_attempt: 1, created_at: "2026-01-02T00:00:00Z" },
-        { id: 43, run_attempt: 1, created_at: "2026-01-03T00:00:00Z" },
-        { id: 41, run_attempt: 2, created_at: "2026-01-01T00:00:00Z" },
+        { id: 42, run_attempt: 1, created_at: "2026-01-02T00:00:00Z", head_sha: "c" },
+        { id: 43, run_attempt: 1, created_at: "2026-01-03T00:00:00Z", head_sha: "d" },
+        { id: 40, run_attempt: 1, created_at: "2025-12-31T00:00:00Z", head_sha: "a" },
+        { id: 41, run_attempt: 2, created_at: "2026-01-01T00:00:00Z", head_sha: "b" },
       ],
     },
   };
@@ -192,11 +194,25 @@ describe("previousRun", () => {
     return url in answers ? Response.json(answers[url]) : new Response(null, { status: 404 });
   });
 
-  it("is the last finished run on the default branch created before this one", async () => {
+  it("is the newest finished run on the default branch created before this one, in any order", async () => {
     expect(await previousRun(api, "owner/repo", "42", "test-token", request)).toEqual({
       url: `${repo}/actions/runs/41`,
       attempt: 2,
+      sha: "b",
     });
+  });
+
+  it("reads the budgets file as it stood at that run's commit, and none where it had none", async () => {
+    const at = vi.fn(async (/** @type {string | URL | Request} */ input) =>
+      String(input).endsWith("?ref=b")
+        ? Response.json(BUDGETS)
+        : new Response(null, { status: 404 }),
+    );
+    expect(await budgetsAt(api, "owner/repo", ".github/ci-budgets.json", "b", "t", at)).toEqual(
+      BUDGETS,
+    );
+    expect(String(at.mock.calls[0]?.[0])).toBe(`${repo}/contents/.github/ci-budgets.json?ref=b`);
+    expect(await budgetsAt(api, "owner/repo", ".github/ci-budgets.json", "a", "t", at)).toBeNull();
   });
 });
 

@@ -128,13 +128,14 @@ export function checkBudgets(jobs, budgets) {
     });
 }
 
-/** @typedef {{ id: number, run_attempt: number, created_at: string }} RunSummary */
+/** @typedef {{ id: number, run_attempt: number, created_at: string, head_sha: string }} RunSummary */
 
 /**
  * The last finished run of the same workflow on the repository's default
- * branch before this one, as a run URL and its last attempt; null when none.
+ * branch before this one, as a run URL, its last attempt and its commit; null
+ * when none.
  * @param {string} api @param {string} repository @param {string} run @param {string} token @param {typeof fetch} request
- * @returns {Promise<{ url: string, attempt: number } | null>}
+ * @returns {Promise<{ url: string, attempt: number, sha: string } | null>}
  */
 export async function previousRun(api, repository, run, token, request = fetch) {
   const repo = `${api}/repos/${repository}`;
@@ -149,8 +150,37 @@ export async function previousRun(api, repository, run, token, request = fetch) 
   const { workflow_runs: runs } = await read(
     `${repo}/actions/workflows/${current.workflow_id}/runs?${query}`,
   );
-  const before = runs.find((r) => r.id !== current.id && r.created_at < current.created_at);
-  return before ? { url: `${repo}/actions/runs/${before.id}`, attempt: before.run_attempt } : null;
+  const before = runs
+    .filter((r) => r.id !== current.id && r.created_at < current.created_at)
+    .reduce(
+      (/** @type {RunSummary | undefined} */ newest, r) =>
+        newest && newest.created_at >= r.created_at ? newest : r,
+      undefined,
+    );
+  return before
+    ? {
+        url: `${repo}/actions/runs/${before.id}`,
+        attempt: before.run_attempt,
+        sha: before.head_sha,
+      }
+    : null;
+}
+
+/**
+ * The budgets file as it stood at a commit, so a run is judged by its own
+ * ceilings; null where the commit had none.
+ * @param {string} api @param {string} repository @param {string} path @param {string} sha @param {string} token @param {typeof fetch} request
+ * @returns {Promise<Budgets | null>}
+ */
+export async function budgetsAt(api, repository, path, sha, token, request = fetch) {
+  const url = `${api}/repos/${repository}/contents/${path}?ref=${sha}`;
+  const response = await request(url, {
+    headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github.raw+json" },
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return /** @type {Budgets} */ (await response.json());
 }
 
 const kind = (/** @type {string} */ over) => over.split(" ")[0];
