@@ -106,6 +106,8 @@ export async function shipCommand(argv: string[], io: ReviewIo, deps: ReviewDeps
       : { number: numberOf(first) };
   if (opened === "done") return EXIT.ok;
   if (opened === "interrupted") return EXIT.interrupted;
+  if (opened === "error") return EXIT.error;
+  if (opened === "incomplete") return EXIT.incomplete;
   const repository = namedPlace(values)?.repository;
   const end = await watch(
     root,
@@ -134,7 +136,7 @@ async function shipBranch(
   say: (line: string) => void,
   io: ReviewIo,
   deps: ReviewDeps,
-): Promise<{ number: number } | "done" | "interrupted"> {
+): Promise<{ number: number } | "done" | "interrupted" | "error" | "incomplete"> {
   const go = countdownOf(options.yes, deps, io.err);
   const branch = await git.run(["branch", "--show-current"]);
   if (!branch) throw new OcraError("INPUT_USAGE", "ocra ship works on a branch; HEAD is detached");
@@ -169,6 +171,10 @@ async function shipBranch(
     stopListening?.();
   }
   if (prepared === "interrupted") return "interrupted";
+  if (prepared === "error" || prepared === "incomplete") {
+    say("Ship needs a complete review; nothing was fixed, committed, pushed, or opened.");
+    return prepared;
+  }
   const { counts } = prepared;
   say(
     `✓ Reviewed your changes  ${counts.critical} critical · ${counts.warning} warning${counts.warning === 1 ? "" : "s"} · ${counts.suggestion} suggestion${counts.suggestion === 1 ? "" : "s"}, left for you`,

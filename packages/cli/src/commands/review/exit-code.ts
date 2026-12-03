@@ -10,7 +10,10 @@ import type { Output } from "../../io/output.js";
 import { forTerminal } from "../../io/terminal.js";
 import { partlyReviewed } from "./partly-reviewed.js";
 
-export function exitCode(report: ReviewReport, err: Output): number {
+export function unfinishedReviewCode(
+  report: ReviewReport,
+  err: Output,
+): typeof EXIT.error | typeof EXIT.incomplete | undefined {
   if (report.tasks.length > 0 && report.tasks.every((t) => t.status !== "completed")) {
     err.write("[ocra] No review task completed; see the errors above.\n");
     return EXIT.error;
@@ -22,6 +25,12 @@ export function exitCode(report: ReviewReport, err: Output): number {
     for (const line of incompleteLines(report)) err.write(`[ocra] ${line}\n`);
     return EXIT.incomplete;
   }
+  return undefined;
+}
+
+export function exitCode(report: ReviewReport, err: Output): number {
+  const unfinished = unfinishedReviewCode(report, err);
+  if (unfinished !== undefined) return unfinished;
   if (isBlocking(report)) return EXIT.blocking;
   const override = report.changeRequest.override;
   if (report.verdict === "significant_concerns" && override) {

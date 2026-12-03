@@ -1,7 +1,9 @@
 import type { Finding } from "@open-cr-agent/core";
 import type { StoredFinding } from "@open-cr-agent/core/internal";
+import { EXIT } from "../../io/exit.js";
 import { runMendRound } from "../mend-round.js";
 import type { ReviewDeps } from "../review/deps.js";
+import { unfinishedReviewCode } from "../review/exit-code.js";
 import type { ReviewIo } from "../review/resolve-run.js";
 import { reviewOnce } from "../review/review-once.js";
 import { applyEdits } from "./apply.js";
@@ -48,7 +50,7 @@ export async function reviewAndFix(
   options: { maxCostUsd?: number; signal: AbortSignal },
   io: ReviewIo,
   deps: ReviewDeps,
-): Promise<Prepared | "interrupted"> {
+): Promise<Prepared | "interrupted" | "error" | "incomplete"> {
   const target = { mode: "range" as const, from, to: "HEAD" };
   const report = await reviewOnce(
     { target, ...(options.maxCostUsd !== undefined ? { maxCostUsd: options.maxCostUsd } : {}) },
@@ -58,6 +60,9 @@ export async function reviewAndFix(
     deps,
   );
   if (options.signal.aborted) return "interrupted";
+  const unfinished = unfinishedReviewCode(report, io.err);
+  if (unfinished === EXIT.error) return "error";
+  if (unfinished === EXIT.incomplete) return "incomplete";
   const count = (s: Finding["severity"]) => report.findings.filter((f) => f.severity === s).length;
   const counts = {
     critical: count("critical"),
