@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { ceiling, checkBudgets, renderBudgets, runJobs } from "./ci-budget.mjs";
+import {
+  ceiling,
+  checkBudgets,
+  markRepeated,
+  previousRun,
+  renderBudgets,
+  runJobs,
+} from "./ci-budget.mjs";
 
 const BUDGETS = { setup: { platforms: 40, "*": 15 }, running: { "node-matrix": 90, "*": 30 } };
 
@@ -150,11 +157,62 @@ describe("ceiling", () => {
   });
 });
 
+describe("markRepeated", () => {
+  const rows = (/** @type {number} */ end, setup = 5) =>
+    checkBudgets([job("verify", { end, setup })], BUDGETS);
+
+  it("keeps an overrun the previous run had too, of the same kind", () => {
+    expect(markRepeated(rows(40), rows(45))[0]?.repeated).toEqual(["running 33 s > 30 s"]);
+  });
+
+  it("lets an overrun pass when the previous run was within its ceiling, over in another way, or had no such job", () => {
+    expect(markRepeated(rows(40), rows(30))[0]?.repeated).toEqual([]);
+    expect(markRepeated(rows(40), rows(30, 20))[0]?.repeated).toEqual([]);
+    expect(markRepeated(rows(40), [])[0]?.repeated).toEqual([]);
+  });
+});
+
+describe("previousRun", () => {
+  const api = "https://api.example";
+  const repo = `${api}/repos/owner/repo`;
+  /** @type {Record<string, unknown>} */
+  const answers = {
+    [`${repo}/actions/runs/42`]: { id: 42, workflow_id: 7, created_at: "2026-01-02T00:00:00Z" },
+    [repo]: { default_branch: "main" },
+    [`${repo}/actions/workflows/7/runs?branch=main&status=completed&per_page=20`]: {
+      workflow_runs: [
+        { id: 42, run_attempt: 1, created_at: "2026-01-02T00:00:00Z" },
+        { id: 43, run_attempt: 1, created_at: "2026-01-03T00:00:00Z" },
+        { id: 41, run_attempt: 2, created_at: "2026-01-01T00:00:00Z" },
+      ],
+    },
+  };
+  const request = vi.fn(async (/** @type {string | URL | Request} */ input) => {
+    const url = String(input);
+    return url in answers ? Response.json(answers[url]) : new Response(null, { status: 404 });
+  });
+
+  it("is the last finished run on the default branch created before this one", async () => {
+    expect(await previousRun(api, "owner/repo", "42", "test-token", request)).toEqual({
+      url: `${repo}/actions/runs/41`,
+      attempt: 2,
+    });
+  });
+});
+
 describe("renderBudgets", () => {
   it("is a Markdown table with one row per job", () => {
     const table = renderBudgets(checkBudgets([job("node-matrix (24)", { end: 98 })], BUDGETS));
     expect(table).toContain(
-      "| node-matrix (24) | 2 s | 5 s | 91 s | 90 s | over: running 91 s > 90 s |",
+      "| node-matrix (24) | 2 s | 5 s | 91 s | 90 s | over once: running 91 s > 90 s |",
+    );
+  });
+
+  it("says which overruns the last run had too", () => {
+    const now = checkBudgets([job("verify", { end: 60, setup: 20 })], BUDGETS);
+    const before = checkBudgets([job("verify", { end: 40 })], BUDGETS);
+    expect(renderBudgets(markRepeated(now, before))).toContain(
+      "| over, as in the last run: running 38 s > 30 s; over once: setup 20 s > 15 s |",
     );
   });
 });

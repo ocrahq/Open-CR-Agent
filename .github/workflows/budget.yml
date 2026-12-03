@@ -2,7 +2,8 @@ name: Budget
 
 # CI's time budgets (docs/ci.md) for ocra's repositories, so the check lives
 # once: fails when a finished job of the calling run went over its ceiling in
-# the caller's .github/ci-budgets.json. Call it last, after every other job.
+# the caller's .github/ci-budgets.json, as it did in the previous run on the
+# default branch. Call it last, after every other job.
 # Callers pin it by commit SHA; the script is read at that same commit.
 #   jobs:
 #     budget:

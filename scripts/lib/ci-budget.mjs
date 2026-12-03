@@ -1,5 +1,5 @@
 // CI's time budgets (scripts/ci-budget.mjs): each finished job of a run
-// against its ceiling in the budgets file.
+// against its ceiling in the budgets file, and against the previous run.
 
 /**
  * A job as the Actions API lists it, tagged with the attempt it was listed for.
@@ -28,6 +28,7 @@
  * @property {number} running
  * @property {number} budget
  * @property {string[]} over
+ * @property {string[]} [repeated] The overruns the previous run on the default branch had too.
  */
 
 // The steps that make the machine ready: the runner's own, the checkout and
@@ -35,6 +36,16 @@
 const SETUP_STEP =
   /^(Set up job|Initialize containers|Run actions\/checkout|Run actions\/setup-node|Run \.\/\.github\/actions\/setup|Run npm ci\b)/;
 const FINISHED = new Set(["success", "failure"]);
+
+/** @param {string} url @param {string} token @param {typeof fetch} request */
+async function get(url, token, request) {
+  const response = await request(url, {
+    headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json" },
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return response;
+}
 
 /** @param {string} run @param {number} lastAttempt @param {string} token @param {typeof fetch} request */
 export async function runJobs(run, lastAttempt, token, request = fetch) {
@@ -44,11 +55,7 @@ export async function runJobs(run, lastAttempt, token, request = fetch) {
   for (let attempt = 1; attempt <= lastAttempt; attempt++) {
     for (let page = 1; ; page++) {
       const url = `${run}/attempts/${attempt}/jobs?per_page=100&page=${page}`;
-      const response = await request(url, {
-        headers: { authorization: `Bearer ${token}`, accept: "application/vnd.github+json" },
-        signal: AbortSignal.timeout(30_000),
-      });
-      if (!response.ok) throw new Error(`${url}: ${response.status}`);
+      const response = await get(url, token, request);
       const body = /** @type {{ jobs: Omit<Job, "run_attempt">[] }} */ (await response.json());
       for (const job of body.jobs) jobs.push({ ...job, run_attempt: attempt });
       if (!response.headers.get("link")?.includes('rel="next"')) break;
@@ -121,6 +128,60 @@ export function checkBudgets(jobs, budgets) {
     });
 }
 
+/** @typedef {{ id: number, run_attempt: number, created_at: string }} RunSummary */
+
+/**
+ * The last finished run of the same workflow on the repository's default
+ * branch before this one, as a run URL and its last attempt; null when none.
+ * @param {string} api @param {string} repository @param {string} run @param {string} token @param {typeof fetch} request
+ * @returns {Promise<{ url: string, attempt: number } | null>}
+ */
+export async function previousRun(api, repository, run, token, request = fetch) {
+  const repo = `${api}/repos/${repository}`;
+  /** @param {string} url */
+  const read = async (url) => /** @type {any} */ (await (await get(url, token, request)).json());
+  /** @type {RunSummary & { workflow_id: number }} */
+  const current = await read(`${repo}/actions/runs/${run}`);
+  /** @type {{ default_branch: string }} */
+  const { default_branch: branch } = await read(repo);
+  const query = new URLSearchParams({ branch, status: "completed", per_page: "20" });
+  /** @type {{ workflow_runs: RunSummary[] }} */
+  const { workflow_runs: runs } = await read(
+    `${repo}/actions/workflows/${current.workflow_id}/runs?${query}`,
+  );
+  const before = runs.find((r) => r.id !== current.id && r.created_at < current.created_at);
+  return before ? { url: `${repo}/actions/runs/${before.id}`, attempt: before.run_attempt } : null;
+}
+
+const kind = (/** @type {string} */ over) => over.split(" ")[0];
+
+/**
+ * Marks the overruns the previous run had too, in setup or in running: each
+ * ceiling sits near the p99, so one slow runner goes over on its own, while a
+ * slowdown the repository made goes over again.
+ * @param {readonly Row[]} rows @param {readonly Row[]} previous
+ * @returns {Row[]}
+ */
+export function markRepeated(rows, previous) {
+  const before = new Map(previous.map((r) => [r.name, r.over.map(kind)]));
+  return rows.map((r) => ({
+    ...r,
+    repeated: r.over.filter((o) => before.get(r.name)?.includes(kind(o))),
+  }));
+}
+
+/** @param {Row} r */
+function verdict(r) {
+  if (r.over.length === 0) return "ok";
+  const once = r.over.filter((o) => !r.repeated?.includes(o));
+  return [
+    r.repeated?.length ? `over, as in the last run: ${r.repeated.join(", ")}` : "",
+    once.length ? `over once: ${once.join(", ")}` : "",
+  ]
+    .filter(Boolean)
+    .join("; ");
+}
+
 /** @param {readonly Row[]} rows */
 export function renderBudgets(rows) {
   const lines = [
@@ -128,7 +189,7 @@ export function renderBudgets(rows) {
     "|---|---:|---:|---:|---:|---|",
     ...rows.map(
       (r) =>
-        `| ${r.name} | ${r.waiting} s | ${r.setup} s | ${r.running} s | ${r.budget} s | ${r.over.length ? `over: ${r.over.join(", ")}` : "ok"} |`,
+        `| ${r.name} | ${r.waiting} s | ${r.setup} s | ${r.running} s | ${r.budget} s | ${verdict(r)} |`,
     ),
   ];
   return `${lines.join("\n")}\n`;
