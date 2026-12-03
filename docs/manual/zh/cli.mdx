@@ -333,6 +333,8 @@ ocra stack submit                                          # 推送，把 #2 的
 
 `submit` 和 `sync` 使用 `GITHUB_TOKEN`（或 `GH_TOKEN`）或 `GITLAB_TOKEN`，`--repo` 或 `--project` 与审查时相同；令牌需要 PR（MR）的写权限。描述里的栈列表在 `<!-- ocra:stack -->` 标记之间；标记之外你写的内容保持不变。如果栈里有分支的变更请求已经合并，`submit` 在推送任何内容之前就会拒绝：先运行 `sync`。ocra Cloud 在 PR 页面显示这个栈，并能从最下面合并到你选的那一个，遇到平台拒绝合并的就停下。v0.11.0 新增。
 
+在 GitLab 上，`stack submit` 和 `stack sync` 会忽略来自 fork 的合并请求，即使其源分支与栈中的分支同名。
+
 ## ocra generate
 
 在 Pull Request 或 Merge Request 的分支上写入一个提交：为改动的代码补测试，或为新增、修改的声明补文档注释。
