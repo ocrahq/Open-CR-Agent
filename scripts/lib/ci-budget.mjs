@@ -145,18 +145,48 @@ export async function previousRun(api, repository, run, token, request = fetch) 
   const current = await read(`${repo}/actions/runs/${run}`);
   /** @type {{ default_branch: string }} */
   const { default_branch: branch } = await read(repo);
-  const query = new URLSearchParams({ branch, status: "completed", per_page: "20" });
-  /** @type {{ workflow_runs: RunSummary[] }} */
-  const { workflow_runs: runs } = await read(
-    `${repo}/actions/workflows/${current.workflow_id}/runs?${query}`,
-  );
-  const before = runs
-    .filter((r) => r.id !== current.id && r.created_at < current.created_at)
-    .reduce(
-      (/** @type {RunSummary | undefined} */ newest, r) =>
-        newest && newest.created_at >= r.created_at ? newest : r,
-      undefined,
+  const query = new URLSearchParams({
+    branch,
+    status: "completed",
+    created: `<${current.created_at}`,
+    per_page: "100",
+  });
+  /** @type {RunSummary | undefined} */
+  let before;
+  let page = 1;
+  for (;;) {
+    query.set("page", String(page));
+    const response = await get(
+      `${repo}/actions/workflows/${current.workflow_id}/runs?${query}`,
+      token,
+      request,
     );
+    const { total_count, workflow_runs } =
+      /** @type {{ total_count: number, workflow_runs: RunSummary[] }} */ (await response.json());
+    const priorBest = before;
+    for (const r of workflow_runs) {
+      if (
+        r.id !== current.id &&
+        r.created_at < current.created_at &&
+        (!before || r.created_at > before.created_at)
+      )
+        before = r;
+    }
+    if (total_count >= 1000) {
+      // Filtered Actions searches expose only 1,000 results. Search just the
+      // seconds still capable of beating this candidate instead of trusting a truncated list.
+      if (!before || before === priorBest) throw new Error("Cannot narrow workflow run history");
+      const from = Date.parse(before.created_at) + 1000;
+      const to = Date.parse(current.created_at) - 1000;
+      if (from > to) break;
+      const second = (/** @type {number} */ ms) => new Date(ms).toISOString().replace(".000Z", "Z");
+      query.set("created", `${second(from)}..${second(to)}`);
+      page = 1;
+    } else {
+      if (!response.headers.get("link")?.includes('rel="next"')) break;
+      page++;
+    }
+  }
   return before
     ? {
         url: `${repo}/actions/runs/${before.id}`,

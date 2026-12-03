@@ -176,30 +176,70 @@ describe("markRepeated", () => {
 describe("previousRun", () => {
   const api = "https://api.example";
   const repo = `${api}/repos/owner/repo`;
-  /** @type {Record<string, unknown>} */
-  const answers = {
-    [`${repo}/actions/runs/42`]: { id: 42, workflow_id: 7, created_at: "2026-01-02T00:00:00Z" },
-    [repo]: { default_branch: "main" },
-    [`${repo}/actions/workflows/7/runs?branch=main&status=completed&per_page=20`]: {
-      workflow_runs: [
-        { id: 42, run_attempt: 1, created_at: "2026-01-02T00:00:00Z", head_sha: "c" },
-        { id: 43, run_attempt: 1, created_at: "2026-01-03T00:00:00Z", head_sha: "d" },
-        { id: 40, run_attempt: 1, created_at: "2025-12-31T00:00:00Z", head_sha: "a" },
-        { id: 41, run_attempt: 2, created_at: "2026-01-01T00:00:00Z", head_sha: "b" },
-      ],
-    },
-  };
-  const request = vi.fn(async (/** @type {string | URL | Request} */ input) => {
-    const url = String(input);
-    return url in answers ? Response.json(answers[url]) : new Response(null, { status: 404 });
-  });
+  const current = { id: 42, workflow_id: 7, created_at: "2026-01-02T00:00:00Z" };
+  /** @param {(url: URL) => Response} list */
+  const lookup = (list) =>
+    previousRun(api, "owner/repo", "42", "test-token", async (input) => {
+      const url = new URL(String(input));
+      if (url.href === `${repo}/actions/runs/42`) return Response.json(current);
+      if (url.href === repo) return Response.json({ default_branch: "main" });
+      expect(url.pathname).toBe("/repos/owner/repo/actions/workflows/7/runs");
+      expect(url.searchParams.get("branch")).toBe("main");
+      expect(url.searchParams.get("status")).toBe("completed");
+      return list(url);
+    });
 
-  it("is the newest finished run on the default branch created before this one, in any order", async () => {
-    expect(await previousRun(api, "owner/repo", "42", "test-token", request)).toEqual({
+  it("finds an old rerun's chronological predecessor beyond the first page", async () => {
+    const runs = [
+      ...Array.from({ length: 101 }, (_, id) => ({
+        id: 200 + id,
+        created_at: "2026-01-03T00:00:00Z",
+      })),
+      current,
+      { id: 43, created_at: current.created_at },
+      ...Array.from({ length: 100 }, (_, id) => ({
+        id: 100 + id,
+        created_at: "2025-12-31T00:00:00Z",
+      })),
+      { id: 41, run_attempt: 2, created_at: "2026-01-01T00:00:00Z", head_sha: "b" },
+    ];
+    const previous = await lookup((url) => {
+      const query = url.searchParams;
+      const size = Number(query.get("per_page"));
+      const start = (Number(query.get("page") ?? 1) - 1) * size;
+      const matches =
+        query.get("created") === `<${current.created_at}`
+          ? runs.filter((r) => r.created_at < current.created_at)
+          : runs;
+      return Response.json(
+        { total_count: matches.length, workflow_runs: matches.slice(start, start + size) },
+        { headers: start + size < matches.length ? { link: '<next>; rel="next"' } : {} },
+      );
+    });
+    expect(previous).toEqual({
       url: `${repo}/actions/runs/41`,
       attempt: 2,
       sha: "b",
     });
+  });
+
+  it("narrows a capped search to the seconds that could hold a closer run", async () => {
+    const older = { id: 40, run_attempt: 1, created_at: "2025-12-31T00:00:00Z", head_sha: "a" };
+    const closer = { id: 41, run_attempt: 2, created_at: "2026-01-01T23:59:59Z", head_sha: "b" };
+    const previous = await lookup(({ searchParams }) => {
+      const created = searchParams.get("created");
+      if (created === `<${current.created_at}`) {
+        return Response.json({ total_count: 1001, workflow_runs: [older] });
+      }
+      expect(created).toBe("2025-12-31T00:00:01Z..2026-01-01T23:59:59Z");
+      expect(searchParams.get("page")).toBe("1");
+      return Response.json({ total_count: 1, workflow_runs: [closer] });
+    });
+    expect(previous).toEqual({ url: `${repo}/actions/runs/41`, attempt: 2, sha: "b" });
+  });
+
+  it("returns null when no completed run predates this one", async () => {
+    expect(await lookup(() => Response.json({ total_count: 0, workflow_runs: [] }))).toBeNull();
   });
 
   it("reads the budgets file as it stood at that run's commit, and none where it had none", async () => {
