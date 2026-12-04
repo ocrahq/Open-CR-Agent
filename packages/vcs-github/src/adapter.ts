@@ -177,8 +177,16 @@ class GitHubPlatform implements ReviewPlatform {
     fresh: readonly InlineFinding[],
   ): Promise<PublishedFindings> {
     const changeRequests = await this.syncChangeRequest(report);
-    const posted = await this.postReview(report, fresh, changeRequests.request);
+    const posted = await this.postReview(fresh, {
+      requestChanges: changeRequests.request,
+      body: reviewBody(report),
+    });
     return { posted, warnings: changeRequests.warnings, finish: changeRequests.withdraw };
+  }
+
+  async commentEarly(fresh: readonly InlineFinding[]) {
+    const body = `ocra: ${fresh.length} finding(s) confirmed so far; the review is still running.`;
+    return { posted: await this.postReview(fresh, { requestChanges: false, body }), warnings: [] };
   }
 
   async writeSummary(existing: PlatformComment | undefined, body: string): Promise<void> {
@@ -277,9 +285,8 @@ class GitHubPlatform implements ReviewPlatform {
   // positions outside its own diff with 422; those findings then stay in the
   // summary instead of failing the publish.
   private async postReview(
-    report: ReviewReport,
     inline: readonly InlineFinding[],
-    requestChanges: boolean,
+    { requestChanges, body }: { requestChanges: boolean; body: string },
   ): Promise<string[]> {
     const { number } = this.options.pullRequest;
     let fresh = inline.map((f) => ({
@@ -296,7 +303,7 @@ class GitHubPlatform implements ReviewPlatform {
     const review = {
       commit_id: (await this.changeRequest()).headSha,
       event: requestChanges ? ("REQUEST_CHANGES" as const) : ("COMMENT" as const),
-      body: reviewBody(report),
+      body,
     };
     try {
       await this.options.api.createReview(number, {

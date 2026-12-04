@@ -200,6 +200,79 @@ describe("ocra review --pr", () => {
     expect((await review([override(head)])).code).toBe(3);
   });
 
+  it("comments on a confirmed critical finding before the judge runs, and once", async () => {
+    const { clone, base, head } = changeRequestFixture();
+    const github = fakeGitHub(base, head);
+    const commented = () =>
+      github.calls.some((c) => c.method === "POST" && c.path === "/pulls/7/reviews");
+    let beforeJudgeAnswered = false;
+    const critical: OcraPlugin = {
+      name: "runtime-opencode",
+      configure(ctx) {
+        ctx.registerRuntime("opencode", () => ({
+          name: "fake",
+          async *runTask(spec: AgentTaskSpec): AsyncIterable<AgentEvent> {
+            yield {
+              type: "finding",
+              taskId: spec.taskId,
+              finding: {
+                category: "correctness",
+                severity: "critical",
+                file: "app.ts",
+                existingCode: "export const retries = -1;",
+                title: "Negative retries",
+                body: "Never retries.",
+                evidence: [],
+              },
+            };
+            yield { type: "done", taskId: spec.taskId };
+          },
+          complete: async (request: { tier: string }) => {
+            if (request.tier === "top") {
+              // The judge holds its answer for the comment, at most two seconds.
+              for (let waited = 0; !commented() && waited < 2_000; waited += 10) {
+                await new Promise((resolve) => setTimeout(resolve, 10));
+              }
+              beforeJudgeAnswered ||= commented();
+            }
+            return {
+              text: request.tier === "top" ? "{}" : '[{"index":0,"verdict":"confirmed"}]',
+              usage: {
+                inputTokens: 0,
+                outputTokens: 0,
+                reasoningTokens: 0,
+                cachedTokens: 0,
+                costUsd: 0,
+              },
+            };
+          },
+        }));
+      },
+    };
+    const err = capture();
+    await run(["review", "--pr", "7", "--repo", "o/r", "--publish"], capture(), err, {
+      cwd: clone,
+      env: { GITHUB_TOKEN: "t" },
+      builtinPlugins: BUILTIN_PLUGINS,
+      runtimes: { opencode: async () => critical },
+      now: Date.now,
+      heartbeatMs: 60_000,
+      fetch: github.fetchImpl,
+    });
+    expect(err.text()).toContain("Published the review to the pull request");
+    expect(beforeJudgeAnswered).toBe(true);
+    const reviews = github.calls.filter(
+      (c) => c.method === "POST" && c.path === "/pulls/7/reviews",
+    );
+    expect(reviews.map((c) => c.body)).toEqual([
+      expect.objectContaining({
+        event: "COMMENT",
+        body: "ocra: 1 finding(s) confirmed so far; the review is still running.",
+        comments: [expect.objectContaining({ path: "app.ts" })],
+      }),
+    ]);
+  });
+
   it("explains what is missing", async () => {
     const { clone } = changeRequestFixture();
     const err = capture();

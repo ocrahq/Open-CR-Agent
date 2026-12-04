@@ -1,6 +1,6 @@
 # ADR-0074: Verify starts while tasks run, and confirmed critical findings are settled early
 
-- Status: accepted; amends [ADR-0056](0056-live-review-relay.md)
+- Status: accepted; amends [ADR-0056](0056-live-review-relay.md); its last consequence amended by [ADR-0089](0089-early-comments.md) (a settled finding is commented on before the run ends)
 - Date: 2026-11-23
 
 ## Context

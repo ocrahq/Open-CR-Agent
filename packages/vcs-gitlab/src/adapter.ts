@@ -169,10 +169,14 @@ class GitLabPlatform implements ReviewPlatform {
   // One thread per finding, each its own request: a position GitLab
   // rejects (400) leaves that finding in the summary, and any other failure
   // is a warning, so one bad comment never costs the rest or the summary.
-  async publishFindings(
+  publishFindings(
     _report: ReviewReport,
     fresh: readonly InlineFinding[],
   ): Promise<PublishedFindings> {
+    return this.commentEarly(fresh);
+  }
+
+  async commentEarly(fresh: readonly InlineFinding[]): Promise<PublishedFindings> {
     if (fresh.length === 0) return { posted: [], warnings: [] };
     const mr = await this.mr();
     const refs = { base_sha: mr.mergeBaseSha, start_sha: mr.baseSha, head_sha: mr.headSha };

@@ -232,6 +232,7 @@ export type {
   ChangeConflicts,
   CommitResult,
   ConflictedFile,
+  EarlyFindings,
   FailedCheck,
   Mention,
   MentionRef,

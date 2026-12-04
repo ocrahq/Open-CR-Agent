@@ -70,6 +70,10 @@ function inMemory(scenario: Scenario, merge?: MergeSource) {
       inline.push(...fresh.map((f) => f.body));
       return { posted: fresh.map((f) => f.finding.fingerprint), warnings: [] };
     },
+    commentEarly: async (fresh) => {
+      inline.push(...fresh.map((f) => f.body));
+      return { posted: fresh.map((f) => f.finding.fingerprint), warnings: [] };
+    },
     writeSummary: async (existing, body) => {
       if (!existing) written.push(body);
       summary = body;

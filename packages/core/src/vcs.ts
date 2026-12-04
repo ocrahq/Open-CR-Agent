@@ -1,5 +1,5 @@
 import type { CodeMatch } from "./contracts.js";
-import type { ChangeRequest, FileDiff, PriorReview } from "./domain.js";
+import type { ChangeRequest, FileDiff, Finding, PriorReview } from "./domain.js";
 import type { ReviewReport } from "./report/report.js";
 import type { LinkedTask } from "./task/linked-task.js";
 
@@ -103,6 +103,13 @@ export interface RoundNote {
   left: (RoundNoteItem & { outcome: string; reason?: string })[];
 }
 
+// Findings the report is certain to carry while the run still goes on
+// (ADR-0089), and the coding agent what ocra posts names.
+export interface EarlyFindings {
+  findings: readonly Finding[];
+  agent?: string;
+}
+
 export interface VcsAdapter {
   readonly name: string;
   getChangeRequest(): Promise<ChangeRequest>;
@@ -114,6 +121,9 @@ export interface VcsAdapter {
   getPriorReview(): Promise<PriorReview | undefined>;
   // Warnings describe parts that could not be published; the rest was.
   publish(report: ReviewReport): Promise<{ warnings: string[] }>;
+  // Comments on findings before the run ends; publish does not comment on
+  // them again. Absent: the adapter posts nothing before publish.
+  publishEarly?(early: EarlyFindings): Promise<{ warnings: string[] }>;
   // Shows on the change request that a review of its head is running, until
   // publish or stopped says how it ended. Absent: nowhere to show it.
   started?(): Promise<{ warnings: string[] }>;

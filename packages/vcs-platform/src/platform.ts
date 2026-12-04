@@ -39,6 +39,11 @@ export interface ReviewPlatform {
     report: ReviewReport,
     fresh: readonly InlineFinding[],
   ): Promise<PublishedFindings>;
+  // The same inline comments while the run still goes on (ADR-0089): there
+  // is no report yet, so nothing that follows its verdict.
+  commentEarly(
+    fresh: readonly InlineFinding[],
+  ): Promise<Pick<PublishedFindings, "posted" | "warnings">>;
   writeSummary(existing: PlatformComment | undefined, body: string): Promise<void>;
   resolveThread(id: string): Promise<void>;
   // The comment and the conversation it is in; undefined when it is not on

@@ -10,6 +10,7 @@ import type { ChangeConflicts } from '@open-cr-agent/core';
 import type { ChangeRequest } from '@open-cr-agent/core';
 import type { CodeMatch } from '@open-cr-agent/core';
 import type { CommitResult } from '@open-cr-agent/core';
+import type { EarlyFindings } from '@open-cr-agent/core';
 import type { FileDiff } from '@open-cr-agent/core';
 import type { Finding } from '@open-cr-agent/core';
 import type { LineRange } from '@open-cr-agent/core';
@@ -242,6 +243,10 @@ export class PlatformReview implements VcsAdapter {
         warnings: string[];
     }>;
     // (undocumented)
+    publishEarly(input: EarlyFindings): Promise<{
+        warnings: string[];
+    }>;
+    // (undocumented)
     readFile(path: string): Promise<string | undefined>;
     // (undocumented)
     searchCode(literal: string): Promise<CodeMatch[]>;
@@ -380,6 +385,8 @@ export interface ReviewPlatform {
     changeRequest(): Promise<PlatformChangeRequest>;
     // (undocumented)
     checks(sha: string): Promise<PlatformCheck[]>;
+    // (undocumented)
+    commentEarly(fresh: readonly InlineFinding[]): Promise<Pick<PublishedFindings, "posted" | "warnings">>;
     // (undocumented)
     comments(): Promise<PlatformComment[]>;
     // (undocumented)
