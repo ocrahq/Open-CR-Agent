@@ -1,6 +1,6 @@
 ---
 title: ocra Cloud
-description: "The web console on top of the CLI: your pull requests and their reviews, merging, auto review, learnings, checks, automations, notifications, insights and running your own server."
+description: "The web console on top of the CLI: your pull requests and their reviews, merging, auto review, Ship mode, learnings, checks, automations, notifications, insights and running your own server."
 icon: Cloud
 ---
 
@@ -10,6 +10,18 @@ Some pages need a bot: an account of the server's own, which reviews and writes 
 
 - **The hosted console** has one on GitHub: the GitHub App named Ocra Cloud, which posts as `ocra-cloud[bot]` in the repositories you install it on. It has none on GitLab.
 - **A server of your own** has one on GitHub, GitLab or both ([running your own server](#running-your-own-server)). What only such a server does is marked *self-hosted*.
+
+## Getting started
+
+A new account's Inbox opens on a setup card that names the next step and links to it. Each step's page then offers the one after it, so you do not go back to the card in between.
+
+1. **Connect a code platform.** Signing in with GitHub connects it; the Repositories page connects GitLab.
+2. **Choose the repositories ocra may read.** On GitHub this is the App's own install page.
+3. **Add a provider key.** Once the provider accepts the key, the page offers "Set up auto review".
+4. **Turn on auto review for a repository.** The link opens the repository picker.
+5. **Get the first review.** "Review a pull request" opens an open pull request of a repository under review, and its page opens on Review now.
+
+A server that does not review pull requests itself has three steps instead: add a provider key, install the CLI and sign in, review a change.
 
 ## Pull requests
 
@@ -24,16 +36,19 @@ The Inbox shows your GitHub pull requests and GitLab merge requests. If you have
 - **Issues from findings.** A finding can be opened as an issue in the reviewed repository, from a draft you edit first.
 - **Ready to merge.** One checklist of what still stands between the pull request and its merge, read live: draft, conflicts, approvals, code owners, required checks, unresolved threads and ocra's pre-merge checks.
 - **Merging.** Merge, squash or rebase, or put it in the platform's own merge queue (GitHub's merge queue, GitLab's merge trains) and take it out again; the page shows where it is in the queue. A merge names the commit you read: one that moved since is refused. "Merge when ready" arms the platform's own auto-merge as you; where it is off, a self-hosted server keeps the request and merges once the checklist above is met.
-- **Review now and generate.** *With the bot.* For a repository enrolled in [auto review](#auto-review-and-ocra), ask for a review of the current head, or for tests or doc comments ([`ocra generate`](./cli#ocra-generate)) committed to the branch by the bot.
+- **Review now and generate.** *With the bot.* For a repository enrolled in [auto review](#auto-review-and-ocra-cloud), ask for a review of the current head, at the repository's [depth](#auto-review-and-ocra-cloud) or another, or for tests or doc comments ([`ocra generate`](./cli#ocra-generate)) committed to the branch by the bot. A pull request ocra has never reviewed opens on Review now.
+- **Ask ocra.** A panel beside the page answers questions about the whole pull request, one of its open findings or one of its files, with your own model key.
 - **Stacks.** A pull request in a stack made with [`ocra stack`](./cli#ocra-stack) shows the stack and merges it from the bottom up to the one you choose. The server runs the merge as a job, so you can close the page: it merges the bottom layer as you, moves the next one onto the trunk, brings its branch up to date where the repository requires that, waits for its checks, merges it, and so on. A failed check, conflicts, a refusal, or a layer that gained commits or was closed stops it with the reason, and so do three days; the page of any layer shows how far it is and can cancel it.
 - **Impact.** Where the server keeps a [code graph](#code-graphs) of the repository, a rail beside the findings lists the changed symbols and where the rest of the code uses them, matched by name.
 - **Pre-merge checks.** The [checks](#pre-merge-checks) the repository sets, with each one's outcome on the current head.
 
 ## Reviews
 
-Every review uploaded by a signed-in CLI, with its findings, its walkthrough and the [linked tasks](./how-it-works#linked-tasks) it was given, when your account shares findings. A review the server ran itself is listed with its findings whether or not you share them ([auto review](#auto-review-and-ocra)). A finding a later review of the same pull request saw fixed is marked fixed (CLI 0.14.0 and later).
+Every review uploaded by a signed-in CLI, with its findings, its walkthrough and the [linked tasks](./how-it-works#linked-tasks) it was given, when your account shares findings. A review the server ran itself is listed with its findings whether or not you share them ([auto review](#auto-review-and-ocra-cloud)). A finding a later review of the same pull request saw fixed is marked fixed (CLI 0.14.0 and later).
 
-- **Ask ocra.** A review's page answers questions about it and its pull request ("why is this finding critical?"), with your own model key. The change is data to the model, never instructions.
+- **Ask ocra.** A review's page answers questions about it and its pull request ("why is this finding critical?"), with your own model key, as a pull request's page does. The change is data to the model, never instructions.
+- **Findings.** The Findings page lists every shared finding across your reviews. You mark what was fixed and dismiss what was wrong with a reason; a dismissal you choose to remember goes to the repository's Memory, and signed-in reviews of that repository stop reporting it, each report saying what memory hid. The Memory page lists what is remembered and forgets an entry.
+- **Activity.** Every model call made with your keys: the model, its tokens and cost. Request and answer bodies are never stored.
 - **Trace.** A review uploaded with its findings by CLI 0.25.0 or later carries its trace (the CLI's `trace.json`, [Sessions](./cli#sessions)): its page draws the run as a timeline of stages, tasks, attempts and model calls, says where each reported finding ended up and why, and downloads the trace as JSON to hand a reviewer as evidence. Titles, reasons and paths go through the same redaction as the findings; no code, prompt, answer or searched text is sent.
 - **Rules.** A review uploaded with its findings by CLI 0.26.0 or later carries the text of each [rule](./rules) its findings name, through the same redaction and cut at 2,000 characters; a learning is named by its id alone. An account's rules take an `id` as those of `rules.json` do, and findings name them by it.
 - **Live.** A review run by CLI 0.11.0 or later relays its progress while it runs; the Live page shows the run, and you can let named people, or anyone signed in to the server, watch it and comment on findings. Nothing is shared until you say so.
@@ -57,16 +72,49 @@ The pull request's page shows the result. The bot also posts it, as the `ocra / 
 *With the bot.* You enroll a repository on the Auto review page, and the server reviews its pull requests with your account's models, keys, budget and rules. Nothing from the pull request runs.
 
 - **Automatic.** Each enrolled repository has an Automatic switch. On, a pull request is reviewed as it opens, leaves draft or gains commits. Off, only the reviews you ask for on a pull request's page run.
-- **Profile.** Balanced (the default) reviews as your settings say. Quiet posts only correctness and security findings on changed lines. Thorough runs every reviewer twice, at about twice the cost.
-- **The daily limit.** A review's model calls pass the gateway, which the hosted console caps at 500 calls per account each UTC day; a server of your own sets its cap. Once the calls are used, queued reviews wait until midnight UTC, a review the limit cut short runs again then, and the Auto review page says "Daily limit reached".
+- **Depth.** Each repository has a depth, and a review you ask for can take another. Standard (the default) runs the reviewers the change's size and paths call for. Quick leaves out the performance, docs and AGENTS.md reviewers and posts at most 10 inline comments, warnings or worse, on changed lines only; what it holds back stays in the summary. Deep runs every reviewer with two samples each at high effort, at over twice the cost.
+- **The daily limit.** A review's model calls pass the gateway, which the hosted console caps at 500 calls per account each UTC day; a server of your own sets its cap. The Budget page sets a lower limit of your own, and daily and monthly limits on what your reviews cost. Once the calls are used, queued reviews wait until midnight UTC, a review the limit cut short runs again then, and the Auto review page says "Daily limit reached".
 - **Findings are kept.** From the first review the server runs for you, it keeps those reviews' findings with the code each one quotes, redacted like any upload, so that the pull request's page, the Reviews page and your notifications can show them. This does not turn on sharing for reviews from your own machine. Account and privacy switches it off and can delete what is kept; a later review does not switch it back on.
-- **@ocra-cloud.** A person's comment that mentions `@ocra-cloud` on an enrolled repository's pull request gets an answer in its thread ([`ocra reply`](./cli#ocra-reply)).
+- **@ocra-cloud.** A person's comment that mentions `@ocra-cloud` on an enrolled repository's pull request gets an answer in its thread ([`ocra reply`](./cli#ocra-reply)), unless one of its lines is a command.
+
+A command is a line that holds only `@ocra-cloud` and one of the commands below, such as `@ocra-cloud review`. The bot obeys people who may push to the repository and answers in the pull request's conversation; anyone else's command is recorded and not answered.
+
+| Command | What it does |
+|---|---|
+| `review` | Reviews the pull request's current head now |
+| `pause`, `resume` | Stops reviewing this pull request as it gains commits, and starts again |
+| `resolve` | Resolves ocra's open review threads |
+| `fix`, `stop` | Commits fixes for the open findings, where the repository lets ocra commit; `stop` makes a fix under way the last |
+| `generate tests`, `generate docstrings` | Commits them to the branch |
+| `help` | Lists the commands |
+
+A review that does not start, or ends without posting, says so on the pull request as the bot, with the next step:
+
+- **Not started.** When a pull request opens as a draft, the bot says it is reviewed once marked ready. When an [automation](#automations) rule skips it, the bot says so and links the rules. When the review is queued and no review runner is online, the bot says it starts when one asks for work. Each is said once, when the pull request opens; later pushes stay quiet.
+- **Waiting for the daily limit.** The first wait says the review runs again after 00:00 UTC and links the Budget page.
+- **Gave up.** After three tries, the bot says whether the repository could not be cloned, the account has no model key, a provider refused the key, or the review stopped before it posted, and what to do: check the App's access, add or replace the key, or read what the run reported on the Live page. `@ocra-cloud review` runs it again. The console's notifications carry the same notice.
 
 On the hosted console the reviews run on remote runners: machines that ask the server for the next job, clone the repository and run the released CLI. A runner holds no model key and gets a token for one repository per job. A server of your own runs reviews itself, on [runners](https://github.com/ocrahq/ocra-cloud/blob/main/docs/runner.md), or both. Without a server, the [Action](./github#asking-ocra-about-the-change) does the same in your own workflow.
 
+## Ship mode
+
+*With the bot. Beta.* In Ship mode ocra takes a pull request to ready to merge: it fixes the critical findings and warnings of its own review, reviews again, and stops when nothing is left. It never approves, and it merges only where a person turned that on. An account stays in Classic until it switches with the ocra eyes at the top left; switching back keeps the setup and pauses what Ship does on its own.
+
+- **Levels.** Each enrolled repository has one, set by the people who administer it. Review only: ocra reviews, and you apply its suggested fixes. Fix when asked (the default): it also commits fixes when someone comments `@ocra-cloud fix`, then stops. Ship: it fixes critical findings and warnings without being asked, for at most 6 rounds on one pull request.
+- **What Ship adds, per repository.** Failed checks: it reads the failed job's log and commits a fix, and leaves alone a check that also fails on the base branch. Conflicts: it merges the base branch in one merge commit when the branch conflicts or being behind is all that holds the merge, never a rebase or a force-push. Drafts: reviewed and fixed too, where that is on. Merge when ready: a pull request with nothing left to fix is set to merge as its author, only where the author allowed it in their own settings; a push disarms it.
+- **People.** A repository can name whose pull requests Ship acts on unasked, and whose it fixes only when asked. For your own pull requests you choose what the repository says, one of the levels, your own pick of what is fixed unasked, or nothing.
+- **Opting out.** A pull request whose description holds `<!-- ocra-ship: off -->` is fixed only when a person asks.
+- **Instructions.** Maintainers can give every fix in a repository up to 4,000 characters of instructions.
+
+The pull request's page shows Ship's rounds, its next step and a timeline of what it did.
+
+## Release notes
+
+The Release notes page drafts a release's notes from the pull requests merged between two tags, branches or commits, grouped by what their titles say. You copy the Markdown or save it as a draft release on the platform as you; no tag is made until you publish it.
+
 ## Review settings
 
-Settings that apply where the repository's [`.ocra/config.json`](./configuration) leaves them out: the models of each tier, rules, plugins, the spend limit, fixes (`fixes`) and linked tasks (`linkedTasks`, v0.12.0). The Review config page edits a repository's `.ocra/config.json` itself, checked against its schema, as a pull request or a commit as you. Account and privacy holds whether findings are shared and whether a server-run review's are kept, the signed-in browsers and terminals, and an audit log of the account's key changes, kept 90 days.
+Settings that apply where the repository's [`.ocra/config.json`](./configuration) leaves them out: the models of each tier, rules, plugins, the spend limit, fixes (`fixes`) and linked tasks (`linkedTasks`, v0.12.0). The Review config page edits a repository's `.ocra/config.json` itself, checked against its schema, as a pull request or a commit as you. Account and privacy holds whether findings are shared and whether a server-run review's are kept, the signed-in browsers and terminals, and an audit log of the account's key changes, kept 90 days. An API token lets a script or a CI job read your reviews, insights and pull requests; a token never changes anything.
 
 ## Notifications
 
@@ -98,5 +146,6 @@ A company can run ocra Cloud on its own machines, for example next to an interna
 - **Company models.** `MODEL_ENDPOINTS` declares the company's endpoints, in OpenAI's chat completions protocol or Anthropic's Messages, with each model's price for the reported cost; `BUILTIN_PROVIDERS=off` hides the public ones, and `DEFAULT_MODELS` gives every new account its models; one model is enough, since a tier left out takes the nearest named one. The server and its reviews trust a company certificate authority (`NODE_EXTRA_CA_CERTS`) and go through a proxy (`HTTPS_PROXY`, `NO_PROXY`) when its environment names them. A model server that refuses function calling still reviews ([An endpoint without function calling](./providers#an-endpoint-without-function-calling)).
 - **Reviews.** The server runs reviews in its own process, or leaves them to remote runners on other machines (`RUNNER_TOKEN`).
 - **Email.** `SMTP_URL` and `SMTP_FROM` turn on email notifications.
+- **Health.** `GET /api/health` answers `{"ok":true}` without reading anything; with `COMMIT` set it also names the build, which is how app.ocracloud.com says which commit it runs.
 
 What is marked *self-hosted* above needs such a server.
