@@ -369,7 +369,18 @@
           "from": "critical",
           "to": "warning",
           "reason": "Only a background job retries."
-        }
+        },
+        "checks": [
+          {
+            "tool": "smt",
+            "outcome": "counterexample_found"
+          },
+          {
+            "tool": "smt",
+            "outcome": "not_run",
+            "reason": "timeout"
+          }
+        ]
       },
       {
         "fingerprint": "5555666677778888",
@@ -446,7 +457,17 @@
       "title": "Retry without a limit",
       "body": "A failing call is retried forever.",
       "suggestion": "Stop after three attempts.",
-      "code": "while (true) await attempt();"
+      "code": "while (true) await attempt();",
+      "checks": [
+        {
+          "tool": "smt",
+          "outcome": "counterexample_found",
+          "property": "The loop makes at most three attempts.",
+          "assumptions": ["Every attempt fails."],
+          "model": "(declare-const fix_applied Bool)\n(declare-const attempts Int)\n(assert (>= attempts 0))\n(assert (=> fix_applied (<= attempts 3)))\n; violation\n(> attempts 3)",
+          "counterexample": "attempts -> 4"
+        }
+      ]
     },
     {
       "fingerprint": "1111222233334444",

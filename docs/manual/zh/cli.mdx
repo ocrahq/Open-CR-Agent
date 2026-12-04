@@ -35,7 +35,7 @@ ocra init --provider anthropic     # 当前 shell 里没有这个供应商的 ke
 
 使用 `--github` 保留已有配置时，如果启用的模型链仅使用已声明的供应商，且只需要一个受支持的 key，新生成的 workflow 会引用对应的 secret，不需要在当前 shell 中设置该 key。已禁用的审查器和无需 key 的已声明端点不影响选择。如果配置继承了其他配置文件，或无法推断 key，则从当前 shell 中选择。显式指定 `--provider` 可覆盖此选择。
 
-**运行时。** 只有在 `direct` 运行时上真实测试过的 OpenRouter 会配置成 `direct`：配置设置 `"runtime": "direct"`，以价格 0 声明端点，workflow 传 `opencode: false`，ocra 安装约 11 MB 而不是 175 MB。其他供应商仍用默认运行时 `opencode`，配置里写的是 OpenCode 目录中的模型，价格由 OpenCode 自己计算；ocra init 会链接到[选择运行时](./providers#选择运行时)。`--github` 保留了一个没有设置 `direct` 的已有配置时，workflow 会安装 OpenCode。
+**运行时。** 只有在 `direct` 运行时上真实测试过的 OpenRouter 会配置成 `direct`：配置设置 `"runtime": "direct"`，以价格 0 声明端点，workflow 传 `opencode: false`，ocra 安装约 11 MB 而不是 215 MB。其他供应商仍用默认运行时 `opencode`，配置里写的是 OpenCode 目录中的模型，价格由 OpenCode 自己计算；ocra init 会链接到[选择运行时](./providers#选择运行时)。`--github` 保留了一个没有设置 `direct` 的已有配置时，workflow 会安装 OpenCode。
 
 以 Gemini 为例，写出的文件是：
 
@@ -56,7 +56,7 @@ key 本身从不写入文件；OpenCode 从 `GEMINI_API_KEY` 读取它。模型�
 
 ```text
 Wrote .ocra/config.json: Gemini models through GEMINI_API_KEY, on the OpenCode runtime.
-  OpenCode makes the install about 175 MB; to switch to the 11 MB direct runtime later, see https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/manual/en/providers.mdx#choosing-the-runtime
+  OpenCode makes the install about 215 MB; to switch to the 11 MB direct runtime later, see https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/manual/en/providers.mdx#choosing-the-runtime
 Wrote .github/workflows/ocra.yml: pull requests from members are reviewed on every push, anyone else's once each time a maintainer adds the ocra-review label.
 Wrote .github/workflows/ocra-commands.yml: a comment @ocra-cloud review by someone who can write reviews the pull request again, and ocra answers any other @ocra-cloud mention in its thread.
 
@@ -109,6 +109,7 @@ ocra review [options]
 | `--min-inline-severity <severity>` | 配合 `--publish`：只把严重程度不低于此值（`critical`、`warning` 或 `suggestion`）的问题发成行内评论；覆盖 [`minInlineSeverity`](./configuration#行内评论) |
 | `--max-inline-comments <n>` | 配合 `--publish`：本次审查的问题最多发 `n` 条（0 到 1000）行内评论；覆盖 [`maxInlineComments`](./configuration#行内评论) |
 | `--fixes` | 为问题给出经过检查的修复，效果同 [`fixes: true`](./configuration) |
+| `--formal-checks` | 对取决于事件顺序或单个输入的问题，让求解器检查一遍，并把结果作为证据附在问题上，效果同 [`formalChecks: true`](./configuration)（见[工作原理](./how-it-works#形式化检查)） |
 | `--reviewers <ids>` | 只运行这些审查员，用逗号分隔（例如 `security`） |
 | `--temperature <n>` | 采样温度，0 到 2；覆盖 `sampling.temperature`（[配置](./configuration#执行参数)） |
 | `--seed <n>` | 采样种子，运行时和供应商支持时才生效（`opencode` 不支持）；覆盖 `sampling.seed` |
@@ -153,7 +154,7 @@ ocra review [options]
 - 变更信息、风险档位、结论、总结；
 - 每个改动文件的覆盖情况：已审查、失败、未审查（没有启动任务）、不完整（任务没有调用完成工具就结束；`ended` 为 `step_cap`、`context_window` 或 `stopped_early`）、自上次评审后未改动，或被排除及原因；审查 PR 时，本次是增量还是全量及原因（`scope`）；
 - 分组、各任务结果、被 Matrix 跳过的（审查员，分组）组合；
-- `refuted`（被核查丢弃的问题及原因）、`unverifiedCriticals`（核查没能检查的 critical 数量）、`judgement`（Judge 合并、丢弃或重新定级的记录）、开启修复时的 `fixes`（`asked`、`proposed`，以及每条被拒绝问题的 `fingerprint` 和 `reason`：`declined`、`failed`、`stale`、`unchanged`、`unsafe`、`too_large`、`no_parser` 或 `syntax`）；
+- `refuted`（被核查丢弃的问题及原因）、`unverifiedCriticals`（核查没能检查的 critical 数量）、`judgement`（Judge 合并、丢弃或重新定级的记录）、开启修复时的 `fixes`（`asked`、`proposed`，以及每条被拒绝问题的 `fingerprint` 和 `reason`：`declined`、`failed`、`stale`、`unchanged`、`unsafe`、`too_large`、`no_parser` 或 `syntax`）、开启[形式化检查](./how-it-works#形式化检查)时的 `formalChecks`（`asked`、`shown`，以及每条没有结果的问题的 `fingerprint`、`tool` 和 `reason`），以及问题上的 `checks`：每次形式化检查的 `tool`（`smt` 或 `tlc`）和 `outcome`，带 `property`、`assumptions`、`model`，找到反例时还有 `counterexample`；没有结果时（`outcome: "not_run"`）带 `reason`；
 - 问题列表，以及 `rereview`：已修复、未再报告、未重新检查、未改动或已驳回的旧问题，记录了报告者时各带 `reviewer`；
 - `remembered`：被 memory 接受的问题，带来源 `source`（`repository` 表示 `.ocra/memory.json`，`account` 表示你的 [ocra Cloud memory](#ocra-cloud-账户里的-memory)）；维护者的放行在 `changeRequest.override`；
 - `learnings`：任务拿到的每条 [learning](./rules#ocralearnings)，带 `title`、`critical`、`source` 和它去过的分组 `bundles`；

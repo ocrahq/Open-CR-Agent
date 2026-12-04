@@ -28,6 +28,7 @@
       "maxTasks": 40,
       "verify": true,
       "judge": true,
+      "formalChecks": true,
       "sampling": { "temperature": 0.2, "seed": 7 },
       "include": ["src/**"],
       "exclude": ["**/*.snap"],

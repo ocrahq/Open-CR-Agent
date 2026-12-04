@@ -9,7 +9,8 @@ import {
 } from "@open-cr-agent/core";
 import { compareSeverity } from "@open-cr-agent/core/internal";
 import { byline } from "./byline.js";
-import { codeSpan, safeLine } from "./render.js";
+import { safeLine } from "./neutralize.js";
+import { codeSpan } from "./render.js";
 import { severityCounts } from "./standing.js";
 
 // How a review ended, as a check on the change request's head commit: a

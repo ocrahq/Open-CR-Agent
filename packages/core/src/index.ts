@@ -26,6 +26,7 @@ export type {
   CompletionResult,
   Effort,
   FileSymbols,
+  FormalChecker,
   IncompleteEnding,
   ModelChains,
   ModelTier,
@@ -33,6 +34,8 @@ export type {
   ReferenceIndex,
   ReviewContext,
   Sampling,
+  SolverAnswer,
+  SolverInput,
   SymbolDefinition,
   SymbolExtractor,
   SymbolKind,
@@ -52,6 +55,9 @@ export {
 export type {
   AnchorMethod,
   ChangeRequest,
+  CheckOutcome,
+  CheckSkip,
+  CheckTool,
   DiffLine,
   FileChangeKind,
   FileDiff,
@@ -60,6 +66,7 @@ export type {
   FindingProvenance,
   FindingRule,
   FindingStatus,
+  FormalCheck,
   Hunk,
   LineRange,
   PriorFinding,
@@ -68,10 +75,12 @@ export type {
   ReportedFinding,
   RiskTier,
   Severity,
+  ShownCheck,
   TaskFinding,
   Verdict,
   Verification,
 } from "./domain.js";
+export { CHECK_OUTCOMES, CHECK_SKIPS, CHECK_TOOLS } from "./domain.js";
 export {
   CALL_FAILURES,
   type CallFailure,
@@ -84,6 +93,8 @@ export {
 } from "./errors.js";
 export { FIX_REJECTIONS, type FixRejection } from "./fix/check.js";
 export type { FixSummary } from "./fix/propose.js";
+export type { FormalCheckSummary } from "./formal/run.js";
+export { CHECK_OUTCOME_WORDS, CHECK_TOOL_NAME } from "./formal/words.js";
 export { parseJson } from "./json.js";
 export type { JudgeDecisions } from "./judge/judge.js";
 export type { Learning, LearningSource, LearningUse } from "./knowledge/learning.js";

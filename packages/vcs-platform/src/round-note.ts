@@ -1,5 +1,6 @@
 import type { RoundNote, RoundNoteItem } from "@open-cr-agent/core";
-import { codeSpan, safeLine } from "./render.js";
+import { safeLine } from "./neutralize.js";
+import { codeSpan } from "./render.js";
 
 const MAX_LISTED = 20;
 const MAX_TITLE_CHARS = 200;

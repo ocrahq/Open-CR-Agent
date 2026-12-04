@@ -97,7 +97,7 @@ On `pull_request`, pull requests from forks get no secrets, so the `if:` skips t
 
 ### The runtime
 
-OpenCode, the default runtime, with its native binary is 97 of the 108 packages the Action installs and about 165 MB of 175 MB. When every model in the base branch's configuration is on an endpoint you declare and it sets `"runtime": "direct"` ([Choosing the runtime](./providers#choosing-the-runtime)), set `opencode: false` (new in v0.3.0) to install 11 packages. If the configuration then selects `opencode`, the review stops before any model call with exit code `2`, naming the missing package.
+OpenCode, the default runtime, with its native binary is 97 of the 111 packages the Action installs and about 165 MB of 215 MB. When every model in the base branch's configuration is on an endpoint you declare and it sets `"runtime": "direct"` ([Choosing the runtime](./providers#choosing-the-runtime)), set `opencode: false` (new in v0.3.0) to install 11 packages. If the configuration then selects `opencode`, the review stops before any model call with exit code `2`, naming the missing package.
 
 ```yaml
       - uses: ocrahq/Open-CR-Agent@<commit> # v0.29.1
@@ -112,6 +112,7 @@ The install is not cached: each run uses a fresh npm cache, so every package, si
 ## What gets posted
 
 - **Inline comments** for findings anchored in the diff, marked verified, unverified or not verified, in one `COMMENT` review; [`minInlineSeverity` and `maxInlineComments`](./configuration#inline-comments) post fewer and list the rest in the summary. ocra never approves. With `github.requestChanges`, a `significant_concerns` verdict requests changes once, withdrawn (dismissed) when a later verdict no longer blocks or the commit is overridden.
+- **A folded formal check** under a finding's inline comment (with [`formalChecks`](./configuration) or `--formal-checks` on): what the solver found, the property, any counterexample and the specification ([Formal checks](./how-it-works#formal-checks)). It is evidence and changes neither the finding nor the verdict.
 - **An `ocra review` check** on the head commit (new in v0.27.0): in progress while the review runs, then the verdict and counts as its title and every finding in one table, most severe first, under Details. It passes on an approval and is neutral otherwise, so it never fails a required check by itself; a review that is interrupted or fails ends it as cancelled with the reason. It needs `checks: write` in the workflow's permissions (a GitHub App: Checks, read and write); without it the review is still posted, with a warning.
 - **One summary comment**, updated in place. Its heading is the verdict, and the line under it says whether anything blocks (only a critical finding the verifier confirmed does), what this review found by severity, and what is still open from earlier reviews. Then the summary, the [pre-merge checks](./how-it-works#pre-merge-checks)' outcomes, findings outside the diff, what was fixed and what is still open, the [walkthrough](./how-it-works#walkthrough) of the change, coverage, cost and the run id. It counts unreviewed files, says whether the spend limit was reached, and lists partly reviewed files (a reviewer out of steps or stopped) with what to do.
 

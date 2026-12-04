@@ -1,4 +1,6 @@
 import {
+  CHECK_OUTCOME_WORDS,
+  CHECK_TOOL_NAME,
   coverageGaps,
   type Finding,
   type ReviewReport,
@@ -187,6 +189,17 @@ function renderFinding(finding: Finding): string[] {
     lines.push(
       ...indented(replacement === "" ? "(deletes the lines)" : replacement, `${indent}  `),
     );
+  }
+  for (const check of finding.checks ?? []) {
+    if (check.outcome === "not_run") continue;
+    lines.push(
+      `${indent}Formal check, ${CHECK_TOOL_NAME[check.tool]}: ${CHECK_OUTCOME_WORDS[check.outcome]}`,
+    );
+    lines.push(...indented(`Property: ${check.property}`, `${indent}  `));
+    for (const a of check.assumptions) lines.push(...indented(`Assumes: ${a}`, `${indent}  `));
+    if (check.counterexample !== undefined) {
+      lines.push(`${indent}  Counterexample:`, ...indented(check.counterexample, `${indent}    `));
+    }
   }
   return lines;
 }

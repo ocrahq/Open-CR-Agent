@@ -39,6 +39,7 @@ Pull request text, linked issues and tracker tasks, diffs, repository files, rul
 - Pull request titles and descriptions are capped in length; a reviewer reports at most 50 findings per task, with bounded text.
 - Terminal output (findings, commit messages, errors) has control characters, escape sequences and bidirectional overrides replaced, so a change cannot rewrite your screen, hide a finding or write to your clipboard. JSON output (`--format json`, session reports and logs) escapes the same characters.
 - `--resume` reuses only results ocra on this machine sealed with your own key, kept outside every repository, so a session committed with a change cannot pass itself off as an earlier review. It reads the session log without following links and only up to a size bound.
+- A [formal check](./how-it-works#formal-checks)'s specification is a model's text about the change. It may only declare, define and assert; ocra writes every other solver command. Z3 runs in a Node process of its own under the permission model, started without a shell and with an empty environment: it may read installed packages and its own script, and may not write a file, start a process or load native code. It stops at 10 seconds and 512 MB, and is killed at twice each.
 
 ## The verdict is not a security gate
 

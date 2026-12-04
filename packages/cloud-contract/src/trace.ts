@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { stageSchema, TASK_STATUSES } from "./events.js";
-import { FINGERPRINT, REVIEWER_ID, severitySchema } from "./vocabulary.js";
+import { MAX_CHECKS } from "./limits.js";
+import {
+  checkOutcomeSchema,
+  checkSkipSchema,
+  checkToolSchema,
+  FINGERPRINT,
+  REVIEWER_ID,
+  severitySchema,
+} from "./vocabulary.js";
 
 // How a review came to its findings, laid out in time (ADR-0081), as an
 // upload that shares the findings carries it: paths, counts, timings, spend,
@@ -109,6 +117,17 @@ const traceFindingSchema = z.object({
   reason: text.optional(),
   mergedInto: fingerprint.optional(),
   recalibrated: z.object({ from: severitySchema, to: severitySchema, reason: text }).optional(),
+  // Each formal check tried on it and how it ended (ADR-0091).
+  checks: z
+    .array(
+      z.object({
+        tool: checkToolSchema,
+        outcome: checkOutcomeSchema,
+        reason: checkSkipSchema.optional(),
+      }),
+    )
+    .max(MAX_CHECKS)
+    .optional(),
 });
 
 export const sharedTraceSchema = z.object({

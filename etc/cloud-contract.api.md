@@ -228,7 +228,50 @@ export const CHECK_LOG_LIMITS: {
 };
 
 // @public
+export const CHECK_OUTCOMES: readonly ["counterexample_found", "no_counterexample", "holds_under_assumptions", "not_run"];
+
+// @public
+export const CHECK_SKIPS: readonly ["call_failed", "inexpressible", "invalid_model", "solver_failed", "timeout", "vacuous", "same_outcome"];
+
+// @public
+export const CHECK_TOOLS: readonly ["smt", "tlc"];
+
+// @public
 export function checkLogTail(log: string): string;
+
+// @public (undocumented)
+export type CheckOutcome = z.infer<typeof checkOutcomeSchema>;
+
+// @public (undocumented)
+export const checkOutcomeSchema: z.ZodEnum<{
+    counterexample_found: "counterexample_found";
+    holds_under_assumptions: "holds_under_assumptions";
+    no_counterexample: "no_counterexample";
+    not_run: "not_run";
+}>;
+
+// @public (undocumented)
+export type CheckSkip = z.infer<typeof checkSkipSchema>;
+
+// @public (undocumented)
+export const checkSkipSchema: z.ZodEnum<{
+    call_failed: "call_failed";
+    inexpressible: "inexpressible";
+    invalid_model: "invalid_model";
+    same_outcome: "same_outcome";
+    solver_failed: "solver_failed";
+    timeout: "timeout";
+    vacuous: "vacuous";
+}>;
+
+// @public (undocumented)
+export type CheckTool = z.infer<typeof checkToolSchema>;
+
+// @public (undocumented)
+export const checkToolSchema: z.ZodEnum<{
+    smt: "smt";
+    tlc: "tlc";
+}>;
 
 // @public (undocumented)
 export const CLOUD_PREFIX = "ocra-";
@@ -299,6 +342,7 @@ export const configSchema: z.ZodObject<{
     maxInlineComments: z.ZodOptional<z.ZodNumber>;
     walkthrough: z.ZodOptional<z.ZodBoolean>;
     fixes: z.ZodOptional<z.ZodBoolean>;
+    formalChecks: z.ZodOptional<z.ZodBoolean>;
     linkedTasks: z.ZodOptional<z.ZodBoolean>;
     guidelineScope: z.ZodOptional<z.ZodEnum<{
         all: "all";
@@ -874,6 +918,12 @@ export const liveRunSchema: z.ZodObject<{
 export const MAX_CHAIN = 4;
 
 // @public
+export const MAX_CHECK_ASSUMPTIONS = 6;
+
+// @public
+export const MAX_CHECKS = 2;
+
+// @public
 export const MAX_EVIDENCE = 5;
 
 // @public
@@ -1041,6 +1091,21 @@ export const mendFindingsSchema: z.ZodArray<z.ZodObject<{
         replacement: z.ZodString;
     }, z.core.$strip>>>;
     evidence: z.ZodCatch<z.ZodOptional<z.ZodArray<z.ZodString>>>;
+    checks: z.ZodCatch<z.ZodOptional<z.ZodArray<z.ZodCatch<z.ZodNullable<z.ZodObject<{
+        tool: z.ZodEnum<{
+            smt: "smt";
+            tlc: "tlc";
+        }>;
+        outcome: z.ZodEnum<{
+            counterexample_found: "counterexample_found";
+            holds_under_assumptions: "holds_under_assumptions";
+            no_counterexample: "no_counterexample";
+        }>;
+        property: z.ZodString;
+        assumptions: z.ZodCatch<z.ZodArray<z.ZodString>>;
+        model: z.ZodString;
+        counterexample: z.ZodCatch<z.ZodOptional<z.ZodString>>;
+    }, z.core.$strip>>>>>>;
     rule: z.ZodCatch<z.ZodOptional<z.ZodObject<{
         kind: z.ZodEnum<{
             learning: "learning";
@@ -1478,6 +1543,7 @@ export const preferencesUpdateSchema: z.ZodObject<{
         maxInlineComments: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
         linkedTasks: z.ZodOptional<z.ZodNullable<z.ZodBoolean>>;
         fixes: z.ZodOptional<z.ZodNullable<z.ZodBoolean>>;
+        formalChecks: z.ZodOptional<z.ZodNullable<z.ZodBoolean>>;
         sampling: z.ZodPipe<z.ZodOptional<z.ZodNullable<z.ZodObject<{
             temperature: z.ZodOptional<z.ZodNumber>;
             seed: z.ZodOptional<z.ZodNumber>;
@@ -1511,6 +1577,7 @@ export const preferencesUpdateSchema: z.ZodObject<{
         maxInlineComments?: number;
         linkedTasks?: NonNullable<boolean | null | undefined>;
         fixes?: NonNullable<boolean | null | undefined>;
+        formalChecks?: NonNullable<boolean | null | undefined>;
         sampling?: {
             temperature?: number;
             seed?: number;
@@ -1538,6 +1605,7 @@ export const preferencesUpdateSchema: z.ZodObject<{
         maxInlineComments?: number | null | undefined;
         linkedTasks?: boolean | null | undefined;
         fixes?: boolean | null | undefined;
+        formalChecks?: boolean | null | undefined;
         sampling: {
             temperature?: number;
             seed?: number;
@@ -1834,6 +1902,7 @@ export const reviewSettingsSchema: z.ZodPipe<z.ZodObject<{
     maxInlineComments: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
     linkedTasks: z.ZodOptional<z.ZodNullable<z.ZodBoolean>>;
     fixes: z.ZodOptional<z.ZodNullable<z.ZodBoolean>>;
+    formalChecks: z.ZodOptional<z.ZodNullable<z.ZodBoolean>>;
     sampling: z.ZodPipe<z.ZodOptional<z.ZodNullable<z.ZodObject<{
         temperature: z.ZodOptional<z.ZodNumber>;
         seed: z.ZodOptional<z.ZodNumber>;
@@ -1867,6 +1936,7 @@ export const reviewSettingsSchema: z.ZodPipe<z.ZodObject<{
     maxInlineComments?: number;
     linkedTasks?: NonNullable<boolean | null | undefined>;
     fixes?: NonNullable<boolean | null | undefined>;
+    formalChecks?: NonNullable<boolean | null | undefined>;
     sampling?: {
         temperature?: number;
         seed?: number;
@@ -1894,6 +1964,7 @@ export const reviewSettingsSchema: z.ZodPipe<z.ZodObject<{
     maxInlineComments?: number | null | undefined;
     linkedTasks?: boolean | null | undefined;
     fixes?: boolean | null | undefined;
+    formalChecks?: boolean | null | undefined;
     sampling: {
         temperature?: number;
         seed?: number;
@@ -2013,6 +2084,21 @@ export const reviewUploadSchema: z.ZodObject<{
             replacement: z.ZodString;
         }, z.core.$strip>>>;
         evidence: z.ZodCatch<z.ZodOptional<z.ZodArray<z.ZodString>>>;
+        checks: z.ZodCatch<z.ZodOptional<z.ZodArray<z.ZodCatch<z.ZodNullable<z.ZodObject<{
+            tool: z.ZodEnum<{
+                smt: "smt";
+                tlc: "tlc";
+            }>;
+            outcome: z.ZodEnum<{
+                counterexample_found: "counterexample_found";
+                holds_under_assumptions: "holds_under_assumptions";
+                no_counterexample: "no_counterexample";
+            }>;
+            property: z.ZodString;
+            assumptions: z.ZodCatch<z.ZodArray<z.ZodString>>;
+            model: z.ZodString;
+            counterexample: z.ZodCatch<z.ZodOptional<z.ZodString>>;
+        }, z.core.$strip>>>>>>;
         rule: z.ZodCatch<z.ZodOptional<z.ZodObject<{
             kind: z.ZodEnum<{
                 learning: "learning";
@@ -2194,6 +2280,27 @@ export const reviewUploadSchema: z.ZodObject<{
                 }>;
                 reason: z.ZodString;
             }, z.core.$strip>>;
+            checks: z.ZodOptional<z.ZodArray<z.ZodObject<{
+                tool: z.ZodEnum<{
+                    smt: "smt";
+                    tlc: "tlc";
+                }>;
+                outcome: z.ZodEnum<{
+                    counterexample_found: "counterexample_found";
+                    holds_under_assumptions: "holds_under_assumptions";
+                    no_counterexample: "no_counterexample";
+                    not_run: "not_run";
+                }>;
+                reason: z.ZodOptional<z.ZodEnum<{
+                    call_failed: "call_failed";
+                    inexpressible: "inexpressible";
+                    invalid_model: "invalid_model";
+                    same_outcome: "same_outcome";
+                    solver_failed: "solver_failed";
+                    timeout: "timeout";
+                    vacuous: "vacuous";
+                }>>;
+            }, z.core.$strip>>>;
         }, z.core.$strip>>;
         redacted: z.ZodOptional<z.ZodLiteral<true>>;
         truncated: z.ZodOptional<z.ZodLiteral<true>>;
@@ -2257,6 +2364,26 @@ export const severitySchema: z.ZodEnum<{
 }>;
 
 // @public (undocumented)
+export type SharedCheck = z.input<typeof sharedCheckSchema>;
+
+// @public
+export const sharedCheckSchema: z.ZodObject<{
+    tool: z.ZodEnum<{
+        smt: "smt";
+        tlc: "tlc";
+    }>;
+    outcome: z.ZodEnum<{
+        counterexample_found: "counterexample_found";
+        holds_under_assumptions: "holds_under_assumptions";
+        no_counterexample: "no_counterexample";
+    }>;
+    property: z.ZodString;
+    assumptions: z.ZodCatch<z.ZodArray<z.ZodString>>;
+    model: z.ZodString;
+    counterexample: z.ZodCatch<z.ZodOptional<z.ZodString>>;
+}, z.core.$strip>;
+
+// @public (undocumented)
 export type SharedFinding = z.input<typeof sharedFindingSchema>;
 
 // @public
@@ -2287,6 +2414,21 @@ export const sharedFindingSchema: z.ZodObject<{
         replacement: z.ZodString;
     }, z.core.$strip>>>;
     evidence: z.ZodCatch<z.ZodOptional<z.ZodArray<z.ZodString>>>;
+    checks: z.ZodCatch<z.ZodOptional<z.ZodArray<z.ZodCatch<z.ZodNullable<z.ZodObject<{
+        tool: z.ZodEnum<{
+            smt: "smt";
+            tlc: "tlc";
+        }>;
+        outcome: z.ZodEnum<{
+            counterexample_found: "counterexample_found";
+            holds_under_assumptions: "holds_under_assumptions";
+            no_counterexample: "no_counterexample";
+        }>;
+        property: z.ZodString;
+        assumptions: z.ZodCatch<z.ZodArray<z.ZodString>>;
+        model: z.ZodString;
+        counterexample: z.ZodCatch<z.ZodOptional<z.ZodString>>;
+    }, z.core.$strip>>>>>>;
     rule: z.ZodCatch<z.ZodOptional<z.ZodObject<{
         kind: z.ZodEnum<{
             learning: "learning";
@@ -2481,6 +2623,27 @@ export const sharedTraceSchema: z.ZodObject<{
             }>;
             reason: z.ZodString;
         }, z.core.$strip>>;
+        checks: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            tool: z.ZodEnum<{
+                smt: "smt";
+                tlc: "tlc";
+            }>;
+            outcome: z.ZodEnum<{
+                counterexample_found: "counterexample_found";
+                holds_under_assumptions: "holds_under_assumptions";
+                no_counterexample: "no_counterexample";
+                not_run: "not_run";
+            }>;
+            reason: z.ZodOptional<z.ZodEnum<{
+                call_failed: "call_failed";
+                inexpressible: "inexpressible";
+                invalid_model: "invalid_model";
+                same_outcome: "same_outcome";
+                solver_failed: "solver_failed";
+                timeout: "timeout";
+                vacuous: "vacuous";
+            }>>;
+        }, z.core.$strip>>>;
     }, z.core.$strip>>;
     redacted: z.ZodOptional<z.ZodLiteral<true>>;
     truncated: z.ZodOptional<z.ZodLiteral<true>>;

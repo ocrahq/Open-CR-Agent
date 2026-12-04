@@ -18,6 +18,7 @@ import { LiveRelay } from "../../cloud/live.js";
 import { withCloudProviders } from "../../cloud/providers.js";
 import { type CloudReview, prepareCloudReview } from "../../cloud/review.js";
 import { agentChains } from "../../config/cli-config.js";
+import { formalChecker } from "../../formal/checker.js";
 import { firstReferences, graphFileReferences } from "../../graph/references.js";
 import { targetLabel } from "../../serve/review-events.js";
 import { VERSION } from "../../version.js";
@@ -77,6 +78,7 @@ export async function executeRun(
       runtime,
       symbols: reviewSymbols(deps.env),
       syntax: treeSitterSyntax(),
+      formalChecker: formalChecker(deps.env),
       ...referencesOf(args, deps.cwd, run.warn),
       onEvent: (event) => {
         run.registry.emit(event);

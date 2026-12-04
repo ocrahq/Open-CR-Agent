@@ -16,7 +16,7 @@ ocra 目前是早期的 0.x 版本：不同的次版本之间，选项和输出�
 - **Git**
 - 至少一个模型供应商的 API key，或[在本地登录 Codex](#使用-codex)
 
-默认的 OpenCode 运行时作为可选依赖一并安装；不想装它，见[不装 OpenCode](#不装-opencode)。
+默认的 OpenCode 运行时作为可选依赖一并安装；不想装它，见[不装 OpenCode](#不装-opencode)。Z3（`z3-solver`，约 39 MB）也是可选依赖，只有[形式化检查](./how-it-works#形式化检查)会用到。
 
 ## 从 npm 安装
 
@@ -56,7 +56,7 @@ npm 11.16 及更高版本会提示 `opencode-ai` 有一个不在 `allowScripts` 
 
 ## 不装 OpenCode
 
-OpenCode 运行时 `@open-cr-agent/runtime-opencode` 约占一次安装 175 MB 中的 165 MB。如果所有模型都在声明的端点上，并且配置设了 `"runtime": "direct"`（见[选择运行时](./providers#选择运行时)），就可以不装它。`npm install -g` 总会安装可选依赖，所以请装进一个单独的目录：
+OpenCode 运行时 `@open-cr-agent/runtime-opencode` 约占一次安装 215 MB 中的 165 MB。如果所有模型都在声明的端点上，并且配置设了 `"runtime": "direct"`（见[选择运行时](./providers#选择运行时)），就可以不装它。`npm install -g` 总会安装可选依赖，所以请装进一个单独的目录：
 
 ```bash
 npm install --prefix ~/.ocra --omit=optional @open-cr-agent/cli

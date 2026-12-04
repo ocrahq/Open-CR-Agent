@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { LEARNING_ID, MAX_LEARNINGS } from "./learnings.js";
 import {
+  MAX_CHECK_ASSUMPTIONS,
+  MAX_CHECKS,
   MAX_EVIDENCE,
   MAX_EVIDENCE_FIELD,
   MAX_FIELD,
@@ -11,6 +13,8 @@ import { MAX_MERGE_CHECKS, sharedMergeCheckSchema } from "./merge-checks.js";
 import { normaliseRemote, REPOSITORY_URL } from "./repository.js";
 import { sharedTraceSchema } from "./trace.js";
 import {
+  checkOutcomeSchema,
+  checkToolSchema,
   FINGERPRINT,
   REPO_HASH,
   REVIEWER_ID,
@@ -68,6 +72,21 @@ export const sharedFixSchema = z
 export type SharedFix = z.input<typeof sharedFixSchema>;
 
 /**
+ * A formal check whose result a finding shows (ADR-0091): what a solver
+ * found of the code as changed, with the specification it read. Evidence
+ * only; its texts are redacted and cut as the finding's are.
+ */
+export const sharedCheckSchema = z.object({
+  tool: checkToolSchema,
+  outcome: checkOutcomeSchema.exclude(["not_run"]),
+  property: z.string().max(MAX_EVIDENCE_FIELD),
+  assumptions: z.array(z.string().max(MAX_EVIDENCE_FIELD)).max(MAX_CHECK_ASSUMPTIONS).catch([]),
+  model: z.string().max(MAX_FIELD),
+  counterexample: z.string().max(MAX_FIELD).optional().catch(undefined),
+});
+export type SharedCheck = z.input<typeof sharedCheckSchema>;
+
+/**
  * A finding as the CLI shares it when the account shares findings
  * (ADR-0028, 2): each text field cut at MAX_FIELD and redacted
  * (redactField), which the server does again. One that fails is left out
@@ -92,6 +111,12 @@ export const sharedFindingSchema = z.object({
   evidence: z
     .array(z.string().max(MAX_EVIDENCE_FIELD))
     .max(MAX_EVIDENCE)
+    .optional()
+    .catch(undefined),
+  // The formal checks with a result to show; one that does not fit is left out.
+  checks: z
+    .array(sharedCheckSchema.nullable().catch(null))
+    .max(MAX_CHECKS)
     .optional()
     .catch(undefined),
   // The rule or learning the finding applies; the report's provenance holds a rule's text.

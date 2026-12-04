@@ -1,9 +1,8 @@
 import type { Mention, MentionRef } from "@open-cr-agent/core";
 import { errorMessage } from "@open-cr-agent/core";
 import { givesCommand } from "./commands.js";
-import { safeMarkdown } from "./neutralize.js";
+import { safeLine, safeMarkdown } from "./neutralize.js";
 import type { Bot, PlatformDiscussion, ReviewPlatform } from "./platform.js";
-import { safeLine } from "./render.js";
 import { SUMMARY_MARKER } from "./state.js";
 
 // `@ocra-cloud`, or `@ocra` as it was spelled before, as a word of its own,

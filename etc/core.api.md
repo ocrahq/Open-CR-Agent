@@ -335,6 +335,55 @@ export interface ChangeRequest {
 }
 
 // @public (undocumented)
+export const CHECK_OUTCOME_WORDS: Record<ShownOutcome, string>;
+
+// @public (undocumented)
+export const CHECK_OUTCOMES: readonly ["counterexample_found", "no_counterexample", "holds_under_assumptions", "not_run"];
+
+// @public (undocumented)
+export const CHECK_SKIPS: readonly ["call_failed", "inexpressible", "invalid_model", "solver_failed", "timeout", "vacuous", "same_outcome"];
+
+// @public (undocumented)
+export const CHECK_TOOL_NAME: Record<CheckTool, string>;
+
+// @public (undocumented)
+export const CHECK_TOOLS: readonly ["smt", "tlc"];
+
+// @public (undocumented)
+export type CheckOutcome = z.infer<typeof checkOutcomeSchema>;
+
+// @public (undocumented)
+const checkOutcomeSchema: z.ZodEnum<{
+    counterexample_found: "counterexample_found";
+    holds_under_assumptions: "holds_under_assumptions";
+    no_counterexample: "no_counterexample";
+    not_run: "not_run";
+}>;
+
+// @public (undocumented)
+export type CheckSkip = z.infer<typeof checkSkipSchema>;
+
+// @public (undocumented)
+const checkSkipSchema: z.ZodEnum<{
+    call_failed: "call_failed";
+    inexpressible: "inexpressible";
+    invalid_model: "invalid_model";
+    same_outcome: "same_outcome";
+    solver_failed: "solver_failed";
+    timeout: "timeout";
+    vacuous: "vacuous";
+}>;
+
+// @public (undocumented)
+export type CheckTool = z.infer<typeof checkToolSchema>;
+
+// @public (undocumented)
+const checkToolSchema: z.ZodEnum<{
+    smt: "smt";
+    tlc: "tlc";
+}>;
+
+// @public (undocumented)
 export function clip(text: string, max: number): string;
 
 // @public (undocumented)
@@ -597,6 +646,8 @@ export interface Finding extends ReportedFinding {
         ambiguous?: true;
     };
     // (undocumented)
+    checks?: FormalCheck[];
+    // (undocumented)
     fingerprint: string;
     // (undocumented)
     fix?: FindingFix;
@@ -685,6 +736,35 @@ export interface FixSummary {
         reason: FixRejection;
         cause?: CallFailure;
     }[];
+}
+
+// @public (undocumented)
+export type FormalCheck = ShownCheck | {
+    tool: CheckTool;
+    outcome: "not_run";
+    reason: CheckSkip;
+};
+
+// @public (undocumented)
+export interface FormalChecker {
+    // (undocumented)
+    run(input: SolverInput, signal: AbortSignal): Promise<SolverAnswer>;
+    // (undocumented)
+    tools(): Promise<readonly CheckTool[]>;
+}
+
+// @public (undocumented)
+export interface FormalCheckSummary {
+    // (undocumented)
+    asked: number;
+    // (undocumented)
+    notRun: {
+        fingerprint: string;
+        tool: CheckTool;
+        reason: CheckSkip;
+    }[];
+    // (undocumented)
+    shown: number;
 }
 
 // @public (undocumented)
@@ -1443,6 +1523,36 @@ export const reportOutputSchema: z.ZodObject<{
             replacement: z.ZodString;
         }, z.core.$strict>>;
         evidence: z.ZodArray<z.ZodString>;
+        checks: z.ZodExactOptional<z.ZodArray<z.ZodDiscriminatedUnion<[z.ZodObject<{
+            tool: z.ZodEnum<{
+                smt: "smt";
+                tlc: "tlc";
+            }>;
+            outcome: z.ZodEnum<{
+                counterexample_found: "counterexample_found";
+                holds_under_assumptions: "holds_under_assumptions";
+                no_counterexample: "no_counterexample";
+            }>;
+            property: z.ZodString;
+            assumptions: z.ZodArray<z.ZodString>;
+            model: z.ZodString;
+            counterexample: z.ZodExactOptional<z.ZodString>;
+        }, z.core.$strict>, z.ZodObject<{
+            tool: z.ZodEnum<{
+                smt: "smt";
+                tlc: "tlc";
+            }>;
+            outcome: z.ZodLiteral<"not_run">;
+            reason: z.ZodEnum<{
+                call_failed: "call_failed";
+                inexpressible: "inexpressible";
+                invalid_model: "invalid_model";
+                same_outcome: "same_outcome";
+                solver_failed: "solver_failed";
+                timeout: "timeout";
+                vacuous: "vacuous";
+            }>;
+        }, z.core.$strict>], "outcome">>>;
         rule: z.ZodExactOptional<z.ZodObject<{
             kind: z.ZodEnum<{
                 learning: "learning";
@@ -1554,6 +1664,26 @@ export const reportOutputSchema: z.ZodObject<{
                 too_large: "too_large";
                 unchanged: "unchanged";
                 unsafe: "unsafe";
+            }>;
+        }, z.core.$strict>>;
+    }, z.core.$strict>>;
+    formalChecks: z.ZodExactOptional<z.ZodObject<{
+        asked: z.ZodInt;
+        shown: z.ZodInt;
+        notRun: z.ZodArray<z.ZodObject<{
+            fingerprint: z.ZodString;
+            tool: z.ZodEnum<{
+                smt: "smt";
+                tlc: "tlc";
+            }>;
+            reason: z.ZodEnum<{
+                call_failed: "call_failed";
+                inexpressible: "inexpressible";
+                invalid_model: "invalid_model";
+                same_outcome: "same_outcome";
+                solver_failed: "solver_failed";
+                timeout: "timeout";
+                vacuous: "vacuous";
             }>;
         }, z.core.$strict>>;
     }, z.core.$strict>>;
@@ -2035,6 +2165,8 @@ export interface ReviewOptions {
     // (undocumented)
     effort?: TierEfforts;
     // (undocumented)
+    formalChecker?: FormalChecker;
+    // (undocumented)
     guidelineScope?: GuidelineScope;
     // (undocumented)
     identity?: RunIdentity;
@@ -2114,6 +2246,8 @@ export interface ReviewReport {
     // (undocumented)
     fixes?: FixSummary;
     // (undocumented)
+    formalChecks?: FormalCheckSummary;
+    // (undocumented)
     inline?: InlineSelection;
     // (undocumented)
     judgement?: JudgeDecisions;
@@ -2183,6 +2317,8 @@ export type ReviewStage = (typeof REVIEW_STAGES)[number];
 export interface ReviewStages {
     // (undocumented)
     fixes?: boolean;
+    // (undocumented)
+    formalChecks?: boolean;
     // (undocumented)
     judge?: boolean;
     // (undocumented)
@@ -2440,6 +2576,25 @@ const severitySchema: z.ZodEnum<{
 }>;
 
 // @public (undocumented)
+export interface ShownCheck {
+    // (undocumented)
+    assumptions: string[];
+    // (undocumented)
+    counterexample?: string;
+    // (undocumented)
+    model: string;
+    // (undocumented)
+    outcome: ShownOutcome;
+    // (undocumented)
+    property: string;
+    // (undocumented)
+    tool: CheckTool;
+}
+
+// @public (undocumented)
+type ShownOutcome = Exclude<CheckOutcome, "not_run">;
+
+// @public (undocumented)
 export interface SkippedCell {
     // (undocumented)
     bundle: string;
@@ -2460,6 +2615,28 @@ const skipReasonSchema: z.ZodEnum<{
     no_matching_files: "no_matching_files";
     task_limit: "task_limit";
 }>;
+
+// @public (undocumented)
+export type SolverAnswer = {
+    status: "found";
+    witness: string;
+} | {
+    status: "none";
+    states?: number;
+} | {
+    status: "failed";
+    reason: "timeout" | "solver_failed";
+};
+
+// @public (undocumented)
+export type SolverInput = {
+    tool: "smt";
+    script: string;
+} | {
+    tool: "tlc";
+    module: string;
+    config: string;
+};
 
 // @public (undocumented)
 export type SourcedRule = RepoRule & {
@@ -2706,6 +2883,12 @@ export interface TraceCall {
 export interface TraceFinding {
     // (undocumented)
     atMs?: number;
+    // (undocumented)
+    checks?: {
+        tool: CheckTool;
+        outcome: CheckOutcome;
+        reason?: CheckSkip;
+    }[];
     // (undocumented)
     fate: FindingFate;
     // (undocumented)

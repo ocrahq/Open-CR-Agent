@@ -100,6 +100,7 @@ const MERGE: {
   maxInlineComments: { merge: "replace", from: WITH_FLAG, plan: { list: "set" } },
   walkthrough: { merge: "replace", from: NOT_ENV, plan: ALWAYS },
   fixes: { merge: "replace", from: NOT_ENV, plan: ALWAYS },
+  formalChecks: { merge: "replace", from: NOT_ENV, plan: ALWAYS },
   linkedTasks: { merge: "replace", from: NOT_ENV, plan: ALWAYS },
   guidelineScope: { merge: "replace", from: ["shared", "file"], plan: ALWAYS },
   trackers: { merge: "entries", from: ["shared", "file"], plan: { list: "set" } },

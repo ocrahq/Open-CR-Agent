@@ -26,6 +26,7 @@ const remoteConfigSchema = z
     maxInlineComments: z.unknown().optional(),
     walkthrough: z.unknown().optional(),
     fixes: z.unknown().optional(),
+    formalChecks: z.unknown().optional(),
     linkedTasks: z.unknown().optional(),
     guidelineScope: z.unknown().optional(),
     trackers: z.record(z.string(), z.unknown()).optional(),

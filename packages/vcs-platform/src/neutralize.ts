@@ -239,3 +239,11 @@ function escapeSyntax(text: string): string {
 function neutralizeCode(code: string): string {
   return code.replaceAll("<!--", "<!\u200b--").replace(/[@/](?=ocra)/gi, "$&\u200b");
 }
+
+// Model text within one of ocra's lines (a title, a body in a list) stays on
+// that line. A line break would continue a list item, which safeMarkdown's
+// parse does not see, and a table delimiter row there would split the code
+// spans it found on the line above.
+export function safeLine(text: string): string {
+  return safeMarkdown(text.replace(/\r\n?|\n/g, " "));
+}

@@ -20,6 +20,15 @@
         "src/index.ts": ["exports", "types"]
       }
     },
+    "packages/cli": {
+      // smt-child.ts is the program of a child process, started by path.
+      "entry": ["src/**/*.test.ts", "src/formal/smt-child.ts"],
+      "project": ["src/**/*.ts"],
+      "ignoreBinaries": ["actionlint", "semgrep"],
+      "ignoreIssues": {
+        "src/index.ts": ["exports", "types"]
+      }
+    },
     "packages/runtime-opencode": {
       "entry": ["src/**/*.test.ts"],
       "project": ["src/**/*.ts"],

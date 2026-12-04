@@ -127,6 +127,7 @@ describe("listSettings", () => {
       "showPreExisting",
       "walkthrough",
       "fixes",
+      "formalChecks",
       "linkedTasks",
       "guidelineScope",
       "sampling",

@@ -48,6 +48,9 @@ export interface ReviewArgs {
   maxInlineComments?: number;
   // Propose checked fixes for findings, whatever the configuration says.
   fixes?: true;
+  // Run formal checks on the findings a solver can model, whatever the
+  // configuration says.
+  formalChecks?: true;
   full?: true;
   plan?: true;
   importSarif?: string[];
@@ -113,6 +116,9 @@ Options:
                      most severe and best verified first (maxInlineComments)
   --fixes            Propose a checked fix for findings a local edit fixes
                      (fixes in config)
+  --formal-checks    Ask a solver (Z3) about findings that turn on an order of
+                     events or on one input, and attach what it finds as
+                     evidence (formalChecks in config)
   --temperature <n>  Sampling temperature, 0 to 2 (default: the provider's, or sampling in config)
   --seed <n>         Sampling seed, where the runtime and provider support one
   --config <file>    Read this configuration file instead of the repository's
@@ -187,6 +193,7 @@ export function parseReviewArgs(argv: string[]): ReviewArgs | "help" {
     args.maxInlineComments = max.data;
   }
   if (values.fixes) args.fixes = true;
+  if (values["formal-checks"]) args.formalChecks = true;
   if (values.full) {
     if (!pullRequest && !mergeRequest) throw new UsageError("--full needs --pr or --mr");
     args.full = true;
@@ -309,6 +316,7 @@ function parse(argv: string[]) {
       "min-inline-severity": { type: "string" },
       "max-inline-comments": { type: "string" },
       fixes: { type: "boolean" },
+      "formal-checks": { type: "boolean" },
       temperature: { type: "string" },
       seed: { type: "string" },
       resume: { type: "string" },

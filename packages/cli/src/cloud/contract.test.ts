@@ -2,6 +2,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import * as contract from "@open-cr-agent/cloud-contract";
 import {
   CALL_FAILURES,
+  CHECK_OUTCOMES,
+  CHECK_SKIPS,
+  CHECK_TOOLS,
   type CoverageEntry,
   EFFORT_LEVELS,
   type Effort,
@@ -71,6 +74,9 @@ describe("the contract's vocabulary", () => {
     expect(contract.FINDING_FATES).toEqual(FINDING_FATES);
     expect(contract.GUIDELINE_SCOPES).toEqual(GUIDELINE_SCOPES);
     expect(contract.FIX_REJECTIONS).toEqual(FIX_REJECTIONS);
+    expect(contract.CHECK_TOOLS).toEqual(CHECK_TOOLS);
+    expect(contract.CHECK_OUTCOMES).toEqual(CHECK_OUTCOMES);
+    expect(contract.CHECK_SKIPS).toEqual(CHECK_SKIPS);
     expect(contract.FIX_FAILURE_CAUSES).toEqual(CALL_FAILURES);
     expect(contract.MEND_LEVELS).toEqual(MEND_LEVELS);
     expect(contract.MEND_OUTCOMES).toEqual(MEND_OUTCOMES);
@@ -131,6 +137,18 @@ const { lineRange: _, ...fileLevel } = finding({
   body: "A failing call is retried forever.",
   suggestion: "Stop after three attempts.",
   verification: "uncertain",
+  checks: [
+    {
+      tool: "smt",
+      outcome: "counterexample_found",
+      property: "The loop makes at most three attempts.",
+      assumptions: ["Every attempt fails."],
+      model:
+        "(declare-const fix_applied Bool)\n(declare-const attempts Int)\n(assert (>= attempts 0))\n(assert (=> fix_applied (<= attempts 3)))\n; violation\n(> attempts 3)",
+      counterexample: "attempts -> 4",
+    },
+    { tool: "smt", outcome: "not_run", reason: "timeout" },
+  ],
 });
 
 const { verification: _v, ...unchecked } = finding({
@@ -373,6 +391,10 @@ function sampleTrace(): ReviewTrace {
         atMs: 17_800,
         fate: "kept",
         recalibrated: { from: "critical", to: "warning", reason: "Only a background job retries." },
+        checks: [
+          { tool: "smt", outcome: "counterexample_found" },
+          { tool: "smt", outcome: "not_run", reason: "timeout" },
+        ],
       },
       {
         fingerprint: "5555666677778888",

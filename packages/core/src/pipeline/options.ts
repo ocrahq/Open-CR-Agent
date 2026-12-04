@@ -5,6 +5,7 @@ import { type BundlePolicy, bundlePolicyFor } from "../bundle/bundle.js";
 import type { FileGrouper } from "../bundle/grouping.js";
 import type {
   AgentRuntime,
+  FormalChecker,
   ModelChains,
   ReferenceIndex,
   SymbolExtractor,
@@ -95,6 +96,8 @@ export interface ReviewOptions {
   // Checks that a proposed fix leaves its file parsing; without it no fix
   // is proposed (ADR-0058).
   syntax?: SyntaxChecker;
+  // Runs the solvers of the formal checks; without it none is run (ADR-0091).
+  formalChecker?: FormalChecker;
   // SARIF logs of external analyzers; their results on the change join the
   // findings (pipeline/imports.ts).
   sarif?: readonly SarifLog[];
@@ -141,6 +144,10 @@ export interface ReviewStages {
   // Propose a fix for findings where a local edit of their lines is one,
   // each checked before it is kept (ADR-0058). Off unless asked.
   fixes?: boolean;
+  // Ask a solver about findings whose claim turns on an order of events or
+  // on one input, and attach what it finds as evidence (ADR-0091). Off
+  // unless asked.
+  formalChecks?: boolean;
 }
 
 export interface ReviewMode {
@@ -223,6 +230,7 @@ export interface RunSettings {
   walkthrough: boolean;
   without: ReadonlySet<OptionalContext>;
   fixes: boolean;
+  formalChecks: boolean;
   guidelineScope: GuidelineScope;
 }
 
@@ -259,6 +267,7 @@ export function runSettings(
     walkthrough: options.stages?.walkthrough === true,
     without: withoutContext(options.mode?.without ?? []),
     fixes: options.stages?.fixes === true,
+    formalChecks: options.stages?.formalChecks === true,
     guidelineScope,
   };
 }

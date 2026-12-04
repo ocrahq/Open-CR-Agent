@@ -13,8 +13,9 @@ import {
 } from "@open-cr-agent/core";
 import { whollyUnreviewedCount } from "@open-cr-agent/core/internal";
 import { byline } from "./byline.js";
+import { formalCheckSections } from "./formal-check.js";
 import { incompleteNotes } from "./incomplete-notes.js";
-import { safeMarkdown } from "./neutralize.js";
+import { safeLine, safeMarkdown } from "./neutralize.js";
 import { standingLine } from "./standing.js";
 import { type ReviewState, SUMMARY_MARKER, writeState } from "./state.js";
 import { type SuggestionFence, suggestionBlock } from "./suggestion.js";
@@ -99,14 +100,6 @@ export function codeSpan(text: string): string {
   return `\`${safe}\``;
 }
 
-// Model text within one of ocra's lines (a title, a body in a list) stays on
-// that line. A line break would continue a list item, which safeMarkdown's
-// parse does not see, and a table delimiter row there would split the code
-// spans it found on the line above.
-export function safeLine(text: string): string {
-  return safeMarkdown(text.replace(/\r\n?|\n/g, " "));
-}
-
 function location(f: Finding): string {
   if (!f.lineRange) return codeSpan(f.file);
   const { start, end } = f.lineRange;
@@ -162,6 +155,7 @@ export function inlineBody(f: Finding, fence: SuggestionFence, agent?: string): 
   const block = TILDE_FENCE.test(parts.join("\n")) ? undefined : suggestionBlock(f, fence);
   if (block) parts.push("", block);
   parts.push(...evidenceSection(f.evidence));
+  parts.push(...formalCheckSections(f.checks ?? []));
   if (agent) parts.push("", `<sub>${byline(agent)}</sub>`);
   return parts.join("\n");
 }
