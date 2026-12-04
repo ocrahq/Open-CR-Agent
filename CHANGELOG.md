@@ -6,6 +6,22 @@ Entries come from the changesets in `.changeset/`, one per pull request that cha
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-04
+
+A review can run Semgrep on the files it reviews and show the reviewers the results as evidence, and `ocra ship` no longer ships a branch whose review failed. The Action's new tag is `ocrahq/Open-CR-Agent@v0.31.0`.
+
+### Added
+
+- `analyzers.semgrep` in `.ocra/config.json`: a review runs Semgrep on the files it reviews, with rules that ship with the CLI, and shows the reviewers the results as evidence. Semgrep must be installed; it reads nothing from the repository but the files' text and reaches no network.
+- `ReviewOptions.analyzers` and the `ChangeAnalyzer` contract, for an analyzer a review runs itself.
+- A pull or merge request's summary lists, under Coverage and cost, each analyzer whose results the reviewers were given.
+
+### Fixed
+
+- A refused argument is named in plain words (`Unknown option: --nope`, `--from needs a value`) instead of the argument parser's own message, on every command.
+- `ocra ship` stops before fixing, committing, pushing, or opening a change request when its review fails or is incomplete, instead of shipping an unreviewed branch as reviewed.
+- `ocra stack sync` keeps a local branch and its child links when its tip cannot be verified against the merged pull or merge request's source commit.
+
 ## [0.30.0] - 2026-12-02
 
 ### Changed
@@ -914,7 +930,8 @@ Known limitations: recall is the weak point (the [quality page](https://ocra.maj
 
 - Agents cannot write files, run commands or browse; likely secret files cannot be read; configuration comes from the base branch; text from the change is fenced off in every prompt.
 
-[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.30.0...HEAD
+[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.31.0...HEAD
+[0.31.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.29.1...v0.30.0
 [0.29.1]: https://github.com/jma49/Open-CR-Agent/compare/v0.29.0...v0.29.1
 [0.29.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.28.0...v0.29.0
