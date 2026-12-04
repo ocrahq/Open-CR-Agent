@@ -176,7 +176,7 @@ function fromFinding(f: Finding, index: ReadonlyMap<string, number>): SarifResul
   };
 }
 
-// A solver's result beside the finding (ADR-0089). Its texts are a model's:
+// A solver's result beside the finding (ADR-0091). Its texts are a model's:
 // escaped like a message, since a viewer may render properties too.
 function check(c: FormalCheck) {
   if (c.outcome === "not_run") return { tool: c.tool, outcome: c.outcome, reason: c.reason };

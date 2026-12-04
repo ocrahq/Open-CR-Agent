@@ -1,6 +1,6 @@
 import { MAX_CHECK_MODEL_CHARS } from "./limits.js";
 
-// The TLA+ a model may write (ADR-0089): one module with the names the
+// The TLA+ a model may write (ADR-0091): one module with the names the
 // engine's configuration uses, over the standard modules that only compute.
 // The text is read as written, comments included: a module name a comment
 // holds is refused too, since a string can hide a comment's end from a

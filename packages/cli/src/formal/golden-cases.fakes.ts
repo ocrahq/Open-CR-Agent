@@ -1,6 +1,6 @@
 import type { ReportedFinding } from "@open-cr-agent/core";
 
-// Seeded cases for the formal checks (ADR-0089): a change with one real
+// Seeded cases for the formal checks (ADR-0091): a change with one real
 // defect, the finding a reviewer would report, and the specification a model
 // would write for it. The scripted model answers with them; Z3 is real.
 export interface GoldenCase {

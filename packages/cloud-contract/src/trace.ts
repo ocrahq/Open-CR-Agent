@@ -117,7 +117,7 @@ const traceFindingSchema = z.object({
   reason: text.optional(),
   mergedInto: fingerprint.optional(),
   recalibrated: z.object({ from: severitySchema, to: severitySchema, reason: text }).optional(),
-  // Each formal check tried on it and how it ended (ADR-0089).
+  // Each formal check tried on it and how it ended (ADR-0091).
   checks: z
     .array(
       z.object({

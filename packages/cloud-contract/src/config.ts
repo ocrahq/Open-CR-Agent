@@ -184,7 +184,7 @@ export const configSchema = z
     maxInlineComments: z.number().int().min(0).max(1_000).optional(),
     walkthrough: z.boolean().optional(),
     fixes: z.boolean().optional(),
-    // Ask a solver about findings it can model, as evidence (ADR-0089).
+    // Ask a solver about findings it can model, as evidence (ADR-0091).
     formalChecks: z.boolean().optional(),
     linkedTasks: z.boolean().optional(),
     // Which sections of AGENTS.md each review task is given (ADR-0059).

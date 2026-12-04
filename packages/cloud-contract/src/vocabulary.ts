@@ -31,7 +31,7 @@ export const VERIFICATIONS = ["confirmed", "uncertain", "unchecked"] as const;
 export const verificationSchema = z.enum(VERIFICATIONS);
 export type Verification = z.infer<typeof verificationSchema>;
 
-/** The solvers of a formal check (ADR-0089). */
+/** The solvers of a formal check (ADR-0091). */
 export const CHECK_TOOLS = ["smt", "tlc"] as const;
 export const checkToolSchema = z.enum(CHECK_TOOLS);
 export type CheckTool = z.infer<typeof checkToolSchema>;

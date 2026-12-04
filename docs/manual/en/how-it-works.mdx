@@ -33,7 +33,7 @@ The model only groups and describes: which files there are comes from the diff (
 
 ## Formal checks
 
-Some findings make a claim a machine can test: two requests that interleave lose an update, a loop reads one element past the end, a suspended owner can still edit. With [`formalChecks`](./configuration) or `--formal-checks` on, ocra asks a solver about them ([ADR-0089](https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/adr/0089-formal-checks-as-finding-evidence.md)).
+Some findings make a claim a machine can test: two requests that interleave lose an update, a loop reads one element past the end, a suspended owner can still edit. With [`formalChecks`](./configuration) or `--formal-checks` on, ocra asks a solver about them ([ADR-0091](https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/adr/0091-formal-checks-as-finding-evidence.md)).
 
 - **Code picks the findings:** a warning or worse that is not low-confidence, whose text names an order of events (a race, a lost update, a double submit, a check before a lock) or a property of one input (a bound, an overflow, rounding, a pricing or permission rule). At most 5 a run, the most severe first.
 - **One call writes a specification:** on the `verifier` role (standard tier), without tools, from the finding, its code and its fix when it has one. It is a small SMT-LIB model with one switch, `fix_applied`, and the violation as one term; an order of events is stated as a bounded interleaving. The model may answer that the claim cannot be expressed.

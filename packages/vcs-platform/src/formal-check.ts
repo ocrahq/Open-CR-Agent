@@ -8,7 +8,7 @@ import { safeLine, safeMarkdown } from "./neutralize.js";
 
 const LANGUAGE: Record<ShownCheck["tool"], string> = { smt: "smt2", tlc: "tla" };
 
-// Folded under the finding: what a solver found about its claim (ADR-0089),
+// Folded under the finding: what a solver found about its claim (ADR-0091),
 // for whoever wants to check the model. A check that did not run shows nothing.
 export function formalCheckSections(checks: readonly FormalCheck[]): string[] {
   return checks.flatMap((check) => (check.outcome === "not_run" ? [] : section(check)));

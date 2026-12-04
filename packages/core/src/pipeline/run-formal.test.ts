@@ -74,7 +74,7 @@ describe("review with formal checks", () => {
     ]);
   });
 
-  // Evidence only (ADR-0089): whatever the solver says, the review decides
+  // Evidence only (ADR-0091): whatever the solver says, the review decides
   // the same.
   it.each([
     ["a counterexample", fakeChecker()],

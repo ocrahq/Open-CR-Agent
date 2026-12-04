@@ -95,7 +95,7 @@ export interface ReviewOptions {
   // Checks that a proposed fix leaves its file parsing; without it no fix
   // is proposed (ADR-0058).
   syntax?: SyntaxChecker;
-  // Runs the solvers of the formal checks; without it none is run (ADR-0089).
+  // Runs the solvers of the formal checks; without it none is run (ADR-0091).
   formalChecker?: FormalChecker;
   // SARIF logs of external analyzers; their results on the change join the
   // findings (pipeline/imports.ts).
@@ -141,7 +141,7 @@ export interface ReviewStages {
   // each checked before it is kept (ADR-0058). Off unless asked.
   fixes?: boolean;
   // Ask a solver about findings whose claim turns on an order of events or
-  // on one input, and attach what it finds as evidence (ADR-0089). Off
+  // on one input, and attach what it finds as evidence (ADR-0091). Off
   // unless asked.
   formalChecks?: boolean;
 }

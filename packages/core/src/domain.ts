@@ -85,7 +85,7 @@ export interface FindingFix {
   replacement: string;
 }
 
-// A formal check of one finding's claim (ADR-0089): a model of the code, in
+// A formal check of one finding's claim (ADR-0091): a model of the code, in
 // a solver's language, asked whether the property the finding says is broken
 // can be broken. Evidence beside the finding, never part of the verdict.
 export const CHECK_TOOLS = ["smt", "tlc"] as const;
@@ -150,7 +150,7 @@ export interface Finding extends ReportedFinding {
   // Absent when the finding is not anchored to lines.
   quote?: QuoteSignature;
   fix?: FindingFix;
-  // What a solver found about the claim (ADR-0089): evidence, which nothing
+  // What a solver found about the claim (ADR-0091): evidence, which nothing
   // that decides the verdict reads.
   checks?: FormalCheck[];
   // Set by Verify; absent before it runs, which counts as "unchecked".

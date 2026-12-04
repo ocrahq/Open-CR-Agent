@@ -7,7 +7,7 @@
 
 ### Added
 
-- Formal checks (`formalChecks: true`, `--formal-checks`, off by default): for at most 5 findings a run whose claim turns on an order of events or on one input, a model writes a small specification and Z3 searches it for a counterexample, as changed and as fixed. A result is shown only when the two differ, and is evidence that never changes a finding, the verdict or the exit code (ADR-0089).
+- Formal checks (`formalChecks: true`, `--formal-checks`, off by default): for at most 5 findings a run whose claim turns on an order of events or on one input, a model writes a small specification and Z3 searches it for a counterexample, as changed and as fixed. A result is shown only when the two differ, and is evidence that never changes a finding, the verdict or the exit code (ADR-0091).
 - A finding's `checks` and the run's `formalChecks` in the JSON report, `properties.checks` in SARIF, a folded section under the finding's comment on GitHub and GitLab, and `checks` in the ocra Cloud upload and trace.
 - `review()` takes `stages.formalChecks` and a `formalChecker`.
 

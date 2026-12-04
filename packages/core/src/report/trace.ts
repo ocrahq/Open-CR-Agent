@@ -92,7 +92,7 @@ export interface TraceFinding {
   reason?: string;
   mergedInto?: string;
   recalibrated?: { from: Severity; to: Severity; reason: string };
-  // Each formal check tried on it and how it ended (ADR-0089).
+  // Each formal check tried on it and how it ended (ADR-0091).
   checks?: { tool: CheckTool; outcome: CheckOutcome; reason?: CheckSkip }[];
 }
 

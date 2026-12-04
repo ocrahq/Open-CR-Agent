@@ -10,7 +10,7 @@ export const MAX_FIELD = 4_096;
 export const MAX_EVIDENCE = 5;
 /** Characters kept of one evidence entry. */
 export const MAX_EVIDENCE_FIELD = 300;
-/** Formal checks kept per shared finding (ADR-0089). */
+/** Formal checks kept per shared finding (ADR-0091). */
 export const MAX_CHECKS = 2;
 /** Assumptions kept per formal check. */
 export const MAX_CHECK_ASSUMPTIONS = 6;

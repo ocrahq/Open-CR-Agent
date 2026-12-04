@@ -33,7 +33,7 @@ Ingest → Select → Triage → Bundle → Matrix → Execute → Anchor → Fi
 
 ## 形式化检查
 
-有些问题提出的是机器能检验的论断：两个交错的请求会丢失一次更新、循环多读了末尾之后的一个元素、被停用的 owner 仍然可以编辑。开启 [`formalChecks`](./configuration) 或 `--formal-checks` 后，ocra 会就这些论断询问求解器（[ADR-0089](https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/adr/0089-formal-checks-as-finding-evidence.md)）。
+有些问题提出的是机器能检验的论断：两个交错的请求会丢失一次更新、循环多读了末尾之后的一个元素、被停用的 owner 仍然可以编辑。开启 [`formalChecks`](./configuration) 或 `--formal-checks` 后，ocra 会就这些论断询问求解器（[ADR-0091](https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/adr/0091-formal-checks-as-finding-evidence.md)）。
 
 - **由代码挑选问题：** warning 及以上、不是低置信度，且文字里提到事件顺序（竞态、更新丢失、重复提交、加锁之前的检查）或单个输入的性质（边界、溢出、舍入、定价或权限规则）。每次运行最多 5 条，严重的优先。
 - **一次调用写出规约：** 用 `verifier` 角色（standard 档位），不带任何工具，依据问题、它引用的代码以及它的修复（如果有）。规约是一份很小的 SMT-LIB 模型，带一个开关 `fix_applied`，违例写成一个表达式；事件顺序写成有界的交错。模型也可以回答这个论断无法表达。

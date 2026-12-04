@@ -76,7 +76,7 @@ const fixSchema = z
   })
   .refine((f) => f.endLine >= f.startLine, { message: "endLine is before startLine" });
 
-// What a solver found about a finding's claim (ADR-0089). not_run: nothing
+// What a solver found about a finding's claim (ADR-0091). not_run: nothing
 // is shown, for the reason given.
 const formalCheckSchema = z.discriminatedUnion("outcome", [
   z.strictObject({

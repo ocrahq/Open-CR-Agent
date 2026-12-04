@@ -1,4 +1,4 @@
-# ADR-0089: Formal checks are evidence beside a finding
+# ADR-0091: Formal checks are evidence beside a finding
 
 - Status: accepted
 - Date: 2026-12-04

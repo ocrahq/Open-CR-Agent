@@ -1,7 +1,7 @@
 import type { CheckTool, FormalChecker } from "@open-cr-agent/core";
 import { runSmt, z3Entry } from "./smt.js";
 
-// The solvers this installation can run for the formal checks (ADR-0089):
+// The solvers this installation can run for the formal checks (ADR-0091):
 // Z3, when its optional package is installed.
 export function formalChecker(): FormalChecker {
   const entry = z3Entry();

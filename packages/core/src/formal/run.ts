@@ -70,7 +70,7 @@ interface Candidate {
 }
 
 // One specification call per qualifying finding, then the solver on the code
-// as changed and as fixed (ADR-0089). Only `checks` is added to a finding:
+// as changed and as fixed (ADR-0091). Only `checks` is added to a finding:
 // its severity, verification and place in the report stay as they were, and
 // any failure leaves the finding without a result.
 export async function runFormalChecks(

@@ -138,7 +138,7 @@ export const reviewSettingsSchema = z
     linkedTasks: z.boolean().nullish(),
     // Whether reviews propose checked fixes for their findings (ADR-0058).
     fixes: z.boolean().nullish(),
-    // Whether reviews run formal checks on findings a solver can model (ADR-0089).
+    // Whether reviews run formal checks on findings a solver can model (ADR-0091).
     formalChecks: z.boolean().nullish(),
     sampling: z
       .strictObject({

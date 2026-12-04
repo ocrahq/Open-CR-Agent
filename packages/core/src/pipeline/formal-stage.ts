@@ -18,7 +18,7 @@ export interface FormalStage {
 }
 
 // Last, on the findings the report keeps and with their fixes, so nothing a
-// check finds can reach Verify, the judge or the verdict (ADR-0089).
+// check finds can reach Verify, the judge or the verdict (ADR-0091).
 export async function formalStage(
   { findings }: FixStage,
   { options, settings, plan, spendLimit, signal }: StageContext,

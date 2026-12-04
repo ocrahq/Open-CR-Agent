@@ -1,6 +1,6 @@
 import { MAX_CHECK_MODEL_CHARS } from "./limits.js";
 
-// The SMT-LIB a model may write (ADR-0089): declarations, definitions and
+// The SMT-LIB a model may write (ADR-0091): declarations, definitions and
 // assertions only, over one Bool the engine owns. No command that reads or
 // writes a file, sets an option, prints or runs the solver gets through, so
 // the engine alone decides what is asked and when.

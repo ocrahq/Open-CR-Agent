@@ -208,7 +208,7 @@ export interface ReviewReport {
   // when fixes were off (ADR-0058).
   fixes?: FixSummary;
   // Which findings a formal check was asked for, and why one shows no
-  // result; absent when formal checks were off (ADR-0089).
+  // result; absent when formal checks were off (ADR-0091).
   formalChecks?: FormalCheckSummary;
   // What the change does, for its reviewers; absent when it was off or failed.
   walkthrough?: Walkthrough;

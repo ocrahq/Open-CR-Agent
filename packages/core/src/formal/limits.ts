@@ -1,4 +1,4 @@
-// The bounds of a formal check's text (ADR-0089): what a model may write,
+// The bounds of a formal check's text (ADR-0091): what a model may write,
 // and what a finding keeps of it.
 export const MAX_CHECKS_PER_FINDING = 2;
 export const MAX_CHECK_MODEL_CHARS = 4_000;

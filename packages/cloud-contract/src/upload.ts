@@ -72,7 +72,7 @@ export const sharedFixSchema = z
 export type SharedFix = z.input<typeof sharedFixSchema>;
 
 /**
- * A formal check whose result a finding shows (ADR-0089): what a solver
+ * A formal check whose result a finding shows (ADR-0091): what a solver
  * found of the code as changed, with the specification it read. Evidence
  * only; its texts are redacted and cut as the finding's are.
  */
