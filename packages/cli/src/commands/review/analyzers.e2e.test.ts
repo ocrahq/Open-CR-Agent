@@ -74,6 +74,35 @@ describe("ocra review with analyzers.semgrep", () => {
     },
   );
 
+  // How ocra Cloud's runner starts a review: nothing read from the clone,
+  // the settings in a file beside it.
+  it.skipIf(!REQUIRED && !installed())(
+    "takes the setting from --config under --no-repo-config, and not from the repository",
+    { timeout: 120_000 },
+    async () => {
+      const review = async (cwd: string, extra: string[]) => {
+        const out = capture();
+        expect(
+          await run(
+            ["review", "--no-repo-config", "--format", "json", ...extra],
+            out,
+            capture(),
+            deps(cwd, recording().script, { env: { PATH: process.env.PATH } }),
+          ),
+        ).toBe(0);
+        return JSON.parse(out.text());
+      };
+      const asked = repoWithEval({});
+      const config = join(asked, ".git", "run.json");
+      writeFileSync(config, JSON.stringify({ analyzers: { semgrep: true } }));
+      expect((await review(asked, ["--config", config])).analyzerEvidence).toMatchObject([
+        { tool: "Semgrep OSS", results: 1 },
+      ]);
+      const own = await review(repoWithEval({ analyzers: { semgrep: true } }), []);
+      expect(own.analyzerEvidence).toBeUndefined();
+    },
+  );
+
   it("reviews without it, with a warning, where semgrep is not installed", async () => {
     const cwd = repoWithEval({ analyzers: { semgrep: true } });
     const { script, prompts } = recording();
