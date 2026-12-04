@@ -1,9 +1,9 @@
 <!-- ocra:review -->
 ## ocra review · 💬 Approved with comments
 
-No new issues; 1 earlier finding(s) are still open.
+**Nothing blocking** · still open from earlier: 1 warning · risk tier `trivial`
 
-Risk tier `trivial`
+No new issues; 1 earlier finding(s) are still open.
 
 Reviewed only what changed since `a3ed68a`.
 

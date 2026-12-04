@@ -24,7 +24,7 @@ import {
   type PublishedFindings,
   type ReviewPlatform,
 } from "@open-cr-agent/vcs-platform";
-import { checkOutcome, stoppedOutcome } from "@open-cr-agent/vcs-platform/internal";
+import { checkOutcome, severityCounts, stoppedOutcome } from "@open-cr-agent/vcs-platform/internal";
 import { githubChecks, githubFailingOnBase } from "./checks.js";
 import {
   type GitHubApi,
@@ -296,7 +296,7 @@ class GitHubPlatform implements ReviewPlatform {
     const review = {
       commit_id: (await this.changeRequest()).headSha,
       event: requestChanges ? ("REQUEST_CHANGES" as const) : ("COMMENT" as const),
-      body: `ocra: ${report.findings.length} finding(s); details in the summary comment.`,
+      body: reviewBody(report),
     };
     try {
       await this.options.api.createReview(number, {
@@ -330,6 +330,13 @@ export function pullRequestOf(
     branch: pr.head.ref,
     ...(pr.user ? { author: pr.user.login } : {}),
   };
+}
+
+// What the pull request's timeline shows above the inline comments.
+function reviewBody(report: ReviewReport): string {
+  const counts = severityCounts(report.findings.filter((f) => !f.lowConfidence));
+  const found = counts.length === 0 ? "review" : counts.join(", ");
+  return `ocra: ${found}. The summary comment has the verdict and what is still open.`;
 }
 
 function reviewComment({ finding, body }: InlineFinding): ReviewComment {

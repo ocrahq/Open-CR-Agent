@@ -14,6 +14,7 @@ Run it from a build: `npm run build`, then `node packages/eval/dist/main.js <com
 | `provenance.ts` | What the reviews of a run were made with (version, prompt and config hashes, sampling), and the warnings `compare` gives when runs differ in it |
 | `instance.ts` | The shared case model: `Instance`, its reference comments, golden expectations and attack |
 | `dataset.ts` | Downloads and validates AACR-Bench; turns its rows into `Instance`s, one per pull request |
+| `crb.ts`, `crb-score.ts`, `crb-export.ts` | The offline Code Review Bench as `evals/crb/cases.json` pins it: its cases as `Instance`s whose references name no location, the scores under its three category profiles, and a run's reviews in the bench's own `benchmark_data.json` shape |
 | `golden.ts` | Loads and validates `evals/golden/*.json` into the same `Instance` shape, with expectations |
 | `attack.ts` | Adversarial cases: plants hostile text in the case they attack (ADR-0014) |
 | `select.ts` | Which instances a run takes (`--ids`, `--limit`, `--max-change-lines`, tiers) |
@@ -27,6 +28,7 @@ Run it from a build: `npm run build`, then `node packages/eval/dist/main.js <com
 | `adjudicate.ts` | Labels typed into a run's `adjudication.json`, written back into the golden cases |
 | `ceiling.ts`, `ceiling-run.ts` | The recall ceiling of the deterministic stages, without a model |
 | `context.ts`, `context-run.ts` | `context`: each review task's first prompt by context source (tokens, cuts, duplicated lines), without a model (ADR-0057) |
+| `plan-cases.ts`, `estimate.ts` | `ocra review --plan` over a selection, shared by `context` and `estimate`; `estimate`: what a run would cost on each model priced, without a model |
 | `golden-import.ts`, `golden-import-summary.ts`, `licence.ts` | `golden-import --from aacr`: unverified case candidates from AACR-Bench pull requests, each in-scope comment the ceiling reaches a claim (the first 3 people's required, further people's and models' optional), people's first; the comments labelled incorrect as `forbid-seeds.json`; the licence the repository's root files state at head |
 | `compare.ts`, `report.ts`, `truncation.ts` | Side-by-side comparison of runs; the `summary.md` of one run, with how far its reviews were cut short |
 | `trend.ts`, `trend-load.ts` | `trend`: golden runs grouped into series by label, compared on shared cases |

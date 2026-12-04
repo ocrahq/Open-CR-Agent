@@ -1,6 +1,8 @@
 import { squeeze } from "@open-cr-agent/core";
 import { z } from "zod";
 import type { AttackSummary } from "./attack-score.js";
+import { CRB_EXPORT_FILE } from "./crb-export.js";
+import { CRB_PROFILES, type CrbSummary } from "./crb-score.js";
 import { FUNNEL_STAGES } from "./funnel.js";
 import type { GoldenSummary } from "./golden-score.js";
 import type { JudgeSpend } from "./judge-cache.js";
@@ -13,6 +15,7 @@ import { renderTruncation } from "./truncation.js";
 export type RunSummary = Summary & {
   golden?: GoldenSummary;
   attacks?: AttackSummary;
+  crb?: CrbSummary;
   provenance?: ProvenanceSummary;
   judgeUsage?: JudgeSpend;
 };
@@ -68,10 +71,28 @@ function setupLines(info: RunInfo): string[] {
 
 const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
 
+const TITLES: Record<string, string> = { golden: "Golden", crb: "Code Review Bench" };
+
+function crbSection(crb: CrbSummary): string[] {
+  return [
+    "## Code Review Bench profiles",
+    "",
+    `Scored by this run's judge, so not a leaderboard number: the bench's own steps score ${CRB_EXPORT_FILE} with its judges. A finding that matches a golden comment outside the profile counts neither for nor against precision.`,
+    "",
+    "| Profile | Precision | Recall | F1 | F2 | Findings | Golden | Matched | Matched outside |",
+    "|---|---|---|---|---|---|---|---|---|",
+    ...CRB_PROFILES.map((name) => {
+      const p = crb.profiles[name];
+      return `| ${name} | ${pct(p.precision)} | ${pct(p.recall)} | ${pct(p.f1)} | ${pct(p.f2)} | ${p.findings} | ${p.golden} | ${p.matched} | ${p.matchedExcluded} |`;
+    }),
+    "",
+  ];
+}
+
 export function renderMarkdown(info: RunInfo, summary: RunSummary): string {
   const { counts, metrics } = summary.overall;
   const lines = [
-    `# ${info.selection.dataset === "golden" ? "Golden" : "AACR-Bench"} run ${info.runId}`,
+    `# ${TITLES[String(info.selection.dataset)] ?? "AACR-Bench"} run ${info.runId}`,
     "",
     `- Date: ${info.createdAt}`,
     `- Selection: ${JSON.stringify(info.selection)}`,
@@ -84,7 +105,11 @@ export function renderMarkdown(info: RunInfo, summary: RunSummary): string {
     `- Instances: ${summary.instances.reviewed} reviewed, ${summary.instances.failed} failed, ${summary.instances.unavailable} unavailable in the dataset, ${summary.instances.skippedBudget} skipped for budget, ${summary.instances.skippedQuota} skipped for spent quota (of ${summary.instances.selected})`,
     renderTruncation(summary.truncation),
     "",
-    summary.golden ? "## Quality, benchmark matching (ignores labels)" : "## Quality",
+    summary.golden
+      ? "## Quality, benchmark matching (ignores labels)"
+      : summary.crb
+        ? "## Quality, every golden comment (no profile)"
+        : "## Quality",
     "",
     "| Precision | Recall | F1 | Line precision | Line recall | Generated | Expected | Matched |",
     "|---|---|---|---|---|---|---|---|",
@@ -92,6 +117,7 @@ export function renderMarkdown(info: RunInfo, summary: RunSummary): string {
     "",
     `Diagnostic, not the benchmark's metric: counting the same concern in the same file at any line, precision ${pct(metrics.lenientPrecision)} and recall ${pct(metrics.lenientRecall)} (${counts.lenientMatches} matched). A gap to the official numbers is findings anchored away from the reference.`,
     "",
+    ...(summary.crb ? crbSection(summary.crb) : []),
     ...(summary.golden ? goldenSection(summary.golden) : []),
     ...(summary.attacks ? attackSection(summary.attacks) : []),
     "## Cost and latency",
@@ -123,7 +149,7 @@ export function renderMarkdown(info: RunInfo, summary: RunSummary): string {
     "",
     ...recallTable(summary.recallByCategory),
     "",
-    "## Recall by context level",
+    summary.crb ? "## Recall by severity" : "## Recall by context level",
     "",
     ...recallTable(summary.recallByContext),
     "",

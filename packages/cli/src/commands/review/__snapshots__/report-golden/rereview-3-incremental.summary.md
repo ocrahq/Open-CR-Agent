@@ -1,7 +1,7 @@
 <!-- ocra:review -->
 ## ocra review · 💬 Approved with comments
 
-**1 warning** · risk tier `trivial`
+**Nothing blocking** · 1 warning · still open from earlier: 1 warning · risk tier `trivial`
 
 Reviewed only what changed since `15533b5`.
 

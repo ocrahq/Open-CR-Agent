@@ -8,7 +8,7 @@ import { type Repetition, readRepeats, repetitionDir } from "../repeat.js";
 import { runInfoSchema } from "../report.js";
 import { type InstanceResult, readResult } from "../results.js";
 import { checkRunFile, RUN_FILES_VERSION } from "../run-files.js";
-import { loadInstances, type Output, parse } from "./options.js";
+import { dataset, loadInstances, type Output, parse } from "./options.js";
 import { writeRepeats, writeSummary } from "./summary.js";
 
 export async function rescore(
@@ -64,9 +64,13 @@ async function rescoreOne(
     : typeof savedDir === "string"
       ? savedDir
       : undefined;
-  const all = await loadInstances(saved.info.selection.dataset === "golden" ? "golden" : "aacr", {
-    "golden-dir": goldenDir,
-  });
+  const name = saved.info.selection.dataset;
+  const all = await loadInstances(
+    dataset({ dataset: typeof name === "string" ? name : undefined }),
+    {
+      "golden-dir": goldenDir,
+    },
+  );
   const instances = saved.ids
     .map((id) => all.find((i) => i.id === id))
     .filter((i): i is Instance => !!i);

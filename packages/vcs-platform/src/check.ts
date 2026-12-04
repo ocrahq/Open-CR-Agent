@@ -10,7 +10,8 @@ import {
 import { compareSeverity } from "@open-cr-agent/core/internal";
 import { byline } from "./byline.js";
 import { safeLine } from "./neutralize.js";
-import { codeSpan, severityCounts } from "./render.js";
+import { codeSpan } from "./render.js";
+import { severityCounts } from "./standing.js";
 
 // How a review ended, as a check on the change request's head commit: a
 // verdict line for the checks list and the findings as one table. It never

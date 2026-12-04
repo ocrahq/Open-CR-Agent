@@ -3,6 +3,7 @@ import { adjudicate } from "./commands/adjudicate.js";
 import { ceiling } from "./commands/ceiling.js";
 import { compare } from "./commands/compare.js";
 import { context } from "./commands/context.js";
+import { estimate } from "./commands/estimate.js";
 import { goldenImport } from "./commands/golden-import.js";
 import { list } from "./commands/list.js";
 import { noise } from "./commands/noise.js";
@@ -21,6 +22,13 @@ Commands:
   context [--without <sources>] [--guidelines <scope>]
                        Each review task's first prompt by context source: tokens,
                        cuts and duplicated lines (free, no model)
+  estimate --price <model>=<usd> [--price ...] [--multiplier <k>] [--repeat <k>]
+                       What a run of the selection would cost on each model
+                       named, before it is paid for (free, no model): the
+                       input cost of every case's first prompts at the price
+                       given (US dollars per million input tokens), times
+                       what a review cost over that floor when it was
+                       measured (--multiplier replaces it)
   perf --from <ref> [--to <ref>] [--repo-dir <clone>] [--latency-ms <n>]
        [--runtime <direct|opencode>] [--budget <file>]
                        What one review of a local range costs around the model
@@ -82,7 +90,9 @@ Selection:
   --languages <a,b>        Filter by project language
   --max-change-lines <n>   Skip larger PRs
   --ids <a,b>              Exact instance ids
-  --dataset <aacr|golden>  AACR-Bench (default) or ocra's golden cases (ADR-0011)
+  --dataset <aacr|golden|crb>
+                           AACR-Bench (default), ocra's golden cases (ADR-0011)
+                           or the offline Code Review Bench (evals/crb)
   --golden-dir <dir>       Golden case files (default evals/golden; score and
                            adjudicate default to the run's own)
   --tier <smoke|full|adversarial>
@@ -137,6 +147,7 @@ export async function main(
     if (command === "list") return await list(rest, out);
     if (command === "ceiling") return await ceiling(rest, out, err);
     if (command === "context") return await context(rest, out, err);
+    if (command === "estimate") return await estimate(rest, out, err);
     if (command === "perf") return await perf(rest, out);
     if (command === "run") return await run(rest, out, err, env);
     if (command === "score") return await rescore(rest, out, err, env);

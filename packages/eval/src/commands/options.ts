@@ -8,6 +8,7 @@ import {
   OPTIONAL_CONTEXT,
   proxiedFetch,
 } from "@open-cr-agent/core";
+import { CRB_CASES_FILE, loadCrb } from "../crb.js";
 import { loadDataset } from "../dataset.js";
 import { loadGolden } from "../golden.js";
 import type { Dataset, Instance } from "../instance.js";
@@ -60,6 +61,8 @@ const OPTIONS = {
   "dry-run": { type: "boolean" },
   without: { type: "string" },
   guidelines: { type: "string" },
+  price: { type: "string", multiple: true },
+  multiplier: { type: "string" },
 } as const;
 
 export function parse(argv: string[]) {
@@ -136,7 +139,8 @@ function without(values: { without?: string | undefined }): string[] {
 
 export function dataset(values: { dataset?: string | undefined }): Dataset {
   const name = values.dataset ?? "aacr";
-  if (name !== "aacr" && name !== "golden") throw new Error("--dataset must be aacr or golden");
+  if (name !== "aacr" && name !== "golden" && name !== "crb")
+    throw new Error("--dataset must be aacr, golden or crb");
   return name;
 }
 
@@ -144,9 +148,9 @@ export function loadInstances(
   name: Dataset,
   values: { "golden-dir"?: string | undefined },
 ): Promise<Instance[]> {
-  return name === "golden"
-    ? loadGolden(resolve(values["golden-dir"] ?? "evals/golden"))
-    : loadDataset(join(CACHE_DIR, "dataset.json"), proxiedFetch(process.env));
+  if (name === "golden") return loadGolden(resolve(values["golden-dir"] ?? "evals/golden"));
+  if (name === "crb") return loadCrb(resolve(CRB_CASES_FILE));
+  return loadDataset(join(CACHE_DIR, "dataset.json"), proxiedFetch(process.env));
 }
 
 export function number(value: string | undefined, flag: string): number | undefined {
