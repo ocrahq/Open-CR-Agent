@@ -46,6 +46,8 @@ The specification is [untrusted input](./security#untrusted-input). It may only 
 
 Z3 comes from the `z3-solver` package (WebAssembly, about 39 MB), an optional dependency pinned to one version. An install [without optional dependencies](./installation#without-opencode) has no solver: the run warns and checks nothing.
 
+Where the machine has Java on `PATH` and `OCRA_TLA2TOOLS_JAR` holds the absolute path of the TLA+ tools (`tla2tools.jar`), a claim about an order of events goes to the TLC model checker instead: the specification is one TLA+ module with a constant `FixApplied`, over `Naturals`, `Integers`, `Sequences` and `FiniteSets` only, and the counterexample is the trace of states. TLC gets 30 seconds, a 512 MB heap and a directory of its own. ocra never downloads Java or the tools.
+
 ## Pre-merge checks
 
 `mergeChecks` in [`.ocra/config.json`](./configuration) lists the team's rules for a change in plain words, each with an id of its own:

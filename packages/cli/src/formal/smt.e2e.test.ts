@@ -6,7 +6,7 @@ import { formalChecker } from "./checker.js";
 import { runSmt, z3Entry } from "./smt.js";
 
 const signal = new AbortController().signal;
-const smt = (script: string) => formalChecker().run({ tool: "smt", script }, signal);
+const smt = (script: string) => formalChecker({}).run({ tool: "smt", script }, signal);
 
 describe("the Z3 child process", () => {
   it("answers with the assignment that satisfies a script", async () => {

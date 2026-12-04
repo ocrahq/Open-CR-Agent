@@ -46,6 +46,8 @@ Ingest → Select → Triage → Bundle → Matrix → Execute → Anchor → Fi
 
 Z3 来自 `z3-solver` 包（WebAssembly，约 39 MB），是锁定到单一版本的可选依赖。[不装可选依赖](./installation#不装-opencode)的安装没有求解器：运行时会给出警告，不做任何检查。
 
+如果机器的 `PATH` 上有 Java，并且 `OCRA_TLA2TOOLS_JAR` 给出了 TLA+ 工具（`tla2tools.jar`）的绝对路径，关于事件顺序的论断会改交给 TLC 模型检查器：规约是一个 TLA+ 模块，带常量 `FixApplied`，只能使用 `Naturals`、`Integers`、`Sequences` 和 `FiniteSets`，反例是一串状态的轨迹。TLC 限时 30 秒、堆内存 512 MB，在单独的目录里运行。ocra 不会下载 Java 或这些工具。
+
 ## 合并前检查
 
 [`.ocra/config.json`](./configuration) 中的 `mergeChecks` 用自然语言列出团队对改动的要求，每条都有自己的 id：

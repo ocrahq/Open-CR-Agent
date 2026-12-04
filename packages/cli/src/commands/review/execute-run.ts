@@ -78,7 +78,7 @@ export async function executeRun(
       runtime,
       symbols: reviewSymbols(deps.env),
       syntax: treeSitterSyntax(),
-      formalChecker: formalChecker(),
+      formalChecker: formalChecker(deps.env),
       ...referencesOf(args, deps.cwd, run.warn),
       onEvent: (event) => {
         run.registry.emit(event);
