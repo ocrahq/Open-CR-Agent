@@ -1,14 +1,20 @@
-# ocra
+# ocra — 开源多智能体 AI 代码审查
 
 [English](README.md) · 简体中文
 
-**ocra** 是一个开源的 AI 代码审查工具，支持本地改动、GitHub Pull Request 和 GitLab Merge Request，专为不可信的改动而设计。可以在 CI 中使用自己的模型 key，也可以在本地使用已经登录的 Codex。审查员必须引用具体代码，独立的核查员会在发布评论前核查问题。
+**ocra** 可以审查本地改动、GitHub Pull Request 和 GitLab Merge Request，也适用于来自外部 fork 的 PR。只读审查员引用发现问题的代码，独立核查员检查证据，ocra 再根据引用定位评论。你可以在 CI 中使用自己的模型密钥，也可以在本地使用已登录的 Codex。
 
 [![npm](https://img.shields.io/npm/v/@open-cr-agent/cli?label=npm)](https://www.npmjs.com/package/@open-cr-agent/cli)
 [![CI](https://github.com/ocrahq/Open-CR-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/ocrahq/Open-CR-Agent/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 > **状态：**早期 0.x 版本。CLI 参数、配置项、退出码和报告格式是[约定](docs/manual/zh/stability.mdx)，只会在预先告知后改变；提示词和审查质量仍在变动（[质量实测](docs/manual/zh/quality.mdx)）。[官网](https://ocracloud.com/zh) · [中文手册](https://ocracloud.com/zh/docs) · [English manual](https://ocracloud.com/docs)
+
+安装 Node.js 22.19+ 和 Git 后，在有未提交改动的仓库中运行下面的命令，可以看到选中的文件、分配给审查员的任务和预估输入成本。预览不会调用模型。
+
+```bash
+npx @open-cr-agent/cli review --plan
+```
 
 ## 为什么选择 ocra
 
@@ -252,6 +258,8 @@ ocra 建立在两份公开的设计之上：[Cloudflare 的 AI 代码审查](htt
 - **OpenCodeReview 更合适的场景：** 它能在 Claude Code、Cursor、Codex 等编程 agent 里运行，可以直接用它们的模型而无需自己的 key；以单个二进制文件发布；支持 Gerrit 和 GitFlic CI；并经过了阿里巴巴规模的使用。ocra 的质量数字仍来自小样本。
 
 ## 贡献与安全
+
+可以用 Star 收藏 ocra，留到下次代码审查时使用。想为团队定制审查员，可以 fork 仓库，从[插件指南](docs/manual/zh/plugins.mdx)开始。如果遇到误报或漏报，欢迎提交可复现的例子。
 
 - [CONTRIBUTING.md](CONTRIBUTING.md)：什么贡献最有帮助、如何搭建环境，以及在有额度衡量之前哪些部分保持冻结。
 - [SECURITY.md](SECURITY.md)：请私下报告漏洞，不要发公开 issue。

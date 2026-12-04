@@ -1,14 +1,20 @@
-# ocra
+# ocra — multi-agent AI code review
 
 English · [简体中文](README.zh-CN.md)
 
-**ocra** is open-source AI code review for local changes, GitHub pull requests and GitLab merge requests. It runs in your CI with your own model key, or locally with your Codex sign-in, and is designed for changes you do not trust. Reviewers quote the code they mean, and a separate verifier checks their findings before ocra comments.
+**ocra** reviews local changes, GitHub pull requests and GitLab merge requests. It is built for untrusted pull requests, including forks. Read-only reviewers quote the code behind each finding, a verifier checks the evidence, and ocra anchors comments to the quoted lines. Run it in CI with your own model key or locally with your Codex sign-in.
 
 [![npm](https://img.shields.io/npm/v/@open-cr-agent/cli?label=npm)](https://www.npmjs.com/package/@open-cr-agent/cli)
 [![CI](https://github.com/ocrahq/Open-CR-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/ocrahq/Open-CR-Agent/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 > **Status:** early 0.x. CLI flags, configuration keys, exit codes and the report format are [contracts](docs/manual/en/stability.mdx) and change only with notice; prompts and review quality still move ([measured quality](docs/manual/en/quality.mdx)). [Website](https://ocracloud.com) · [Manual](https://ocracloud.com/docs) · [中文手册](https://ocracloud.com/zh/docs)
+
+With Node.js 22.19+ and Git, preview a review in a repository with uncommitted changes. The plan shows selected files, reviewer tasks and estimated input cost without calling a model.
+
+```bash
+npx @open-cr-agent/cli review --plan
+```
 
 ## Why ocra
 
@@ -255,6 +261,8 @@ ocra builds on two published designs: [Cloudflare's AI code review](https://blog
 - **Where OpenCodeReview fits better:** it runs inside coding agents such as Claude Code, Cursor and Codex and can use their model without a key of its own, ships as a single binary, supports Gerrit and GitFlic CI, and has been used at Alibaba's scale. ocra's quality numbers still come from small samples.
 
 ## Contributing and security
+
+Star ocra to bookmark it for your next review. To build a reviewer for your team, fork the repository and follow the [plugin guide](docs/manual/en/plugins.mdx). Reports of false positives and missed bugs help us improve the reviewers.
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): what helps most, setup, and what is frozen until there is credit to measure it.
 - [SECURITY.md](SECURITY.md): report vulnerabilities privately, never in a public issue.
