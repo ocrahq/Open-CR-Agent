@@ -14,6 +14,8 @@
     "packages/*": {
       "entry": ["src/**/*.test.ts"],
       "project": ["src/**/*.ts"],
+      // semgrep is the machine's, never installed by npm (ADR-0090).
+      "ignoreBinaries": ["actionlint", "semgrep"],
       "ignoreIssues": {
         "src/index.ts": ["exports", "types"]
       }
@@ -22,7 +24,7 @@
       // smt-child.ts is the program of a child process, started by path.
       "entry": ["src/**/*.test.ts", "src/formal/smt-child.ts"],
       "project": ["src/**/*.ts"],
-      "ignoreBinaries": ["actionlint"],
+      "ignoreBinaries": ["actionlint", "semgrep"],
       "ignoreIssues": {
         "src/index.ts": ["exports", "types"]
       }

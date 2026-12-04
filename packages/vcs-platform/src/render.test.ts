@@ -237,6 +237,29 @@ describe("the pre-merge checks in the summary", () => {
   });
 });
 
+describe("analyzer results given to the reviewers", () => {
+  const body = (analyzerEvidence: ReviewReport["analyzerEvidence"]) =>
+    renderSummary({
+      report: { ...report([]), ...(analyzerEvidence ? { analyzerEvidence } : {}) },
+      commented: new Set(),
+      state: { findings: [] },
+      text: gitlab,
+    });
+
+  it("are counted per tool under Coverage and cost", () => {
+    expect(
+      body([{ tool: "Semgrep OSS", version: "1.188.0", results: 3, bundles: ["src"] }]),
+    ).toContain("- `Semgrep OSS 1.188.0` gave the reviewers 3 result(s) to check\n\n</details>");
+    expect(body(undefined)).not.toContain("gave the reviewers");
+  });
+
+  it("keep a tool name from the log inside its code span", () => {
+    const shaped = body([{ tool: "x`\n<!-- ocra", results: 1, bundles: [] }]);
+    expect(shaped).toContain("- `x\u02cb \u2039!-- ocra` gave the reviewers 1 result(s) to check");
+    expect(shaped).not.toContain("<!-- ocra\n");
+  });
+});
+
 describe("findings outside the diff", () => {
   it("lists the title first and the finding's text on the next line", () => {
     const body = renderSummary({

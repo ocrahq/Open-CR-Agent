@@ -161,7 +161,7 @@ When a model is quiet for 30 seconds, ocra prints `Model is thinking...`.
 - `projectDocs`: each [project document section](./how-it-works#project-documents) the tasks were given, with its `path`, `heading` and the `bundles` it went to; absent when none was;
 - `linkedTasks`: each [linked issue](./how-it-works#linked-tasks) the tasks were given, with its `tracker`, `key`, `url`, `title`, `state`, `labels` and whether its text was `cut`; empty when none is linked, absent for a local review or with the switch off;
 - `mergeChecks`: each [pre-merge check](./how-it-works#pre-merge-checks) with its `id`, `instruction`, `outcome` (`passed`, `failed` or `inconclusive`) and `reason`, in the configured order; absent when none is configured;
-- `analyzerEvidence`: each tool whose results tasks were given with [`--sarif-evidence`](#sarif-as-evidence), with its `version`, the number of `results` and the `bundles` they went to;
+- `analyzerEvidence`: each tool whose results tasks were given with [`--sarif-evidence`](#sarif-as-evidence) or by an [analyzer ocra ran](./configuration#analyzers), with its `version`, the number of `results` and the `bundles` they went to;
 - `inline`, with an [inline comment policy](./configuration#inline-comments): its `minSeverity` and `maxComments`, and in `held` each finding it keeps out of the inline comments (`fingerprint`, `reason`: `below_floor` or `over_cap`), in the order it ranked them; the findings themselves stay in `findings`;
 - token usage and cost; `spendLimit` with a spend limit (`reached`: `review` when review tasks stopped, `total` when it all ran out); warnings.
 
@@ -201,7 +201,7 @@ Text from the change and models stays text: brackets and backslashes are escaped
 
 ### SARIF input
 
-ocra runs no analyzer: run Semgrep, CodeQL or another tool and pass its SARIF 2.1.0 log with `--import-sarif <file>` (repeatable; 20 MB each at most). Each run in the log becomes a task `sarif-<tool>-<n>`, with the tool as reviewer and no cost; its findings name it in `provenance.task`.
+Run Semgrep, CodeQL or another tool and pass its SARIF 2.1.0 log with `--import-sarif <file>` (repeatable; 20 MB each at most). Each run in the log becomes a task `sarif-<tool>-<n>`, with the tool as reviewer and no cost; its findings name it in `provenance.task`.
 
 - **Only results on the change are kept**: on a reviewed file, on lines inside a diff hunk. The rest, and results without a file and lines, outside the repository or without a message, are counted in a warning. At most 200 results per run.
 - **Severity** from the result's level, else the rule's default: `error` is `critical`, `warning` is `warning`, `note` and `none` are `suggestion`. Title: the rule's short description, name or id. Body: the message, the rule's description, and the tool, version, rule and help link.
@@ -219,6 +219,8 @@ Tested with Semgrep 1.178.0's log; other tools' logs follow the same standard.
 - **Every reviewer of the bundle sees those on its files**, except that a result tagged `security` goes only to the security reviewer when one reviews that file (to every reviewer when none does). One line each with the file and lines, tool, rule, severity and whether it is on or near the change, and is told to report one only when it is in its focus and the change introduces or worsens it.
 - **What a reviewer reports from one is its own finding**, verified, judged and counted like any other. A result no reviewer confirms is not reported; with `--import-sarif` it would have been.
 - **The report says what was given**: [`analyzerEvidence`](#json-output). Prompts grow only when a log is given, so a run without the flag reviews exactly as before.
+
+With [`analyzers.semgrep`](./configuration#analyzers) in the configuration, ocra runs Semgrep itself on the reviewed files, with rules it ships, and its results are evidence in the same way; no log has to be passed.
 
 ### Sessions
 

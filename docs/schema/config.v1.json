@@ -385,6 +385,16 @@
       },
       "additionalProperties": false
     },
+    "analyzers": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "semgrep": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
     "include": {
       "default": [],
       "type": "array",

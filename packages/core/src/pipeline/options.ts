@@ -26,6 +26,7 @@ import {
 } from "../review/context-sources.js";
 import type { ReviewerDefinition } from "../review/reviewer.js";
 import type { SourcedRule } from "../rules/repo-rules.js";
+import type { ChangeAnalyzer } from "../sarif/analyze.js";
 import type { SarifLog } from "../sarif/schema.js";
 import type { SelectionPolicy } from "../select/select.js";
 import type { TaskSource } from "../task/linked-task.js";
@@ -103,6 +104,9 @@ export interface ReviewOptions {
   // SARIF logs whose results on and near the change are shown to the
   // reviewers as evidence, not reported as findings (ADR-0042).
   sarifEvidence?: readonly SarifLog[];
+  // Analyzers run on the reviewed files; their results are evidence too
+  // (ADR-0090).
+  analyzers?: readonly ChangeAnalyzer[];
   signal?: AbortSignal;
   onEvent?: (event: ReviewEvent) => void;
 }

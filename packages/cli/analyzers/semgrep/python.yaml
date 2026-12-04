@@ -1,0 +1,103 @@
+rules:
+  - id: ocra.python.command-injection
+    languages: [python]
+    severity: ERROR
+    message: "A shell command is built from a value that is not a literal. If any part of it comes from input, it runs as shell code; pass the arguments as a list without shell=True."
+    metadata:
+      category: security
+      cwe: "CWE-78: Improper Neutralization of Special Elements used in an OS Command"
+    patterns:
+      - pattern-either:
+          - pattern: 'subprocess.$RUN($CMD, ..., shell=True, ...)'
+          - pattern: 'os.system($CMD)'
+          - pattern: 'os.popen($CMD, ...)'
+      - pattern-not: 'subprocess.$RUN("...", ..., shell=True, ...)'
+      - pattern-not: 'os.system("...")'
+      - pattern-not: 'os.popen("...", ...)'
+
+  - id: ocra.python.eval
+    languages: [python]
+    severity: ERROR
+    message: "Code is evaluated from a value that is not a literal. If it can hold input, that input runs as code."
+    metadata:
+      category: security
+      cwe: "CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code"
+    patterns:
+      - pattern-either:
+          - pattern: 'eval($CODE, ...)'
+          - pattern: 'exec($CODE, ...)'
+      - pattern-not: 'eval("...", ...)'
+      - pattern-not: 'exec("...", ...)'
+
+  - id: ocra.python.unsafe-deserialization
+    languages: [python]
+    severity: ERROR
+    message: "This loader builds arbitrary objects from the bytes it reads, so data from outside can run code. Use a format that only holds data, or yaml.safe_load."
+    metadata:
+      category: security
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+    patterns:
+      - pattern-either:
+          - pattern: 'pickle.loads(...)'
+          - pattern: 'pickle.load(...)'
+          - pattern: 'marshal.loads(...)'
+          - pattern: 'yaml.unsafe_load(...)'
+          - pattern: 'yaml.load($DATA)'
+          - pattern: 'yaml.load($DATA, Loader=yaml.Loader)'
+          - pattern: 'yaml.load($DATA, Loader=yaml.UnsafeLoader)'
+          - pattern: 'yaml.load($DATA, yaml.Loader)'
+          - pattern: 'yaml.load($DATA, yaml.UnsafeLoader)'
+
+  - id: ocra.python.sql-string
+    languages: [python]
+    severity: ERROR
+    message: "A SQL statement is built by joining a value into its text. If the value can hold input, it can change the statement; pass it as a parameter instead."
+    metadata:
+      category: security
+      cwe: "CWE-89: Improper Neutralization of Special Elements used in an SQL Command"
+    patterns:
+      - pattern-either:
+          - pattern: '$CUR.$RUN(f"...{$VALUE}...", ...)'
+          - pattern: '$CUR.$RUN("..." % $VALUE, ...)'
+          - pattern: '$CUR.$RUN("..." + $VALUE, ...)'
+          - pattern: '$CUR.$RUN("..." + $VALUE + "...", ...)'
+          - pattern: '$CUR.$RUN("...".format(...), ...)'
+      - metavariable-regex:
+          metavariable: $RUN
+          regex: '^(execute|executemany|executescript|raw|query)$'
+      - pattern-regex: '(?i)(\bselect\b.*\bfrom\b|\binsert\s+into\b|\bupdate\b.*\bset\b|\bdelete\s+from\b|\bwhere\b)'
+
+  - id: ocra.python.tls-verification-off
+    languages: [python]
+    severity: ERROR
+    message: "Certificate checks are switched off for this connection, so anyone on the path can read and change what it carries."
+    metadata:
+      category: security
+      cwe: "CWE-295: Improper Certificate Validation"
+    pattern-either:
+      - pattern: 'requests.$METHOD(..., verify=False, ...)'
+      - pattern: 'httpx.$METHOD(..., verify=False, ...)'
+      - pattern: '$SESSION.verify = False'
+      - pattern: 'ssl._create_unverified_context(...)'
+
+  - id: ocra.python.weak-hash
+    languages: [python]
+    severity: WARNING
+    message: "MD5 and SHA-1 are broken for anything that must resist forgery, a signature, a token or a password among them. Use SHA-256 or better unless this only names content."
+    metadata:
+      category: security
+      cwe: "CWE-328: Use of Weak Hash"
+    pattern-either:
+      - pattern: 'hashlib.md5(...)'
+      - pattern: 'hashlib.sha1(...)'
+      - pattern: 'hashlib.new("md5", ...)'
+      - pattern: 'hashlib.new("sha1", ...)'
+
+  - id: ocra.python.debug-server
+    languages: [python]
+    severity: WARNING
+    message: "The server starts in debug mode, whose error page lets a visitor run code on the host. Keep it out of anything reachable."
+    metadata:
+      category: security
+      cwe: "CWE-489: Active Debug Code"
+    pattern: '$APP.run(..., debug=True, ...)'

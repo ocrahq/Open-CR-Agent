@@ -19,6 +19,7 @@ import {
   type SourcedRule,
 } from "../rules/repo-rules.js";
 import { type IdentifiedRule, identifyRules } from "../rules/rule-ids.js";
+import { runAnalyzers } from "../sarif/analyze.js";
 import { type AnalyzerEvidence, analyzerEvidence } from "../sarif/evidence.js";
 import {
   binaryTextWarning,
@@ -81,6 +82,7 @@ export type PlanOptions = Pick<
   | "projectDocs"
   | "symbols"
   | "sarifEvidence"
+  | "analyzers"
   | "selection"
   | "bundling"
   | "grouper"
@@ -162,8 +164,17 @@ export async function planReview(
   });
 
   const binaryText = binaryTextWarning(decisions);
-  const evidence = analyzerEvidence(options.sarifEvidence ?? [], bundled.bundles);
   const context = reviewContext(vcs, diffs, options.learnings);
+  const analyzed = await runAnalyzers(
+    options.analyzers ?? [],
+    bundled.bundles.flatMap((b) => b.files),
+    context,
+    signal,
+  );
+  const evidence = analyzerEvidence(
+    [...(options.sarifEvidence ?? []), ...analyzed.logs],
+    bundled.bundles,
+  );
   const learnings = await bundleLearnings(
     options.learnings ?? [],
     bundled.bundles,
@@ -208,6 +219,7 @@ export async function planReview(
       ...(binaryText ? [binaryText] : []),
       ...linked.warnings,
       ...bundled.warnings,
+      ...analyzed.warnings,
       ...evidence.warnings,
     ],
   };

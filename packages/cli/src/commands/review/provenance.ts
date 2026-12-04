@@ -22,7 +22,8 @@ export function requestedSampling(config: CliConfig, args: ReviewArgs): Sampling
 // The ocra Cloud account settings (ADR-0027) add their version and rules
 // only when they were layered in, so a signed-out run keeps its hash.
 // `learnings` sets up `ocra learn` and `cloud` what is uploaded, not how
-// anything is reviewed. Trackers, like effort, add nothing when none is set.
+// anything is reviewed. Trackers and analyzers, like effort, add nothing
+// when none is set.
 export function configHash(
   config: CliConfig,
   args: ReviewArgs,
@@ -38,6 +39,7 @@ export function configHash(
     roles,
     rules,
     trackers,
+    analyzers,
     ...rest
   } = config;
   const bare = (account: boolean) =>
@@ -53,6 +55,7 @@ export function configHash(
     ...(Object.keys(effort).length > 0 ? { effort } : {}),
     ...(Object.keys(roles).length > 0 ? { roles } : {}),
     ...(Object.keys(trackers).length > 0 ? { trackers: trackersWithoutCredentials(trackers) } : {}),
+    ...(Object.keys(analyzers).length > 0 ? { analyzers } : {}),
     ...(shared === undefined ? {} : { extends: withoutCredentials(shared) }),
     providers: Object.fromEntries(
       Object.entries(providers).map(([id, p]) => [

@@ -1,9 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { correctnessReviewer } from "../review/reviewers/correctness.js";
 import { securityReviewer } from "../review/reviewers/security.js";
+import type { ChangeAnalyzer, SourceFile } from "../sarif/analyze.js";
 import { parseSarifLog } from "../sarif/schema.js";
 import { runtime, twoFiles, vcs } from "./run.fakes.js";
 import { review } from "./run.js";
+
+const unusedInB = parseSarifLog(
+  JSON.stringify({
+    version: "2.1.0",
+    runs: [
+      {
+        tool: { driver: { name: "ESLint", version: "9.0.0" } },
+        results: [
+          {
+            ruleId: "no-unused-vars",
+            level: "error",
+            message: { text: "'b' is assigned a value but never used." },
+            locations: [
+              {
+                physicalLocation: {
+                  artifactLocation: { uri: "src/b.ts" },
+                  region: { startLine: 2 },
+                },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  }),
+);
 
 describe("review with SARIF logs", () => {
   it("imports an analyzer's SARIF results on the change as findings of their own task", async () => {
@@ -73,35 +100,10 @@ describe("review with SARIF logs", () => {
     const rt = runtime(async function* (spec) {
       yield { type: "done", taskId: spec.taskId };
     });
-    const log = parseSarifLog(
-      JSON.stringify({
-        version: "2.1.0",
-        runs: [
-          {
-            tool: { driver: { name: "ESLint", version: "9.0.0" } },
-            results: [
-              {
-                ruleId: "no-unused-vars",
-                level: "error",
-                message: { text: "'b' is assigned a value but never used." },
-                locations: [
-                  {
-                    physicalLocation: {
-                      artifactLocation: { uri: "src/b.ts" },
-                      region: { startLine: 2 },
-                    },
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      }),
-    );
     const report = await review({
       vcs: vcs({ "src/b.ts": "keep\nconst b = 2;\n" }, twoFiles),
       runtime: rt,
-      sarifEvidence: [log],
+      sarifEvidence: [unusedInB],
       stages: { verify: false, judge: false },
     });
     expect(report.tasks.map((t) => t.taskId)).toEqual(["correctness-1"]);
@@ -112,6 +114,53 @@ describe("review with SARIF logs", () => {
     expect(report.analyzerEvidence).toEqual([
       { tool: "ESLint", version: "9.0.0", results: 1, bundles: [report.bundles[0]?.label] },
     ]);
+  });
+
+  it("runs an analyzer on the reviewed files and gives its results as evidence", async () => {
+    const rt = runtime(async function* (spec) {
+      yield { type: "done", taskId: spec.taskId };
+    });
+    const given: SourceFile[][] = [];
+    const eslint: ChangeAnalyzer = {
+      name: "ESLint",
+      analyze: async (files) => {
+        given.push([...files]);
+        return unusedInB;
+      },
+    };
+    const report = await review({
+      vcs: vcs({ "src/b.ts": "keep\nconst b = 2;\n" }, twoFiles),
+      runtime: rt,
+      analyzers: [eslint],
+      stages: { verify: false, judge: false },
+    });
+    expect(given).toEqual([[{ path: "src/b.ts", text: "keep\nconst b = 2;\n" }]]);
+    expect(rt.specs[0]?.userPrompt).toContain("- src/b.ts:2 ESLint no-unused-vars");
+    expect(report.analyzerEvidence).toEqual([
+      { tool: "ESLint", version: "9.0.0", results: 1, bundles: [report.bundles[0]?.label] },
+    ]);
+  });
+
+  it("reviews without an analyzer that fails, and says so", async () => {
+    const rt = runtime(async function* (spec) {
+      yield { type: "done", taskId: spec.taskId };
+    });
+    const report = await review({
+      vcs: vcs({ "src/b.ts": "keep\nconst b = 2;\n" }, twoFiles),
+      runtime: rt,
+      analyzers: [
+        {
+          name: "Semgrep",
+          analyze: async () => {
+            throw new Error("semgrep is not installed");
+          },
+        },
+      ],
+      stages: { verify: false, judge: false },
+    });
+    expect(report.tasks.map((t) => t.status)).toEqual(["completed"]);
+    expect(report.analyzerEvidence).toBeUndefined();
+    expect(report.warnings).toContain("Semgrep did not run: semgrep is not installed");
   });
 
   it("gives security results to the security reviewer, and to the others only without one", async () => {

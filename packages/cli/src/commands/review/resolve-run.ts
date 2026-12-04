@@ -1,4 +1,5 @@
 import {
+  type ChangeAnalyzer,
   errorMessage,
   type Learning,
   type OcraPlugin,
@@ -15,6 +16,7 @@ import {
 } from "@open-cr-agent/core";
 import { newRunId } from "@open-cr-agent/core/internal";
 import { findRepositoryRoot } from "@open-cr-agent/vcs-local/internal";
+import { semgrepAnalyzer } from "../../analyzers/semgrep.js";
 import type { CloudDeps } from "../../cloud/deps.js";
 import { sessionLostWarning } from "../../cloud/review.js";
 import { accountLayer, fetchAccountSettings } from "../../cloud/settings.js";
@@ -66,6 +68,7 @@ export interface ResolvedRun extends ResolvedConfig {
   projectDocs: ProjectDoc[];
   taskSources: TaskSource[];
   sarifEvidence: SarifLog[];
+  analyzers: ChangeAnalyzer[];
   overrides: ReviewerOverrides;
 }
 
@@ -139,6 +142,9 @@ export async function resolveRun(
     projectDocs: await loadProjectDocs(resolved.config.projectDocs ?? [], target.trusted, warn),
     taskSources: trackerSources(resolved.config.trackers, deps.env, deps.fetch),
     sarifEvidence: await loadSarifLogs(args.sarifEvidence ?? [], deps.cwd, "--sarif-evidence"),
+    // A plan runs nothing.
+    analyzers:
+      resolved.config.analyzers.semgrep && !args.plan ? [semgrepAnalyzer({ env: deps.env })] : [],
     overrides: reviewerOverrides(
       resolved.config,
       args,

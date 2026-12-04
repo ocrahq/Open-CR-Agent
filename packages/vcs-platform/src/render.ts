@@ -437,9 +437,18 @@ function coverageAndCost(report: ReviewReport, missed: number): string[] {
     "",
     `${count("reviewed")} reviewed${partly > 0 ? ` · ${partly} partly reviewed` : ""} · ${count("unchanged")} unchanged since the last review · ${missed} not reviewed · ${count("excluded")} excluded · ${inputTokens} in / ${outputTokens} out tokens · $${costUsd.toFixed(4)}${spendLimitNote(report)} · run ${codeSpan(report.runId)}`,
     ...unfinished.map((c) => `- ${unfinishedLabel(c)}: ${codeSpan(c.path)}`),
+    ...analyzerLines(report.analyzerEvidence ?? []),
     "",
     "</details>",
   ];
+}
+
+// The tool's name and version come from its log, which the change can shape.
+function analyzerLines(used: NonNullable<ReviewReport["analyzerEvidence"]>): string[] {
+  return used.map(
+    (u) =>
+      `- ${codeSpan([u.tool, u.version].filter(Boolean).join(" "))} gave the reviewers ${u.results} result(s) to check`,
+  );
 }
 
 const PARTLY: Record<IncompleteEnding, string> = {

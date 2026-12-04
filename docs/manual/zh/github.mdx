@@ -177,7 +177,7 @@ jobs:
 
 ### 导入分析工具的结果
 
-先运行 Semgrep、CodeQL 或其他能写 SARIF 的分析工具，再用 `--import-sarif` 传入日志：落在改动上的结果会和 ocra 自己的问题一起核查和裁决（[SARIF 输入](./cli#sarif-输入)）。ocra 自己不运行任何工具。
+先运行 Semgrep、CodeQL 或其他能写 SARIF 的分析工具，再用 `--import-sarif` 传入日志：落在改动上的结果会和 ocra 自己的问题一起核查和裁决（[SARIF 输入](./cli#sarif-输入)）。想让 ocra 自己运行 Semgrep（用随它发布的规则），并把结果作为证据交给审查员，就在 runner 上装好 Semgrep（`pipx install semgrep`），再打开 [`analyzers.semgrep`](./configuration#分析器)。
 
 ```yaml
       - run: pipx run semgrep scan --config p/default --metrics=off --sarif --output semgrep.sarif

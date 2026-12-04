@@ -38,6 +38,7 @@
     "ocra": "./dist/main.js"
   },
   "files": [
+    "analyzers",
     "dist",
     "!dist/**/*.map"
   ],

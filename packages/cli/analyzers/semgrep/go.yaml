@@ -1,0 +1,59 @@
+rules:
+  - id: ocra.go.command-injection
+    languages: [go]
+    severity: ERROR
+    message: "A shell runs a command built from a value that is not a literal. If any part of it comes from input, it runs as shell code; start the program itself with its arguments."
+    metadata:
+      category: security
+      cwe: "CWE-78: Improper Neutralization of Special Elements used in an OS Command"
+    patterns:
+      - pattern-either:
+          - pattern: 'exec.Command("$SHELL", "-c", $CMD, ...)'
+          - pattern: 'exec.CommandContext($CTX, "$SHELL", "-c", $CMD, ...)'
+      - metavariable-regex:
+          metavariable: $SHELL
+          regex: '^(/bin/|/usr/bin/)?(sh|bash|zsh|dash|ksh)$'
+      - pattern-not: 'exec.Command("$SHELL", "-c", "...", ...)'
+      - pattern-not: 'exec.CommandContext($CTX, "$SHELL", "-c", "...", ...)'
+
+  - id: ocra.go.sql-string
+    languages: [go]
+    severity: ERROR
+    message: "A SQL statement is built by joining a value into its text. If the value can hold input, it can change the statement; pass it as a parameter instead."
+    metadata:
+      category: security
+      cwe: "CWE-89: Improper Neutralization of Special Elements used in an SQL Command"
+    patterns:
+      - pattern-either:
+          - pattern: '$DB.$RUN(fmt.Sprintf("...", ...), ...)'
+          - pattern: '$DB.$RUN($CTX, fmt.Sprintf("...", ...), ...)'
+          - pattern: '$DB.$RUN("..." + $VALUE, ...)'
+          - pattern: '$DB.$RUN($CTX, "..." + $VALUE, ...)'
+          - pattern: '$DB.$RUN("..." + $VALUE + "...", ...)'
+          - pattern: '$DB.$RUN($CTX, "..." + $VALUE + "...", ...)'
+      - metavariable-regex:
+          metavariable: $RUN
+          regex: '^(Query|QueryRow|Exec|QueryContext|QueryRowContext|ExecContext|Prepare|PrepareContext|Raw)$'
+      - pattern-regex: '(?i)(\bselect\b.*\bfrom\b|\binsert\s+into\b|\bupdate\b.*\bset\b|\bdelete\s+from\b|\bwhere\b)'
+
+  - id: ocra.go.tls-verification-off
+    languages: [go]
+    severity: ERROR
+    message: "Certificate checks are switched off for this connection, so anyone on the path can read and change what it carries."
+    metadata:
+      category: security
+      cwe: "CWE-295: Improper Certificate Validation"
+    pattern: 'tls.Config{..., InsecureSkipVerify: true, ...}'
+
+  - id: ocra.go.weak-hash
+    languages: [go]
+    severity: WARNING
+    message: "MD5 and SHA-1 are broken for anything that must resist forgery, a signature, a token or a password among them. Use SHA-256 or better unless this only names content."
+    metadata:
+      category: security
+      cwe: "CWE-328: Use of Weak Hash"
+    pattern-either:
+      - pattern: 'md5.New()'
+      - pattern: 'md5.Sum(...)'
+      - pattern: 'sha1.New()'
+      - pattern: 'sha1.Sum(...)'
