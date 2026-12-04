@@ -490,6 +490,14 @@ export type DiffLine = {
 export const docsReviewerPlugin: OcraPlugin;
 
 // @public (undocumented)
+export interface EarlyFindings {
+    // (undocumented)
+    agent?: string;
+    // (undocumented)
+    findings: readonly Finding[];
+}
+
+// @public (undocumented)
 export type Effort = "none" | "minimal" | "low" | "medium" | "high";
 
 // @public (undocumented)
@@ -2808,6 +2816,10 @@ export interface VcsAdapter {
     note?(round: RoundNote): Promise<void>;
     // (undocumented)
     publish(report: ReviewReport): Promise<{
+        warnings: string[];
+    }>;
+    // (undocumented)
+    publishEarly?(early: EarlyFindings): Promise<{
         warnings: string[];
     }>;
     // (undocumented)

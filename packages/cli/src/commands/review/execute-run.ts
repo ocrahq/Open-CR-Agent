@@ -23,6 +23,7 @@ import { targetLabel } from "../../serve/review-events.js";
 import { VERSION } from "../../version.js";
 import type { ReviewArgs } from "./args.js";
 import type { ReviewDeps } from "./deps.js";
+import { EarlyComments } from "./early-comments.js";
 import { ProgressPrinter } from "./progress.js";
 import { configHash, requestedSampling } from "./provenance.js";
 import type { ResolvedRun, ReviewIo } from "./resolve-run.js";
@@ -68,9 +69,11 @@ export async function executeRun(
     interrupt.abort();
   });
   const started = deps.now();
+  const prepared = prepareReview(run, args, sampling, sarif, cloudReview);
+  const early = EarlyComments.of(run, prepared, runtime.agent);
   try {
     const report = await review({
-      ...prepareReview(run, args, sampling, sarif, cloudReview),
+      ...prepared,
       ...(resume ? { resume } : {}),
       signal: interrupt.signal,
       vcs: run.vcs,
@@ -82,6 +85,7 @@ export async function executeRun(
         run.registry.emit(event);
         progress.onEvent(event);
         live?.onEvent(event, interrupt.signal.aborted);
+        early?.onEvent(event);
         deps.onEvent?.(event);
       },
     });
@@ -95,6 +99,7 @@ export async function executeRun(
     live?.failed(isBudget(error) ? "budget" : "error", errorMessage(error));
     throw error;
   } finally {
+    await early?.posted();
     await live?.close();
     stopListening?.();
     progress.stop();

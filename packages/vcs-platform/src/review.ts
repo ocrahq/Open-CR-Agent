@@ -5,7 +5,9 @@ import type {
   ChangeRequest,
   CodeMatch,
   CommitResult,
+  EarlyFindings,
   FileDiff,
+  Finding,
   LinkedTask,
   Mention,
   MentionRef,
@@ -20,7 +22,7 @@ import { checksOfChange } from "./checks.js";
 import { OVERRIDE, REMEMBER } from "./commands.js";
 import { commitToChangeRequest, type MergeSource, mergeToChangeRequest } from "./commit.js";
 import { mentionOf } from "./conversation.js";
-import { declinedFindings, declinesFinding, findingOf } from "./declined.js";
+import { declinedFindings, findingOf } from "./declined.js";
 import type {
   Bot,
   InlineFinding,
@@ -30,6 +32,7 @@ import type {
   ReviewPlatform,
 } from "./platform.js";
 import { inlineBody, renderSummary } from "./render.js";
+import { repliesByPeople } from "./replies.js";
 import { renderRoundNote } from "./round-note.js";
 import { lostProgress, type ReviewState, readState, SUMMARY_MARKER } from "./state.js";
 
@@ -54,8 +57,6 @@ export interface PlatformReviewOptions {
 const MAX_OVERRIDE_REASON = 300;
 const MAX_NOTE = 2_000;
 const MAX_NOTES = 20;
-const MAX_REPLIES = 3;
-const MAX_REPLY_CHARS = 1_000;
 
 // The review conversation on a code review platform, the same on every one:
 // which earlier state and which comments count, who may override or dismiss,
@@ -65,6 +66,8 @@ export class PlatformReview implements VcsAdapter {
   private readonly platform: ReviewPlatform;
   private readonly memo = new Map<string, Promise<unknown>>();
   private readonly writers = new Map<string, Promise<boolean>>();
+  // Fingerprints commented on while this run went on.
+  private readonly early = new Set<string>();
 
   private readonly options: PlatformReviewOptions;
 
@@ -276,71 +279,25 @@ export class PlatformReview implements VcsAdapter {
     };
   }
 
-  // A thread of ocra's that a maintainer resolved, or answered with a clear
-  // "won't fix", dismisses its finding. A maintainer is someone with write
-  // access other than the change request's author, in a comment nobody else
-  // edited: otherwise the author could resolve or argue a finding away. Any
-  // other reply from a maintainer dismisses nothing, but the judge weighs it
-  // when the finding comes back (and cannot drop a confirmed critical for
-  // it). Replies are collected for every thread of ocra's, not only tracked
-  // findings, so a finding a reply argued away does not return without it.
   // Thread data is best effort: without it nothing is dismissed or replied.
-  private async repliesByPeople(
-    findings: readonly PriorFinding[],
-  ): Promise<{ dismissed: Set<string>; replies: Record<string, string[]> }> {
-    const commented = new Set(findings.filter((f) => f.commented).map((f) => f.fingerprint));
+  private async repliesByPeople(findings: readonly PriorFinding[]) {
     const author = (await this.changeRequest()).author;
     const bot = await this.bot();
     const maintainer = async (login: string | undefined) =>
       login !== undefined && login !== author && !bot.is(login) && (await this.canWrite(login));
-    const threads = await this.threads().catch(() => []);
-    const dismissed = new Set<string>();
-    const replies: Record<string, string[]> = {};
-    for (const thread of threads) {
-      const fingerprint = findingOf(thread, bot);
-      if (!fingerprint) continue;
-      const said: string[] = [];
-      let declined = false;
-      for (const r of thread.comments.slice(1)) {
-        const own = r.editor === undefined || r.editor === r.author;
-        if (!own || !(await maintainer(r.author))) continue;
-        if (declinesFinding(r.body)) declined = true;
-        else if (r.body.trim() !== "") said.push(r.body.trim().slice(0, MAX_REPLY_CHARS));
-      }
-      if (commented.has(fingerprint)) {
-        const resolved = thread.resolved && (await maintainer(thread.resolvedBy));
-        if (resolved || declined) {
-          dismissed.add(fingerprint);
-          continue;
-        }
-      }
-      if (said.length > 0) replies[fingerprint] = said.slice(-MAX_REPLIES);
-    }
-    return { dismissed, replies };
+    return repliesByPeople(await this.threads().catch(() => []), findings, bot, maintainer);
   }
 
   async publish(report: ReviewReport): Promise<{ warnings: string[] }> {
     const previous = await this.summaryComment();
-    const prior = await this.priorState();
-    const trusted = "state" in prior ? prior.state : undefined;
-    const before = trusted?.findings ?? [];
-    const alreadyCommented = new Set([
-      ...before.filter((f) => f.commented).map((f) => f.fingerprint),
-      ...(trusted?.posted ?? []),
-      ...(await this.ownThreads()),
-    ]);
+    const alreadyCommented = new Set([...(await this.commentedBefore()), ...this.early]);
 
     const held = new Set(report.inline?.held.map((h) => h.fingerprint));
-    const fresh: InlineFinding[] = report.findings.flatMap((f) => {
-      if (alreadyCommented.has(f.fingerprint) || held.has(f.fingerprint)) return [];
-      if (!f.lineRange || !f.anchor.inDiff) return [];
-      return [
-        {
-          finding: { ...f, lineRange: f.lineRange },
-          body: inlineBody(f, this.platform.suggestionFence, report.agent),
-        },
-      ];
-    });
+    const fresh = report.findings.flatMap((f) =>
+      alreadyCommented.has(f.fingerprint) || held.has(f.fingerprint)
+        ? []
+        : this.inline(f, report.agent),
+    );
     const published = await this.platform.publishFindings(report, fresh);
 
     const commented = new Set([...alreadyCommented, ...published.posted]);
@@ -398,13 +355,40 @@ export class PlatformReview implements VcsAdapter {
     };
   }
 
-  // Findings ocra already commented on inline, from its own threads, so a
-  // run that stopped between posting them and writing the summary, or a
-  // summary whose state no longer counts, does not post them twice.
-  private async ownThreads(): Promise<string[]> {
+  // Each batch is one notification, so the caller sends one at a time. A
+  // run that ends without a summary leaves these threads, which the next
+  // run reads as its own.
+  async publishEarly({ findings, agent }: EarlyFindings): Promise<{ warnings: string[] }> {
+    const commented = await this.commentedBefore();
+    const fresh = findings.flatMap((f) =>
+      commented.has(f.fingerprint) || this.early.has(f.fingerprint) ? [] : this.inline(f, agent),
+    );
+    if (fresh.length === 0) return { warnings: [] };
+    const { posted, warnings } = await this.platform.commentEarly(fresh);
+    for (const fingerprint of posted) this.early.add(fingerprint);
+    return { warnings };
+  }
+
+  private inline(f: Finding, agent: string | undefined): InlineFinding[] {
+    if (!f.lineRange || !f.anchor.inDiff) return [];
+    const body = inlineBody(f, this.platform.suggestionFence, agent);
+    return [{ finding: { ...f, lineRange: f.lineRange }, body }];
+  }
+
+  // Findings ocra commented on inline before this run: what the earlier
+  // summary remembers and its own threads, so a run that stopped between
+  // posting them and writing the summary, or a summary whose state no longer
+  // counts, does not post them twice.
+  private async commentedBefore(): Promise<Set<string>> {
+    const prior = await this.priorState();
+    const trusted = "state" in prior ? prior.state : undefined;
     const bot = await this.bot();
     const threads = await this.threads().catch(() => []);
-    return threads.flatMap((thread) => findingOf(thread, bot) ?? []);
+    return new Set([
+      ...(trusted?.findings ?? []).filter((f) => f.commented).map((f) => f.fingerprint),
+      ...(trusted?.posted ?? []),
+      ...threads.flatMap((thread) => findingOf(thread, bot) ?? []),
+    ]);
   }
 
   // Findings still reported whose thread was resolved without saying by

@@ -1,6 +1,6 @@
 import type { Finding, ReviewReport, VcsAdapter } from "@open-cr-agent/core";
 import { describe, expect, it } from "vitest";
-import { SUMMARY_MARKER, writeState } from "./state.js";
+import { readState, SUMMARY_MARKER, writeState } from "./state.js";
 
 // The rules of the review conversation, run against every platform's fake
 // API, so each platform adapter is shown to keep them, not only the shared
@@ -383,6 +383,25 @@ export function conformance(name: string, fixture: ConformanceFixture): void {
       await conversation.review.publish(report([finding(A), finding(B)]));
       // B's marker was edited, so it proves nothing: B is commented again.
       expect(conversation.inline()).toEqual([expect.stringContaining(`ocra:finding ${B}`)]);
+    });
+
+    it("comments on a finding while the run goes on, and not again when it publishes", async () => {
+      const conversation = fixture.conversation({
+        threads: [{ comments: [{ author: OCRA, body: marker(B) }] }],
+      });
+      const early = finding(A, { severity: "critical", verification: "confirmed" });
+      // B has a thread from an earlier run; a finding outside the diff has no line to comment on.
+      const outside = finding("c".repeat(16), { anchor: { method: "hunk", inDiff: false } });
+      await conversation.review.publishEarly?.({ findings: [early, finding(B), outside] });
+      expect(conversation.inline()).toEqual([expect.stringContaining(`ocra:finding ${A}`)]);
+      await conversation.review.publishEarly?.({ findings: [early] });
+      await conversation.review.publish(report([early, finding(B)]));
+      expect(conversation.inline()).toEqual([expect.stringContaining(`ocra:finding ${A}`)]);
+      // The summary remembers the comment, so the next run does not post it either.
+      expect(readState(conversation.summary())?.findings).toEqual([
+        expect.objectContaining({ fingerprint: A, commented: true }),
+        expect.objectContaining({ fingerprint: B, commented: true }),
+      ]);
     });
   });
 
