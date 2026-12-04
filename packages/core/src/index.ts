@@ -211,6 +211,7 @@ export {
   textToolResults,
 } from "./runtime/text-tools.js";
 export { readTools, reviewTools } from "./runtime/tools.js";
+export type { ChangeAnalyzer, SourceFile } from "./sarif/analyze.js";
 export type { AnalyzerEvidenceUse } from "./sarif/evidence.js";
 export { parseSarifLog, SarifError, type SarifLog } from "./sarif/schema.js";
 export type { ExclusionReason, SelectionPolicy } from "./select/select.js";

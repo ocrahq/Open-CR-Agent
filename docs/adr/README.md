@@ -88,5 +88,6 @@
 | [0086](0086-one-owner-per-rule.md) | A rule several modules need (severity order, text order and cutting, reading JSON, how a package starts git) has one declaration, and `scripts/single-source.test.mjs` holds a table of concept, forbidden pattern and owner files that fails on a second copy; what differs in meaning stays apart |
 | [0087](0087-security-stores-from-second-request.md) | The security reviewer also sets `firstAnswerUsuallyFinal`: 42 of 48 of its tasks ended at their first answer, above ADR-0084's break-even |
 | [0088](0088-critical-needs-a-critical-consequence.md) | A critical finding stays critical only when the verifier also finds its consequence critical (crash or outage on a real path, data loss, exploitable vulnerability, exposed secret); otherwise it becomes a warning. The judge never raises a finding to critical |
+| [0090](0090-semgrep-as-a-run-analyzer.md) | `analyzers.semgrep` makes a review run Semgrep itself on copies of the reviewed files, with rules ocra ships, no network and nothing read from the reviewed tree; its results are ADR-0042's evidence |
 
 Copy [0000-template.md](0000-template.md) to add a new record.

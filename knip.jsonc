@@ -14,7 +14,8 @@
     "packages/*": {
       "entry": ["src/**/*.test.ts"],
       "project": ["src/**/*.ts"],
-      "ignoreBinaries": ["actionlint"],
+      // semgrep is the machine's, never installed by npm (ADR-0090).
+      "ignoreBinaries": ["actionlint", "semgrep"],
       "ignoreIssues": {
         "src/index.ts": ["exports", "types"]
       }

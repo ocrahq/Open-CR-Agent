@@ -223,6 +223,9 @@ export const configSchema = z
     cloud: z.object({ shareRepoName: z.boolean() }).partial().strict().default({}),
     // ADR-0040: whether a person merges what `ocra learn --propose` opens.
     learnings: z.object({ requireReview: z.boolean() }).partial().strict().default({}),
+    // Analyzers ocra runs on the reviewed files itself, with the rules it
+    // ships; their results are evidence for the reviewers (ADR-0090).
+    analyzers: z.object({ semgrep: z.boolean() }).partial().strict().default({}),
     include: z.array(z.string().min(1)).default([]),
     exclude: z.array(z.string().min(1)).default([]),
     // Unset means "opencode"; loadConfig fills it in and records whether the

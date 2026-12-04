@@ -176,7 +176,7 @@ jobs:
 
 ### Importing an analyzer's results
 
-Run Semgrep, CodeQL or another SARIF-writing analyzer first and pass its log with `--import-sarif`: its results on the change are verified and judged with ocra's own ([SARIF input](./cli#sarif-input)). ocra runs no tool itself.
+Run Semgrep, CodeQL or another SARIF-writing analyzer first and pass its log with `--import-sarif`: its results on the change are verified and judged with ocra's own ([SARIF input](./cli#sarif-input)). To have ocra run Semgrep itself, with the rules it ships, and show the reviewers the results as evidence, install Semgrep on the runner (`pipx install semgrep`) and turn on [`analyzers.semgrep`](./configuration#analyzers).
 
 ```yaml
       - run: pipx run semgrep scan --config p/default --metrics=off --sarif --output semgrep.sarif

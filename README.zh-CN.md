@@ -171,7 +171,7 @@ CI 绝不能把不完整的审查（`3`）当成通过。结论是模型给出�
 | `AgentRuntime` | 一个隔离的审查任务怎么运行 | OpenCode；`direct`，一个针对你声明的端点的工具循环 |
 | 审查员 | 谁审什么、用哪个模型层级 | `correctness`、`security`、`performance`、`docs`、`agents-md` |
 | 规则与工具 | 按路径生效的指令；agent 可调用的只读工具 | `.ocra/rules.json`；`read_file`、`read_diff`、`code_search`、`report_finding` |
-| 分析器 | 来自非模型工具的问题，以 CI job 交来的 SARIF 2.1.0 日志导入（`--import-sarif`）；ocra 不运行任何工具 | 用 Semgrep 的输出测试过 |
+| 分析器 | 来自非模型工具的问题，以 CI job 交来的 SARIF 2.1.0 日志导入（`--import-sarif`），或作为证据交给审查员核实（`--sarif-evidence`）。打开 `analyzers.semgrep` 后，ocra 自己在被审查的文件上运行 Semgrep（自带规则，不联网），结果作为证据 | 用 Semgrep 1.188 测试过 |
 
 插件是一个带名字和生命周期钩子的模块：
 

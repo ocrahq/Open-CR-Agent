@@ -78,6 +78,21 @@ jobs:
       - uses: ./.github/actions/setup
       - run: npx vitest run packages/cli/src/cloud packages/cli/src/io packages/cli/src/commands/login packages/cli/src/session packages/vcs-local
 
+  # The Semgrep rules the CLI ships (ADR-0090) against the pinned Semgrep:
+  # each rule on its samples, and a review that runs it. The other jobs
+  # have no Semgrep, where these tests skip.
+  analyzers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pipx install semgrep==1.188.0
+      - run: npx vitest run packages/cli/src/analyzers packages/cli/src/commands/review/analyzers.e2e.test.ts
+        env:
+          OCRA_SEMGREP_E2E: "1"
+
   # actionlint (with shellcheck, preinstalled on the runner) and zizmor's
   # offline audits of the workflows, action.yml and dependabot.yml, both at
   # pinned versions; zizmor reads .github/zizmor.yml. shellcheck checks the
@@ -280,7 +295,7 @@ jobs:
   # Every job above against its ceiling in .github/ci-budgets.json
   # (docs/ci.md); fails when one ran or set up longer.
   budget:
-    needs: [verify, node-matrix, platforms, workflows, changeset, commits, packages, action, image]
+    needs: [verify, node-matrix, platforms, analyzers, workflows, changeset, commits, packages, action, image]
     if: ${{ !cancelled() }}
     permissions:
       actions: read

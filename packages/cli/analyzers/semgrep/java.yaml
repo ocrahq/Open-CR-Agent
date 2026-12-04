@@ -1,0 +1,53 @@
+rules:
+  - id: ocra.java.command-injection
+    languages: [java]
+    severity: ERROR
+    message: "A command is built from a value that is not a literal and run as one string. If any part of it comes from input, it can start another program; pass the program and its arguments as an array."
+    metadata:
+      category: security
+      cwe: "CWE-78: Improper Neutralization of Special Elements used in an OS Command"
+    patterns:
+      - pattern-either:
+          - pattern: 'Runtime.getRuntime().exec("..." + $VALUE, ...)'
+          - pattern: 'Runtime.getRuntime().exec(String.format(...), ...)'
+          - pattern: 'new ProcessBuilder("$SHELL", "-c", $CMD, ...)'
+      - pattern-not: 'new ProcessBuilder("$SHELL", "-c", "...", ...)'
+
+  - id: ocra.java.sql-string
+    languages: [java]
+    severity: ERROR
+    message: "A SQL statement is built by joining a value into its text. If the value can hold input, it can change the statement; use a PreparedStatement with parameters instead."
+    metadata:
+      category: security
+      cwe: "CWE-89: Improper Neutralization of Special Elements used in an SQL Command"
+    patterns:
+      - pattern-either:
+          - pattern: '$S.$RUN("..." + $VALUE, ...)'
+          - pattern: '$S.$RUN("..." + $VALUE + "...", ...)'
+          - pattern: '$S.$RUN(String.format("...", ...), ...)'
+      - metavariable-regex:
+          metavariable: $RUN
+          regex: '^(executeQuery|executeUpdate|execute|prepareStatement|createQuery|createNativeQuery|query|queryForObject|queryForList|update)$'
+      - pattern-regex: '(?i)(\bselect\b.*\bfrom\b|\binsert\s+into\b|\bupdate\b.*\bset\b|\bdelete\s+from\b|\bwhere\b)'
+
+  - id: ocra.java.unsafe-deserialization
+    languages: [java]
+    severity: WARNING
+    message: "readObject builds whatever classes the stream names, so bytes from outside can run code. Read a format that only holds data, or filter the classes allowed."
+    metadata:
+      category: security
+      cwe: "CWE-502: Deserialization of Untrusted Data"
+    pattern: 'new ObjectInputStream(...).readObject()'
+
+  - id: ocra.java.weak-hash
+    languages: [java]
+    severity: WARNING
+    message: "MD5 and SHA-1 are broken for anything that must resist forgery, a signature, a token or a password among them. Use SHA-256 or better unless this only names content."
+    metadata:
+      category: security
+      cwe: "CWE-328: Use of Weak Hash"
+    patterns:
+      - pattern: 'MessageDigest.getInstance("$ALG", ...)'
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: '(?i)^(md5|sha-?1)$'

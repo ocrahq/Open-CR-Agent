@@ -160,7 +160,7 @@ ocra review [options]
 - `projectDocs`：交给任务的每个[项目文档段落](./how-it-works#项目文档)，带 `path`、`heading` 以及交给的分组 `bundles`；没有时不出现；
 - `linkedTasks`：交给任务的每个[关联 issue](./how-it-works#关联的任务)，带 `tracker`、`key`、`url`、`title`、`state`、`labels`，以及文字是否被裁剪（`cut`）；没有关联时为空，本地审查或关闭开关时不出现；
 - `mergeChecks`：每条[合并前检查](./how-it-works#合并前检查)，带 `id`、`instruction`、`outcome`（`passed`、`failed` 或 `inconclusive`）和 `reason`，按配置的顺序；没有配置时不出现；
-- `analyzerEvidence`：用 [`--sarif-evidence`](#sarif-作为证据) 交给任务的每个工具，带 `version`、结果条数 `results` 和它们去过的分组 `bundles`；
+- `analyzerEvidence`：用 [`--sarif-evidence`](#sarif-作为证据) 或由 [ocra 运行的分析器](./configuration#分析器)交给任务的每个工具，带 `version`、结果条数 `results` 和它们去过的分组 `bundles`；
 - `inline`：设置了[行内评论策略](./configuration#行内评论)时出现，包含它的 `minSeverity` 和 `maxComments`，以及 `held`：策略没有发成行内评论的每条问题（`fingerprint`，`reason` 为 `below_floor` 或 `over_cap`），按策略排出的顺序；这些问题本身仍在 `findings` 里；
 - token 用量与花费；设置了花费上限时的 `spendLimit`（`reached` 为 `review` 表示审查任务因此停止，`total` 表示整个上限用完）；警告信息。
 
@@ -200,7 +200,7 @@ ocra review [options]
 
 ### SARIF 输入
 
-ocra 不运行任何分析工具：你自己运行 Semgrep、CodeQL 或其他工具，再用 `--import-sarif <文件>` 交给 ocra 它的 SARIF 2.1.0 日志（可以重复使用，每个最大 20 MB）。日志里的每个 run 成为一个任务 `sarif-<工具>-<n>`，审查员是工具名，没有花费；它的问题在 `provenance.task` 里指向这个任务。
+你自己运行 Semgrep、CodeQL 或其他工具，再用 `--import-sarif <文件>` 交给 ocra 它的 SARIF 2.1.0 日志（可以重复使用，每个最大 20 MB）。日志里的每个 run 成为一个任务 `sarif-<工具>-<n>`，审查员是工具名，没有花费；它的问题在 `provenance.task` 里指向这个任务。
 
 - **只保留落在改动上的结果**：文件在审查范围内，行号落在 diff 的某个 hunk 里。其余结果，以及没有文件和行号、路径在仓库之外或没有消息的结果，计入一条警告。每个 run 最多取 200 条。
 - **严重程度**来自结果的 level，没有时取规则的默认值：`error` 为 `critical`，`warning` 为 `warning`，`note` 和 `none` 为 `suggestion`。标题：规则的简短描述、名字或 id。正文：消息、规则的说明，以及工具、版本、规则和帮助链接。
@@ -218,6 +218,8 @@ ocra 不运行任何分析工具：你自己运行 Semgrep、CodeQL 或其他工
 - **分组里的每个审查员都看到落在自己文件上的结果**，只是带 `security` 标签的结果，在有安全审查员审查该文件时只交给它（没有时交给所有审查员）。每条一行，写明文件和行号、工具、规则、严重程度，以及在改动上还是在改动附近；审查员被告知，只有结果属于自己负责的方面、并且是这次改动引入或加重的，才报告它。
 - **审查员据此报告的是它自己的问题**，和其他问题一样核查、裁决、计入结论。没有审查员确认的结果不会报告；用 `--import-sarif` 的话它会被报告。
 - **报告写明交了什么**：[`analyzerEvidence`](#json-输出)。只有给了日志提示词才会变长，所以不带这个参数的运行和以前完全一样。
+
+配置里打开 [`analyzers.semgrep`](./configuration#分析器) 后，ocra 自己在被审查的文件上运行 Semgrep，用的是随 CLI 发布的规则，结果同样作为证据，不需要再传日志。
 
 ### 会话记录
 

@@ -46,6 +46,7 @@ export function configuredOptions(run: ResolvedRun, args: ReviewArgs): Configure
     ...(run.projectDocs.length > 0 ? { projectDocs: run.projectDocs } : {}),
     ...(config.mergeChecks?.length ? { mergeChecks: config.mergeChecks } : {}),
     ...(run.sarifEvidence.length > 0 ? { sarifEvidence: run.sarifEvidence } : {}),
+    ...(run.analyzers.length > 0 ? { analyzers: run.analyzers } : {}),
     limits,
     ...inlineOf(config),
     stages: {

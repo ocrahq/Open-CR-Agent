@@ -10,7 +10,7 @@ export function capture() {
   return { write: (chunk: string) => (text += chunk), text: () => text };
 }
 
-const repos = scratchRepos("ocra-cli-");
+export const repos = scratchRepos("ocra-cli-");
 export const disposed = { count: 0 };
 
 // Call from afterEach: removes the repositories made since the last call.

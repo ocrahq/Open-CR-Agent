@@ -257,6 +257,14 @@ export class ChainRunner {
 }
 
 // @public (undocumented)
+export interface ChangeAnalyzer {
+    // (undocumented)
+    analyze(files: readonly SourceFile[], signal: AbortSignal): Promise<SarifLog>;
+    // (undocumented)
+    name: string;
+}
+
+// @public (undocumented)
 export interface ChangeChecks {
     // (undocumented)
     failed: FailedCheck[];
@@ -2023,6 +2031,8 @@ export interface ReviewOptions {
     // (undocumented)
     accountMemory?: readonly MemoryEntry[];
     // (undocumented)
+    analyzers?: readonly ChangeAnalyzer[];
+    // (undocumented)
     effort?: TierEfforts;
     // (undocumented)
     guidelineScope?: GuidelineScope;
@@ -2455,6 +2465,14 @@ const skipReasonSchema: z.ZodEnum<{
 export type SourcedRule = RepoRule & {
     source?: RuleSource;
 };
+
+// @public (undocumented)
+export interface SourceFile {
+    // (undocumented)
+    path: string;
+    // (undocumented)
+    text: string;
+}
 
 // @public (undocumented)
 export class SpendLimitReached extends OcraError {

@@ -162,6 +162,21 @@ Pairs the matrix skips are listed under `skipped` in the JSON report; a file no 
 
 `learnings.requireReview` (default `false`): a pull or merge request `ocra learn mine --propose` opens is left for a person to merge instead of merging once its checks pass ([CLI](./cli#writing-them-back-by-pull-request)). A shared configuration may set it too.
 
+## Analyzers
+
+`analyzers.semgrep` (default `false`): each review runs [Semgrep](https://semgrep.dev/docs/) on the files it reviews and shows the reviewers what it found, as [evidence to confirm](./cli#sarif-as-evidence), never as findings of its own. A shared configuration may set it too.
+
+```json
+{ "analyzers": { "semgrep": true } }
+```
+
+- **Semgrep must be installed** on the machine that runs the review (`pipx install semgrep`; tested with 1.188.0). ocra does not download it. Where it is missing, or a scan fails or takes more than two minutes, the review runs without it and the report says so in `warnings`.
+- **The rules are ocra's own and ship with the CLI**, so its version pins them: commands, evaluated code, SQL and HTML built from a value that is not a literal, switched-off certificate checks, unsafe deserialization and weak hashes, for JavaScript and TypeScript, Python, Go and Java. A rule's id is `ocra.<language>.<rule>`. The configuration cannot add rules.
+- **Nothing in the repository configures the scan.** Semgrep is given copies of the reviewed files in a directory of its own: no `.semgrepignore`, no `nosemgrep` comment and no rule of the repository applies, files the review may not read (secret paths) are not copied, and at most 500 files of 1 MB each are.
+- **It reaches no network**: local rules only, metrics and the version check off, and no proxy, token or key in its environment.
+
+The report lists it under [`analyzerEvidence`](./cli#json-output) with Semgrep's version and the number of results the reviewers were given, and a pull or merge request's summary says the same under Coverage and cost. `--plan` runs no analyzer.
+
 ## Trackers
 
 `trackers` reads the tasks a change names from Jira or TAPD through your tracker's MCP server, next to the issues the platform links ([Linked tasks](./how-it-works#linked-tasks)):

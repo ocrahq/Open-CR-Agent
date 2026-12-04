@@ -352,6 +352,9 @@ export const configSchema: z.ZodObject<{
     learnings: z.ZodDefault<z.ZodObject<{
         requireReview: z.ZodOptional<z.ZodBoolean>;
     }, z.core.$strict>>;
+    analyzers: z.ZodDefault<z.ZodObject<{
+        semgrep: z.ZodOptional<z.ZodBoolean>;
+    }, z.core.$strict>>;
     include: z.ZodDefault<z.ZodArray<z.ZodString>>;
     exclude: z.ZodDefault<z.ZodArray<z.ZodString>>;
     runtime: z.ZodOptional<z.ZodUnion<[z.ZodEnum<{

@@ -162,6 +162,21 @@ ocra 会跳过：二进制文件、疑似密钥文件（`.env`、私钥、证书
 
 `learnings.requireReview`（默认 `false`）：`ocra learn mine --propose` 开的 pull request 或 Merge Request 留给人来合并，而不是检查通过后自动合并（[CLI](./cli#通过-pull-request-写回)）。共享配置也可以设置它。
 
+## 分析器
+
+`analyzers.semgrep`（默认 `false`）：每次审查在被审查的文件上运行 [Semgrep](https://semgrep.dev/docs/)，把结果作为[待核实的证据](./cli#sarif-作为证据)交给审查员，而不是直接当作问题。共享配置也可以设置它。
+
+```json
+{ "analyzers": { "semgrep": true } }
+```
+
+- **运行审查的机器上要装有 Semgrep**（`pipx install semgrep`；已用 1.188.0 测试）。ocra 不会下载它。没装、扫描失败或超过两分钟时，审查照常进行，只是没有这份证据，报告的 `warnings` 里会说明。
+- **规则是 ocra 自己写的，随 CLI 一起发布**，所以由 CLI 的版本固定：用非字面量的值拼出的命令、被求值的代码、SQL 和 HTML，被关掉的证书校验，不安全的反序列化，以及弱哈希；覆盖 JavaScript 和 TypeScript、Python、Go、Java。规则 id 的形式是 `ocra.<语言>.<规则>`。配置不能添加规则。
+- **仓库里的任何东西都不能配置这次扫描。** Semgrep 拿到的是被审查文件的副本，放在它自己的目录里：仓库的 `.semgrepignore`、`nosemgrep` 注释和规则都不生效，审查不能读的文件（密钥路径）不会被复制，最多复制 500 个文件，每个最大 1 MB。
+- **它不访问网络**：只用本地规则，关闭用量统计和版本检查，环境里没有代理、token 或密钥。
+
+报告在 [`analyzerEvidence`](./cli#json-输出) 里列出它，附 Semgrep 的版本和交给审查员的结果数；pull request 或 Merge Request 的摘要在“覆盖范围和花费”里也会写明。`--plan` 不运行分析器。
+
 ## 任务跟踪系统
 
 `trackers` 通过你的跟踪系统的 MCP 服务器，从 Jira 或 TAPD 读取改动所提到的任务，与平台关联的 issue 一起交给审查员（[关联的任务](./how-it-works#关联的任务)）：
