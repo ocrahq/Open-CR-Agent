@@ -55,6 +55,7 @@ export function configuredOptions(run: ResolvedRun, args: ReviewArgs): Configure
       walkthrough:
         config.walkthrough ?? (args.pullRequest !== undefined || args.mergeRequest !== undefined),
       ...(args.fixes || config.fixes ? { fixes: true } : {}),
+      ...(args.formalChecks || config.formalChecks ? { formalChecks: true } : {}),
     },
     mode: {
       ...(run.ultra ? { ultra: true } : {}),

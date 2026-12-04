@@ -15,7 +15,7 @@ This page is for contributors; anything marked **(planned)** is not implemented.
 ## Pipeline
 
 ```
- Ingest → Select → Triage → Bundle → Matrix → Execute → Anchor → Filter → Verify → Judge → [Fix] → Report
+ Ingest → Select → Triage → Bundle → Matrix → Execute → Anchor → Filter → Verify → Judge → [Fix] → [Formal checks] → Report
                                    CLI delivery: write session artifacts, optionally publish and upload
 ```
 
@@ -32,7 +32,8 @@ This page is for contributors; anything marked **(planned)** is not implemented.
 | 9 | Verify | LLM | Fact-check each finding against the diff. Only findings the diff proves wrong are dropped; the rest are confirmed, uncertain or unchecked. |
 | 10 | Judge | top-tier LLM | Deduplicate across reviewers (each finding with its quoted code and verification), recalibrate severity, filter speculation and nitpicks, write the summary. The verdict is code (`judge/verdict.ts`). |
 | 11 | Fix (optional) | LLM + code | The fixer proposes replacements for anchored findings; code validates and keeps eligible suggestions ([ADR-0058](adr/0058-checked-fix-proposals.md)). |
-| 12 | Report | code | Assemble coverage, warnings, usage, verdict and findings. The CLI can publish the report through a VCS adapter and upload it separately. |
+| 12 | Formal checks (optional) | LLM + solver | For findings whose claim turns on an order of events or on one input, a model writes a small specification and a solver searches it for a counterexample, as changed and as fixed; a result that differs is attached as evidence and changes nothing else ([ADR-0089](adr/0089-formal-checks-as-finding-evidence.md)). |
+| 13 | Report | code | Assemble coverage, warnings, usage, verdict and findings. The CLI can publish the report through a VCS adapter and upload it separately. |
 
 Beside Execute, the writer (a standard-tier role) writes the walkthrough from the change request and the selected diff: an overview, the files grouped in reading order, and a sequence diagram when the flow crosses three or more components (`walkthrough/`, ADR-0047). Code decides which files there are and which diagram statements pass; a failure costs only the walkthrough. The judge also judges the configured pre-merge checks there, from the same inputs (`merge-checks/`, ADR-0054); a failure leaves them inconclusive.
 

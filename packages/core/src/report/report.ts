@@ -11,6 +11,7 @@ import type {
   Verdict,
 } from "../domain.js";
 import type { FixSummary } from "../fix/propose.js";
+import type { FormalCheckSummary } from "../formal/run.js";
 import type { JudgeDecisions } from "../judge/judge.js";
 import type { LearningUse } from "../knowledge/learning.js";
 import type { SkippedCell } from "../matrix/matrix.js";
@@ -206,6 +207,9 @@ export interface ReviewReport {
   // Which findings a fix was asked for, and why one was not kept; absent
   // when fixes were off (ADR-0058).
   fixes?: FixSummary;
+  // Which findings a formal check was asked for, and why one shows no
+  // result; absent when formal checks were off (ADR-0089).
+  formalChecks?: FormalCheckSummary;
   // What the change does, for its reviewers; absent when it was off or failed.
   walkthrough?: Walkthrough;
   // Each pre-merge check's outcome, in the order given; absent when none was given.

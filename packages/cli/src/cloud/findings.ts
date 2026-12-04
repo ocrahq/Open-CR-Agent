@@ -1,10 +1,13 @@
 import {
   FINGERPRINT,
+  MAX_CHECK_ASSUMPTIONS,
+  MAX_CHECKS,
   MAX_EVIDENCE,
   MAX_EVIDENCE_FIELD,
   MAX_FINDINGS,
   MAX_TOTAL_BYTES,
   redactField,
+  type SharedCheck,
   type SharedFinding,
   type SharedFix,
 } from "@open-cr-agent/cloud-contract";
@@ -81,6 +84,23 @@ function share(f: Finding): SharedFinding {
   if (facts.length > 0) {
     shared.evidence = facts.slice(0, MAX_EVIDENCE).map((e) => text(e, MAX_EVIDENCE_FIELD));
   }
+  const checks = (f.checks ?? []).flatMap((c): SharedCheck[] =>
+    c.outcome === "not_run"
+      ? []
+      : [
+          {
+            tool: c.tool,
+            outcome: c.outcome,
+            property: text(c.property, MAX_EVIDENCE_FIELD),
+            assumptions: c.assumptions
+              .slice(0, MAX_CHECK_ASSUMPTIONS)
+              .map((a) => text(a, MAX_EVIDENCE_FIELD)),
+            model: text(c.model),
+            ...(c.counterexample === undefined ? {} : { counterexample: text(c.counterexample) }),
+          },
+        ],
+  );
+  if (checks.length > 0) shared.checks = checks.slice(0, MAX_CHECKS);
   if (f.rule) shared.rule = { kind: f.rule.kind, id: f.rule.id };
   if (f.lowConfidence) shared.lowConfidence = true;
   if (redacted) shared.redacted = true;
@@ -106,5 +126,8 @@ function textBytes(f: SharedFinding): number {
     f.code ?? "",
     f.fix?.replacement ?? "",
     ...(f.evidence ?? []),
+    ...(f.checks ?? []).flatMap((c) =>
+      c ? [c.property, c.model, c.counterexample ?? "", ...(c.assumptions ?? [])] : [],
+    ),
   ].reduce((sum, s) => sum + Buffer.byteLength(JSON.stringify(s)), 0);
 }

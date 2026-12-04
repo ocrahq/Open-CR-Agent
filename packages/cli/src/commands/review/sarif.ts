@@ -2,6 +2,7 @@ import {
   coverageGaps,
   type Finding,
   type FindingFix,
+  type FormalCheck,
   isIncompleteReview,
   isUnfinished,
   type PriorFinding,
@@ -168,9 +169,24 @@ function fromFinding(f: Finding, index: ReadonlyMap<string, number>): SarifResul
       verification: f.verification ?? "unchecked",
       status: f.status === "unfixed" ? "unfixed" : "new",
       ...(f.lowConfidence ? { lowConfidence: true } : {}),
+      ...(f.checks?.length ? { checks: f.checks.map(check) } : {}),
       task: f.provenance.task,
       ...(f.provenance.model === undefined ? {} : { model: f.provenance.model }),
     },
+  };
+}
+
+// A solver's result beside the finding (ADR-0089). Its texts are a model's:
+// escaped like a message, since a viewer may render properties too.
+function check(c: FormalCheck) {
+  if (c.outcome === "not_run") return { tool: c.tool, outcome: c.outcome, reason: c.reason };
+  return {
+    tool: c.tool,
+    outcome: c.outcome,
+    property: plainText(c.property),
+    assumptions: c.assumptions.map(plainText),
+    model: plainText(c.model),
+    ...(c.counterexample === undefined ? {} : { counterexample: plainText(c.counterexample) }),
   };
 }
 

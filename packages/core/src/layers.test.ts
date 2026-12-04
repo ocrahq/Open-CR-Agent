@@ -39,6 +39,7 @@ const LAYERS: readonly (readonly string[])[] = [
     "verify/",
     "judge/",
     "fix/",
+    "formal/",
     "walkthrough/",
     "merge-checks/",
     "chat/",

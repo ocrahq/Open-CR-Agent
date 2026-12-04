@@ -45,7 +45,7 @@ describe("ocra init", () => {
       err: "",
       out: `Wrote .ocra/config.json: Anthropic models through ANTHROPIC_API_KEY, on the OpenCode runtime.
   Also found OPENROUTER_API_KEY; --provider picks another.
-  OpenCode makes the install about 175 MB; to switch to the 11 MB direct runtime later, see https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/manual/en/providers.mdx#choosing-the-runtime
+  OpenCode makes the install about 215 MB; to switch to the 11 MB direct runtime later, see https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/manual/en/providers.mdx#choosing-the-runtime
 
 Next:
   ocra review --plan    what a review would cover, without a model call
@@ -67,7 +67,7 @@ Next:
         "  The router picks among OpenRouter's free models, so quality varies: good for trying ocra, not for code you must keep private.\n" +
         "  Without credits on the account, OpenRouter allows few free requests a day; a large review may stop part way.\n",
     );
-    expect(result.out).not.toContain("175 MB");
+    expect(result.out).not.toContain("215 MB");
     const config = JSON.parse(read(dir, CONFIG));
     expect(config.runtime).toBe("direct");
     expect(config.models.top).toBe("router/openrouter/free");
@@ -97,7 +97,7 @@ Next:
       code: 0,
       err: "",
       out: `Wrote .ocra/config.json: Gemini models through GEMINI_API_KEY, on the OpenCode runtime.
-  OpenCode makes the install about 175 MB; to switch to the 11 MB direct runtime later, see https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/manual/en/providers.mdx#choosing-the-runtime
+  OpenCode makes the install about 215 MB; to switch to the 11 MB direct runtime later, see https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/manual/en/providers.mdx#choosing-the-runtime
 Wrote .github/workflows/ocra.yml: pull requests from members are reviewed on every push, anyone else's once each time a maintainer adds the ocra-review label.
 Wrote .github/workflows/ocra-commands.yml: a comment @ocra-cloud review by someone who can write reviews the pull request again, and ocra answers any other @ocra-cloud mention in its thread.
 

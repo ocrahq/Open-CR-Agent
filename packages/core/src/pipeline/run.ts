@@ -9,6 +9,7 @@ import { checkStage } from "./check-stage.js";
 import { executeStage, type StageContext } from "./execute-stage.js";
 import { filterStage } from "./filter-stage.js";
 import { fixStage } from "./fix-stage.js";
+import { formalStage } from "./formal-stage.js";
 import { mergeChecksStage } from "./merge-checks-stage.js";
 import { type ReviewHooks, type ReviewOptions, runSettings } from "./options.js";
 import { planReview } from "./plan.js";
@@ -18,7 +19,7 @@ import { walkthroughStage } from "./walkthrough-stage.js";
 // The library entry: plan (deterministic stages) → execute (one agent task
 // per cell, beside the walkthrough and the pre-merge checks) → filter
 // (memory, the previous review) → check (verify, which starts while tasks
-// still run, and judge) → fix → report. The `ocra`
+// still run, and judge) → fix → formal checks → report. The `ocra`
 // command is one caller. The manual's Embedding page says which options are
 // a contract.
 export function review(options: ReviewOptions): Promise<ReviewReport> {
@@ -62,6 +63,7 @@ export async function reviewWithHooks(given: ReviewOptions & ReviewHooks): Promi
   const filtered = await filterStage(executed, plan.prior.review, context);
   const checked = await checkStage(filtered, executed.early, context);
   const fixed = await fixStage(checked, context);
+  const formal = await formalStage(fixed, context);
   const assembled = assembleReport(
     { runId, reviewers },
     {
@@ -69,6 +71,7 @@ export async function reviewWithHooks(given: ReviewOptions & ReviewHooks): Promi
       filtered,
       checked,
       fixed,
+      formal,
       walkthrough: await walkthrough,
       mergeChecks: await mergeChecks,
     },

@@ -7,7 +7,7 @@ icon: Workflow
 按领域分工的审查员和一个负责协调的裁决者做判断；所有不能出错的步骤都交给确定性代码。
 
 ```text
-Ingest → Select → Triage → Bundle → Matrix → Execute → Anchor → Filter → Verify → Judge → [Fix] → Report
+Ingest → Select → Triage → Bundle → Matrix → Execute → Anchor → Filter → Verify → Judge → [Fix] → [Formal checks] → Report
 ```
 
 | 阶段 | 做什么 |
@@ -23,12 +23,28 @@ Ingest → Select → Triage → Bundle → Matrix → Execute → Anchor → Fi
 | **Verify** | standard 档位的模型对照每个文件的 diff 和附近代码核查问题，还会看到每条问题引用的代码里的名字在仓库其他地方的定义和用法。只有代码证明它错了才丢弃；拿不准或核查失败都保留。被丢弃的问题和原因写进报告。critical 问题还要过严重度这一关：只有核查在代码里看到 critical 级别的后果（真实使用会走到的路径上崩溃或宕机、数据丢失或损坏、可被利用的漏洞、密钥泄露）才保留 critical；后果更小的，例如构建或测试在合并前就会报出的问题、文档与代码不一致、死代码，降为 warning（[ADR-0088](https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/adr/0088-critical-needs-a-critical-consequence.md)）。核查判断问题在这次改动之前就已存在时，会标为*已有问题*（pre-existing），从不计入结论；设置 [`showPreExisting: false`](./configuration) 则不在报告里显示这类问题。 Verify 在审查任务还在运行时就开始：一个文件的所有审查任务结束后，它的问题立即核查，每条只核查一次，所以 Verify 确认的 critical 问题在审查结束前就已确定，并展示给正在观看这次运行的人（[ADR-0074](https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/adr/0074-early-findings.md)）。 |
 | **Judge** | 一次 top 档位的调用看到所有问题，连同审查员引用的代码和 Verify 是否确认了它：合并不同审查员对同一根因的报告，丢弃臆测和吹毛求疵，校准严重程度，写一段简短总结，每项调整在报告里附上原因。 |
 | **Fix** | 默认关闭，需要时开启（[`fixes`](./configuration)、`--fixes`）。对锚定在改动新增或保留的行上的问题（最多 30 行，每次运行最多 10 条，严重的优先），每个文件一次 `fixer` 角色（standard 档位）的调用，不带任何工具，给出正好替换这些行的代码，或者不给。代码只在以下条件都满足时才保留修复：这些行仍是问题在被审查的 head 上引用的内容；修复确实改动了它们；不含控制字符或双向文本字符；最多新增 20 行、4,000 个字符；tree-sitter 在打补丁后的文件里发现的语法错误不比之前多。没有语法文件（grammar）的语言不给修复，也不发调用。被拒绝的修复连同原因列在报告里，问题本身保持不变。保留下来的修复会成为[可提交的建议](./github#可提交的建议)，也可以在 [ocra Cloud](./cloud) 里提交。修复是模型给出的、能通过语法检查的提议，并未被证明正确：提交前请先看一遍。 |
+| **Formal checks** | 默认关闭，需要时开启（[`formalChecks`](./configuration)、`--formal-checks`）。对少数几条求解器能检验的问题，模型写一份很小的规约，Z3 在其中搜索反例。结果只是[问题旁的证据](#形式化检查)，不改变其他任何东西。 |
 
 ## 改动导读
 
 在 Pull Request 或 Merge Request 上，摘要评论带有一份改动导读，写给即将审查这次改动的人：几句话说明改动做了什么；把改动的文件按它们在改动中的作用分组，按建议阅读的顺序排列（默认折叠）；改动新增或修改了三个及以上组件之间的调用时，再附一张 Mermaid 时序图（默认折叠）。它是 `writer` 角色（standard 档位）的一次调用，与审查员同时进行，读取标题、描述、每个审查文件的文件名，以及在 24,000 个字符内放得下的补丁（从小到大）。每次审查都重新写，所以描述的是整个改动，而不只是增量审查看过的部分。
 
 模型只负责分组和描述：有哪些文件由 diff 决定（它编造的路径会被丢弃，漏掉的文件列在 *Other changes* 下）；时序图只有每一行都是普通的时序图语句时才显示，因此指令、链接、点击处理和标记都到不了页面上。调用失败或回答无效只会少一份导读并给出警告，不影响审查。[`.ocra/config.json`](./configuration) 中的 `walkthrough` 可以关闭它，也可以为本地审查打开，这时 JSON 报告里会带上它。
+
+## 形式化检查
+
+有些问题提出的是机器能检验的论断：两个交错的请求会丢失一次更新、循环多读了末尾之后的一个元素、被停用的 owner 仍然可以编辑。开启 [`formalChecks`](./configuration) 或 `--formal-checks` 后，ocra 会就这些论断询问求解器（[ADR-0089](https://github.com/ocrahq/Open-CR-Agent/blob/main/docs/adr/0089-formal-checks-as-finding-evidence.md)）。
+
+- **由代码挑选问题：** warning 及以上、不是低置信度，且文字里提到事件顺序（竞态、更新丢失、重复提交、加锁之前的检查）或单个输入的性质（边界、溢出、舍入、定价或权限规则）。每次运行最多 5 条，严重的优先。
+- **一次调用写出规约：** 用 `verifier` 角色（standard 档位），不带任何工具，依据问题、它引用的代码以及它的修复（如果有）。规约是一份很小的 SMT-LIB 模型，带一个开关 `fix_applied`，违例写成一个表达式；事件顺序写成有界的交错。模型也可以回答这个论断无法表达。
+- **Z3 运行两次：按改动后的代码，以及按修复后的代码。** 只有两次结果不同（一边有反例，另一边没有）才会展示。一份把所有情况都排除掉的规约同样能通过这个测试，所以 ocra 还会分别询问两边是否存在任何行为；没有反例的那一边如果没有任何行为，就什么都不展示。
+- **展示的内容**描述的是改动后的代码：`counterexample_found`（附输入或执行轨迹）、`no_counterexample`，或在规约带有假设时为 `holds_under_assumptions`。它出现在终端里的问题下、JSON 报告（`checks`）、SARIF（`properties.checks`）、GitHub 和 GitLab 上问题评论的折叠区（连同规约）；上传到 [ocra Cloud](./cloud) 的内容里也带着它，控制台暂时还不展示。没有运行的检查连同原因列在 `formalChecks.notRun` 下，别处不展示。
+
+检查只是证据，不是裁决：它不改变问题的严重程度和核实状态，也不改变结论和退出码。结果说的是求解器在模型写出的规约上发现了什么，并不保证规约与你的代码一致，所以规约总是和结果一起展示。
+
+规约属于[不可信的输入](./security#不可信的输入)。它只能声明、定义和断言；Z3 在单独的进程里运行，只能读取已安装的包，没有环境变量，限时 10 秒、内存 512 MB。这些调用计入[花费上限](./configuration)，但不占审查员的份额，用量记在 `verifier` 角色下。
+
+Z3 来自 `z3-solver` 包（WebAssembly，约 39 MB），是锁定到单一版本的可选依赖。[不装可选依赖](./installation#不装-opencode)的安装没有求解器：运行时会给出警告，不做任何检查。
 
 ## 合并前检查
 

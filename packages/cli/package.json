@@ -56,7 +56,8 @@
   },
   "optionalDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "@open-cr-agent/runtime-opencode": "0.30.0"
+    "@open-cr-agent/runtime-opencode": "0.30.0",
+    "z3-solver": "5.4.1"
   },
   "publishConfig": {
     "access": "public"

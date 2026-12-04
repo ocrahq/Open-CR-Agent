@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { CheckTool } from "./domain.js";
 export interface CodeMatch {
   path: string;
   line: number;
@@ -260,4 +261,25 @@ export interface AgentRuntime {
   // Throws a CompletionError carrying the usage of failed attempts.
   complete?(request: CompletionRequest, signal: AbortSignal): Promise<CompletionResult>;
   dispose?(): Promise<void>;
+}
+
+export type SolverInput =
+  | { tool: "smt"; script: string }
+  | { tool: "tlc"; module: string; config: string };
+
+// found: an assignment that satisfies the script, or a reachable state that
+// breaks the module's invariant, with it as the witness. none: there is
+// none; states: with TLC, how many distinct states it reached.
+export type SolverAnswer =
+  | { status: "found"; witness: string }
+  | { status: "none"; states?: number }
+  | { status: "failed"; reason: "timeout" | "solver_failed" };
+
+// Runs a solver on a specification a model wrote, which is untrusted: in a
+// child process without a shell, credentials or network use, under a time
+// and a memory limit. Never throws; a run that breaks answers "failed".
+export interface FormalChecker {
+  // The tools this machine can run.
+  tools(): Promise<readonly CheckTool[]>;
+  run(input: SolverInput, signal: AbortSignal): Promise<SolverAnswer>;
 }

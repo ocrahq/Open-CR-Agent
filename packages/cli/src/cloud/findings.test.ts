@@ -1,10 +1,12 @@
 import {
+  MAX_CHECK_ASSUMPTIONS,
   MAX_EVIDENCE,
   MAX_EVIDENCE_FIELD,
   MAX_FIELD,
   MAX_FINDINGS,
   MAX_TOTAL_BYTES,
   REDACTED,
+  sharedFindingSchema,
 } from "@open-cr-agent/cloud-contract";
 import type { Finding } from "@open-cr-agent/core";
 import { describe, expect, it } from "vitest";
@@ -179,5 +181,39 @@ describe("sharedFindings", () => {
     expect(findings.length).toBeGreaterThan(0);
     expect(left).toBe(40 - findings.length);
     expect(left).toBeGreaterThan(0);
+  });
+
+  it("sends the formal checks with a result, redacted and bounded, and none that did not run", () => {
+    const { findings } = sharedFindings({
+      findings: [
+        finding({
+          checks: [
+            { tool: "smt", outcome: "not_run", reason: "same_outcome" },
+            {
+              tool: "smt",
+              outcome: "counterexample_found",
+              property: "The token api_key=sk-live-0123456789abcdef never reaches the log.",
+              assumptions: Array.from({ length: 9 }, (_, n) => `assumption ${n}`),
+              model: "(declare-const fix_applied Bool)",
+              counterexample: "n -> 0",
+            },
+          ],
+        }),
+        finding({ checks: [{ tool: "smt", outcome: "not_run", reason: "timeout" }] }),
+      ],
+    });
+    expect(findings[0]?.checks).toEqual([
+      {
+        tool: "smt",
+        outcome: "counterexample_found",
+        property: `The token api_key=${REDACTED} never reaches the log.`,
+        assumptions: Array.from({ length: MAX_CHECK_ASSUMPTIONS }, (_, n) => `assumption ${n}`),
+        model: "(declare-const fix_applied Bool)",
+        counterexample: "n -> 0",
+      },
+    ]);
+    expect(findings[0]?.redacted).toBe(true);
+    expect(findings[1]).not.toHaveProperty("checks");
+    expect(sharedFindingSchema.parse(findings[0]).checks).toEqual(findings[0]?.checks);
   });
 });

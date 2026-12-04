@@ -88,6 +88,7 @@ try {
 | `mergeChecks` | 团队的[合并前检查](./how-it-works#合并前检查)（`{ id, instruction }[]`），在审查任务之外的一次 `judge` 调用中判断；报告的 `mergeChecks` 给出每条的结果 |
 | `stages.walkthrough` | 把[改动导读](./how-it-works#改动导读)写进 `report.walkthrough`（默认关闭；CLI 在 Pull Request 和 Merge Request 上开启） |
 | `stages.fixes`、`syntax` | 为问题给出经过检查的[修复](./how-it-works)（默认关闭）；`syntax` 是检查打补丁后的文件能否解析的 `SyntaxChecker`（`@open-cr-agent/code-graph` 的 `treeSitterSyntax()`），没有它就不给修复。报告的 `fixes` 列出为哪些问题请求了修复、修复为何没被保留 |
+| `stages.formalChecks`、`formalChecker` | 运行[形式化检查](./how-it-works#形式化检查)（默认关闭）；`formalChecker` 是一个 `FormalChecker`：说明本机有哪些求解器，并对一份规约运行其中一个；没有它就不运行。你的实现必须把规约当作不可信输入：独立的进程、不经过 shell、有时间和内存上限 |
 | `limits.contextWindow` | 本次运行可能调用的模型中最小的[上下文窗口](./providers#上下文窗口较小的模型)（token 数）：一个任务的 diff 不超过它的四分之一。CLI 根据声明的供应商设置 |
 | `limits.maxCostUsd`、`limits.maxTasks` | 花费上限（[`--max-cost-usd`](./cli)）和任务数上限；负数或 `NaN` 的上限、不是整数的任务数上限以 `CONFIG_INVALID` 拒绝 |
 | `mode.full` | 即使平台报告了上次审查以来的改动，也审查所有文件 |

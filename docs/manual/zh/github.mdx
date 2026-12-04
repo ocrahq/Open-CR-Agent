@@ -97,7 +97,7 @@ jobs:
 
 ### 运行时
 
-默认运行时 OpenCode 连同原生二进制文件，占 Action 所装 108 个包中的 97 个、175 MB 中的约 165 MB。如果 base 分支配置里的模型都在你声明的端点上，并且配置设了 `"runtime": "direct"`（[选择运行时](./providers#选择运行时)），设置 `opencode: false`（v0.3.0 新增），只装 11 个包。此时如果配置选的是 `opencode`，评审会在调用任何模型之前以退出码 `2` 停下，并说明缺了哪个包。
+默认运行时 OpenCode 连同原生二进制文件，占 Action 所装 111 个包中的 97 个、215 MB 中的约 165 MB。如果 base 分支配置里的模型都在你声明的端点上，并且配置设了 `"runtime": "direct"`（[选择运行时](./providers#选择运行时)），设置 `opencode: false`（v0.3.0 新增），只装 11 个包。此时如果配置选的是 `opencode`，评审会在调用任何模型之前以退出码 `2` 停下，并说明缺了哪个包。
 
 ```yaml
       - uses: ocrahq/Open-CR-Agent@<commit> # v0.29.1
@@ -112,6 +112,7 @@ jobs:
 ## 会发布什么
 
 - **行内评论**：落在 diff 内的问题，标明已核实、未核实或未核查，放在同一个 `COMMENT` 评审里；[`minInlineSeverity` 和 `maxInlineComments`](./configuration#行内评论) 可以少发一些，其余列在摘要里。ocra 从不批准 PR。设置 `github.requestChanges` 后，结论为 `significant_concerns` 时请求修改一次；之后的结论不再阻塞或这个 commit 被放行时撤回（dismiss）。
+- **折叠的形式化检查**，位于问题的行内评论下（开启 [`formalChecks`](./configuration) 或 `--formal-checks` 时）：求解器的结果、性质、反例（如果有）和规约（见[形式化检查](./how-it-works#形式化检查)）。它只是证据，不改变问题，也不改变结论。
 - **一个 `ocra review` 检查项**，挂在头提交上（v0.27.0 新增）：审查进行时显示进行中，结束后标题是结论和各级问题数，Details 里按严重程度从高到低列出全部问题的一张表。批准时为通过，其余为中性，所以它本身永远不会让必需检查失败；审查被中断或失败时以“已取消”结束并写明原因。工作流权限里需要 `checks: write`（GitHub App 则需要 Checks 读写）；没有这项权限时审查照常发布，只多一条警告。
 - **一条摘要评论**，在原处更新：结论、总结、[改动导读](./how-it-works#改动导读)、[合并前检查](./how-it-works#合并前检查)的结果、diff 之外的问题、已修复的问题、覆盖范围、花费和运行 id。它写明没审到的文件数、是否达到花费上限，并列出只审查了一部分的文件（审查员用完步数或停下）以及该怎么做。
 

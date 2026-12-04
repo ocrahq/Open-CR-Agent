@@ -40,6 +40,7 @@ const SETTINGS = {
   maxInlineComments: shape.maxInlineComments,
   linkedTasks: shape.linkedTasks,
   fixes: shape.fixes,
+  formalChecks: shape.formalChecks,
   sampling: shape.sampling,
   include: shape.include,
   exclude: shape.exclude,

@@ -35,7 +35,7 @@ CLI 和 GitHub Action 不需要 ocra 账号。[ocra Cloud](docs/manual/zh/cloud.
 </picture>
 
 ```
- Ingest → Select → Triage → Bundle → Matrix → Execute → Anchor → Filter → Verify → Judge → [Fix] → Report
+ Ingest → Select → Triage → Bundle → Matrix → Execute → Anchor → Filter → Verify → Judge → [Fix] → [Formal checks] → Report
 ```
 
 文件筛选、审查任务分配、行号定位和最终结论由代码决定。模型可协助给大型改动分组、调查并核查问题、去重和定级，也可在启用时提出修复建议。GitHub 和 GitLab 适配器可以发布最终报告。
@@ -77,7 +77,7 @@ ocra review --pr 42 --publish                # GitHub Pull Request，以评审�
 ocra review --mr 7 --publish                 # GitLab Merge Request
 ```
 
-`direct` 运行时可以不装默认的可选依赖 OpenCode：安装体积从 175 MB 降到 11 MB（[安装](docs/manual/zh/installation.mdx#不装-opencode)）。更多：[快速上手](docs/manual/zh/quickstart.mdx)、[模型供应商](docs/manual/zh/providers.mdx)（包括你自己的 OpenAI 兼容端点）。
+`direct` 运行时可以不装默认的可选依赖 OpenCode：安装体积从 215 MB 降到 11 MB（[安装](docs/manual/zh/installation.mdx#不装-opencode)）。更多：[快速上手](docs/manual/zh/quickstart.mdx)、[模型供应商](docs/manual/zh/providers.mdx)（包括你自己的 OpenAI 兼容端点）。
 
 ## 在 CI 里
 
@@ -157,7 +157,7 @@ CI 绝不能把不完整的审查（`3`）当成通过。结论是模型给出�
 { "rules": [{ "path": "api/**", "rule": "Handlers must check tenant ownership." }] }
 ```
 
-另外：`extends` 通过 https 共享配置；`--config <file>` 改为读取你自己的文件而不是仓库里的；`.ocra/learnings/*.md` 存放团队从以往改动中学到的东西，每个任务拿到适用于它那些文件的条目，选取不经过模型（[审查规则](docs/manual/zh/rules.mdx#ocralearnings)）；`ocra learn mine` 从历史里的修复提交、`ocra learn feedback` 从已接受的问题、`ocra learn import` 从事故复盘和规范、`ocra learn remember` 从 PR 上的 `@ocra-cloud remember` 备注起草它们，每条调用一次 helper 模型，`--propose` 把它们开成检查通过后自动合并的 GitHub pull request 或 GitLab Merge Request，设了 `learnings.requireReview` 则留给人合并，Action 的 `learn` 输入可以定时或在 `@ocra-cloud remember` 评论时运行它们（[CLI](docs/manual/zh/cli.mdx#ocra-learn)）；`ocra fix` 为审查已经报告的一条问题写一个经过检查的修复，只打印、从不提交，ocra Cloud 用它为存储的问题提供修复（[CLI](docs/manual/zh/cli.mdx#ocra-fix)）；`ocra ship`（Beta）把分支推进到可以合并：审查分支，修复其中的严重问题和警告，提交和推送前各留 3 秒可以取消，开一个草稿，然后对草稿失败的检查和冲突逐轮修复，直到它合并或关闭，从不批准、合并或强制推送（[CLI](docs/manual/zh/cli.mdx#ocra-ship)）；`ocra memory` 让已接受的问题不再报告；`ocra metrics` 汇总运行、成本和问题。`ocra login` / `logout` / `whoami` 连接 ocra Cloud（开发中）：你的[账户设置](docs/manual/zh/configuration.mdx#账户设置)放在仓库配置之下生效，从不涉及供应商和插件；只有账户开启、且本机是在开启期间登录的，才上传问题，并先脱敏密钥（[CLI](docs/manual/zh/cli.mdx#ocra-loginocra-logoutocra-whoami)）。全部配置项：[配置](docs/manual/zh/configuration.mdx)、[审查规则](docs/manual/zh/rules.mdx)。
+另外：`extends` 通过 https 共享配置；`--config <file>` 改为读取你自己的文件而不是仓库里的；`.ocra/learnings/*.md` 存放团队从以往改动中学到的东西，每个任务拿到适用于它那些文件的条目，选取不经过模型（[审查规则](docs/manual/zh/rules.mdx#ocralearnings)）；`ocra learn mine` 从历史里的修复提交、`ocra learn feedback` 从已接受的问题、`ocra learn import` 从事故复盘和规范、`ocra learn remember` 从 PR 上的 `@ocra-cloud remember` 备注起草它们，每条调用一次 helper 模型，`--propose` 把它们开成检查通过后自动合并的 GitHub pull request 或 GitLab Merge Request，设了 `learnings.requireReview` 则留给人合并，Action 的 `learn` 输入可以定时或在 `@ocra-cloud remember` 评论时运行它们（[CLI](docs/manual/zh/cli.mdx#ocra-learn)）；`ocra fix` 为审查已经报告的一条问题写一个经过检查的修复，只打印、从不提交，ocra Cloud 用它为存储的问题提供修复（[CLI](docs/manual/zh/cli.mdx#ocra-fix)）；`formalChecks: true`（或 `--formal-checks`）就取决于事件顺序或单个输入的问题询问 Z3 求解器，把反例或没有反例作为证据附在问题上，从不改变结论（[工作原理](docs/manual/zh/how-it-works.mdx#形式化检查)）；`ocra ship`（Beta）把分支推进到可以合并：审查分支，修复其中的严重问题和警告，提交和推送前各留 3 秒可以取消，开一个草稿，然后对草稿失败的检查和冲突逐轮修复，直到它合并或关闭，从不批准、合并或强制推送（[CLI](docs/manual/zh/cli.mdx#ocra-ship)）；`ocra memory` 让已接受的问题不再报告；`ocra metrics` 汇总运行、成本和问题。`ocra login` / `logout` / `whoami` 连接 ocra Cloud（开发中）：你的[账户设置](docs/manual/zh/configuration.mdx#账户设置)放在仓库配置之下生效，从不涉及供应商和插件；只有账户开启、且本机是在开启期间登录的，才上传问题，并先脱敏密钥（[CLI](docs/manual/zh/cli.mdx#ocra-loginocra-logoutocra-whoami)）。全部配置项：[配置](docs/manual/zh/configuration.mdx)、[审查规则](docs/manual/zh/rules.mdx)。
 `ocra mcp` 让 Claude Code、Cursor、Codex 这类编码 agent 通过 Model Context Protocol 请求审查，审查方式与 `ocra review` 相同（[ocra mcp](docs/manual/zh/mcp.mdx)）；`ocra serve` 通过 HTTP 为编辑器和脚本做同样的事（[ocra serve](docs/manual/zh/serve.mdx)）。
 `ocra graph` 生成一个提交的代码图，按文件增量更新，`ocra review --graph` 从中查找调用方（[CLI](docs/manual/zh/cli.mdx#ocra-graph)）。
 

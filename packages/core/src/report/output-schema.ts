@@ -3,6 +3,8 @@ import { EFFORT_LEVELS } from "../agent/settings.js";
 import { INCOMPLETE_ENDINGS, MODEL_TIERS, QUOTA_STOPS } from "../contracts.js";
 import {
   anchorMethodSchema,
+  checkSkipSchema,
+  checkToolSchema,
   riskTierSchema,
   severitySchema,
   verdictSchema,
@@ -74,6 +76,24 @@ const fixSchema = z
   })
   .refine((f) => f.endLine >= f.startLine, { message: "endLine is before startLine" });
 
+// What a solver found about a finding's claim (ADR-0089). not_run: nothing
+// is shown, for the reason given.
+const formalCheckSchema = z.discriminatedUnion("outcome", [
+  z.strictObject({
+    tool: checkToolSchema,
+    outcome: z.enum(["counterexample_found", "no_counterexample", "holds_under_assumptions"]),
+    property: z.string(),
+    assumptions: z.array(z.string()),
+    model: z.string(),
+    counterexample: z.string().exactOptional(),
+  }),
+  z.strictObject({
+    tool: checkToolSchema,
+    outcome: z.literal("not_run"),
+    reason: checkSkipSchema,
+  }),
+]);
+
 const outputFindingSchema = z.strictObject({
   fingerprint: z.string(),
   reviewer: z.string(),
@@ -89,6 +109,7 @@ const outputFindingSchema = z.strictObject({
   suggestion: z.string().exactOptional(),
   fix: fixSchema.exactOptional(),
   evidence: z.array(z.string()),
+  checks: z.array(formalCheckSchema).exactOptional(),
   rule: z.strictObject({ kind: z.enum(["rule", "learning"]), id: z.string() }).exactOptional(),
   code: z.string(),
   lowConfidence: z.literal(true).exactOptional(),
@@ -266,6 +287,19 @@ export const reportOutputSchema = z.strictObject({
       proposed: z.int().nonnegative(),
       rejected: z.array(
         z.strictObject({ fingerprint: z.string(), reason: z.enum(FIX_REJECTIONS) }),
+      ),
+    })
+    .exactOptional(),
+  formalChecks: z
+    .strictObject({
+      asked: z.int().nonnegative(),
+      shown: z.int().nonnegative(),
+      notRun: z.array(
+        z.strictObject({
+          fingerprint: z.string(),
+          tool: checkToolSchema,
+          reason: checkSkipSchema,
+        }),
       ),
     })
     .exactOptional(),

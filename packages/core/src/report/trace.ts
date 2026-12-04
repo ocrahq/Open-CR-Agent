@@ -1,6 +1,6 @@
 import { emptyUsage } from "../agent/usage.js";
 import type { AttemptRecord, Usage } from "../contracts.js";
-import type { Finding, Severity } from "../domain.js";
+import type { CheckOutcome, CheckSkip, CheckTool, Finding, Severity } from "../domain.js";
 import type { JudgeDecisions } from "../judge/judge.js";
 import type { ReviewEvent, ReviewReport, ReviewStage, TaskStatus } from "./report.js";
 
@@ -92,6 +92,8 @@ export interface TraceFinding {
   reason?: string;
   mergedInto?: string;
   recalibrated?: { from: Severity; to: Severity; reason: string };
+  // Each formal check tried on it and how it ended (ADR-0089).
+  checks?: { tool: CheckTool; outcome: CheckOutcome; reason?: CheckSkip }[];
 }
 
 interface Reported {
@@ -286,7 +288,10 @@ export class TraceRecorder {
 
 function findingFields(
   f: Finding,
-): Pick<TraceFinding, "fingerprint" | "reviewer" | "severity" | "file" | "line" | "title"> {
+): Pick<
+  TraceFinding,
+  "fingerprint" | "reviewer" | "severity" | "file" | "line" | "title" | "checks"
+> {
   return {
     fingerprint: f.fingerprint,
     reviewer: f.reviewer,
@@ -294,6 +299,15 @@ function findingFields(
     file: f.file,
     ...(f.lineRange ? { line: f.lineRange.start } : {}),
     title: f.title,
+    ...(f.checks?.length
+      ? {
+          checks: f.checks.map((c) => ({
+            tool: c.tool,
+            outcome: c.outcome,
+            ...(c.outcome === "not_run" ? { reason: c.reason } : {}),
+          })),
+        }
+      : {}),
   };
 }
 

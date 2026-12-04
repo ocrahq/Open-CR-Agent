@@ -153,6 +153,9 @@
     "fixes": {
       "type": "boolean"
     },
+    "formalChecks": {
+      "type": "boolean"
+    },
     "linkedTasks": {
       "type": "boolean"
     },

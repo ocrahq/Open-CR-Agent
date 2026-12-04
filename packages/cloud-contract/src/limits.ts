@@ -10,7 +10,11 @@ export const MAX_FIELD = 4_096;
 export const MAX_EVIDENCE = 5;
 /** Characters kept of one evidence entry. */
 export const MAX_EVIDENCE_FIELD = 300;
-/** The text of one review's shared findings: title, body, suggestion, code, fix and evidence. */
+/** Formal checks kept per shared finding (ADR-0089). */
+export const MAX_CHECKS = 2;
+/** Assumptions kept per formal check. */
+export const MAX_CHECK_ASSUMPTIONS = 6;
+/** The text of one review's shared findings: title, body, suggestion, code, fix, evidence and checks. */
 export const MAX_TOTAL_BYTES = 262_144;
 /** Characters of a rule's text: an account's rule, and a rule's text in an upload. */
 export const MAX_RULE_TEXT = 2_000;

@@ -31,6 +31,34 @@ export const VERIFICATIONS = ["confirmed", "uncertain", "unchecked"] as const;
 export const verificationSchema = z.enum(VERIFICATIONS);
 export type Verification = z.infer<typeof verificationSchema>;
 
+/** The solvers of a formal check (ADR-0089). */
+export const CHECK_TOOLS = ["smt", "tlc"] as const;
+export const checkToolSchema = z.enum(CHECK_TOOLS);
+export type CheckTool = z.infer<typeof checkToolSchema>;
+
+/** What a formal check found of the code as changed; not_run shows nothing. */
+export const CHECK_OUTCOMES = [
+  "counterexample_found",
+  "no_counterexample",
+  "holds_under_assumptions",
+  "not_run",
+] as const;
+export const checkOutcomeSchema = z.enum(CHECK_OUTCOMES);
+export type CheckOutcome = z.infer<typeof checkOutcomeSchema>;
+
+/** Why a formal check shows nothing. */
+export const CHECK_SKIPS = [
+  "call_failed",
+  "inexpressible",
+  "invalid_model",
+  "solver_failed",
+  "timeout",
+  "vacuous",
+  "same_outcome",
+] as const;
+export const checkSkipSchema = z.enum(CHECK_SKIPS);
+export type CheckSkip = z.infer<typeof checkSkipSchema>;
+
 /** Where a review ran. */
 export const REVIEW_SOURCES = ["local", "github", "gitlab"] as const;
 export const reviewSourceSchema = z.enum(REVIEW_SOURCES);

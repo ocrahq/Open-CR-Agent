@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import type { AppliedSampling, Usage } from "../contracts.js";
-import type { ChangeRequest, Finding, PriorFinding } from "../domain.js";
+import type { ChangeRequest, Finding, FormalCheck, PriorFinding } from "../domain.js";
 import type { JudgeDecisions } from "../judge/judge.js";
 import type { LearningUse } from "../knowledge/learning.js";
 import type { SkippedCell } from "../matrix/matrix.js";
@@ -63,6 +63,14 @@ export function toReportOutput(report: ReviewReport): ReportOutput {
       asked,
       proposed,
       rejected: rejected.map(({ fingerprint, reason }) => ({ fingerprint, reason })),
+    };
+  }
+  if (report.formalChecks) {
+    const { asked, shown, notRun } = report.formalChecks;
+    output.formalChecks = {
+      asked,
+      shown,
+      notRun: notRun.map(({ fingerprint, tool, reason }) => ({ fingerprint, tool, reason })),
     };
   }
   if (report.walkthrough) output.walkthrough = outputWalkthrough(report.walkthrough);
@@ -159,6 +167,7 @@ function outputFinding(f: Finding): OutputFinding {
       replacement: f.fix.replacement,
     };
   }
+  if (f.checks?.length) output.checks = f.checks.map(outputCheck);
   if (f.lowConfidence) output.lowConfidence = true;
   if (f.preExisting) output.preExisting = true;
   output.provenance =
@@ -166,6 +175,18 @@ function outputFinding(f: Finding): OutputFinding {
       ? { task: f.provenance.task }
       : { task: f.provenance.task, model: f.provenance.model };
   return output;
+}
+
+function outputCheck(c: FormalCheck): NonNullable<OutputFinding["checks"]>[number] {
+  if (c.outcome === "not_run") return { tool: c.tool, outcome: c.outcome, reason: c.reason };
+  return {
+    tool: c.tool,
+    outcome: c.outcome,
+    property: c.property,
+    assumptions: [...c.assumptions],
+    model: c.model,
+    ...(c.counterexample === undefined ? {} : { counterexample: c.counterexample }),
+  };
 }
 
 function outputRefuted(r: RefutedFinding): Output<"refuted">[number] {

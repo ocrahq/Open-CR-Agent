@@ -85,6 +85,57 @@ export interface FindingFix {
   replacement: string;
 }
 
+// A formal check of one finding's claim (ADR-0089): a model of the code, in
+// a solver's language, asked whether the property the finding says is broken
+// can be broken. Evidence beside the finding, never part of the verdict.
+export const CHECK_TOOLS = ["smt", "tlc"] as const;
+export const checkToolSchema = z.enum(CHECK_TOOLS);
+export type CheckTool = z.infer<typeof checkToolSchema>;
+
+// What the solver said of the code as changed. not_run: nothing was shown,
+// for the reason given.
+export const CHECK_OUTCOMES = [
+  "counterexample_found",
+  "no_counterexample",
+  "holds_under_assumptions",
+  "not_run",
+] as const;
+const checkOutcomeSchema = z.enum(CHECK_OUTCOMES);
+export type CheckOutcome = z.infer<typeof checkOutcomeSchema>;
+
+// inexpressible: the model said the claim does not fit the tool.
+// invalid_model: its specification broke the rules of ./smt.ts or ./tla.ts.
+// vacuous: the code as changed or as fixed has no behaviour in the model.
+// same_outcome: the fix did not change what the solver found.
+export const CHECK_SKIPS = [
+  "call_failed",
+  "inexpressible",
+  "invalid_model",
+  "solver_failed",
+  "timeout",
+  "vacuous",
+  "same_outcome",
+] as const;
+export const checkSkipSchema = z.enum(CHECK_SKIPS);
+export type CheckSkip = z.infer<typeof checkSkipSchema>;
+
+export type ShownOutcome = Exclude<CheckOutcome, "not_run">;
+
+export interface ShownCheck {
+  tool: CheckTool;
+  outcome: ShownOutcome;
+  // What must hold, in one sentence.
+  property: string;
+  // What the model takes for granted about the code it does not show.
+  assumptions: string[];
+  // The specification as the solver read it.
+  model: string;
+  // The input or the order of events that breaks the property.
+  counterexample?: string;
+}
+
+export type FormalCheck = ShownCheck | { tool: CheckTool; outcome: "not_run"; reason: CheckSkip };
+
 export interface Finding extends ReportedFinding {
   id: string;
   fingerprint: string;
@@ -99,6 +150,9 @@ export interface Finding extends ReportedFinding {
   // Absent when the finding is not anchored to lines.
   quote?: QuoteSignature;
   fix?: FindingFix;
+  // What a solver found about the claim (ADR-0089): evidence, which nothing
+  // that decides the verdict reads.
+  checks?: FormalCheck[];
   // Set by Verify; absent before it runs, which counts as "unchecked".
   verification?: Verification;
   // Verify found the problem already in the code the change touches: the

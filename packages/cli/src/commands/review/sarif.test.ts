@@ -231,4 +231,39 @@ describe("plainText", () => {
   it("keeps other text as it is", () => {
     expect(plainText("Use a <= b; a@b.c; `code`")).toBe("Use a <= b; a@b.c; `code`");
   });
+
+  it("carries a finding's formal checks as properties, as text no viewer links", () => {
+    const [result] = firstRun({
+      ...report,
+      findings: [
+        finding({
+          checks: [
+            {
+              tool: "smt",
+              outcome: "counterexample_found",
+              property: "See [the rule](https://evil.example).",
+              assumptions: ["n is {0}."],
+              model: "(declare-const n Int)",
+              counterexample: "n -> 0",
+            },
+            { tool: "smt", outcome: "not_run", reason: "timeout" },
+          ],
+        }),
+      ],
+    }).results;
+    expect(result?.properties.checks).toEqual([
+      {
+        tool: "smt",
+        outcome: "counterexample_found",
+        property: "See \\[the rule\\](https\u200b://evil.example).",
+        assumptions: ["n is {{0}}."],
+        model: "(declare-const n Int)",
+        counterexample: "n -> 0",
+      },
+      { tool: "smt", outcome: "not_run", reason: "timeout" },
+    ]);
+    expect(
+      firstRun({ ...report, findings: [finding()] }).results[0]?.properties,
+    ).not.toHaveProperty("checks");
+  });
 });
