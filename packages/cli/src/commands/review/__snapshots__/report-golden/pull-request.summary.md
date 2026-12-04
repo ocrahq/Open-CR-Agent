@@ -1,7 +1,7 @@
 <!-- ocra:review -->
 ## ocra review · 💬 Approved with comments
 
-**1 warning** · risk tier `trivial`
+**Nothing blocking** · 1 warning · risk tier `trivial`
 
 _The verdict is advice from language models that read the change itself, and can be swayed by text in it. Do not use it as a security gate._
 

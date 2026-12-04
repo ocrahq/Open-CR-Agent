@@ -80,6 +80,15 @@ describe("GitHubAdapter", () => {
     expect(comment?.body).toMatch(/\n\n```suggestion\nconst ok = true;\nreturn ok;\n```$/);
   });
 
+  it("says what the review found, by severity, above its inline comments", async () => {
+    const { calls, fetchImpl } = fakeGitHub();
+    await adapter(fetchImpl).publish(report([finding(A, true)]));
+    const review = calls.find((c) => c.path === "/pulls/7/reviews");
+    expect((review?.body as { body: string } | undefined)?.body).toBe(
+      "ocra: 1 warning. The summary comment has the verdict and what is still open.",
+    );
+  });
+
   it("updates its own summary and does not repeat inline comments", async () => {
     const previous = {
       id: 99,

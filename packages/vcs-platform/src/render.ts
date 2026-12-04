@@ -11,10 +11,11 @@ import {
   type Severity,
   type Verification,
 } from "@open-cr-agent/core";
-import { SEVERITIES, whollyUnreviewedCount } from "@open-cr-agent/core/internal";
+import { whollyUnreviewedCount } from "@open-cr-agent/core/internal";
 import { byline } from "./byline.js";
 import { incompleteNotes } from "./incomplete-notes.js";
 import { safeMarkdown } from "./neutralize.js";
+import { standingLine } from "./standing.js";
 import { type ReviewState, SUMMARY_MARKER, writeState } from "./state.js";
 import { type SuggestionFence, suggestionBlock } from "./suggestion.js";
 
@@ -187,14 +188,14 @@ export function renderSummary({
   const lines = [
     ...verdictSection(report, text, gaps.nothingReviewed),
     ...scopeNote(report),
-    ...walkthroughSection(report.walkthrough),
-    ...mergeChecksSection(report.mergeChecks),
     ...incompleteNotes(report, text, gaps.incomplete, missed),
-    ...unattributedNote(unattributed),
+    ...mergeChecksSection(report.mergeChecks),
     ...outsideDiff(report, commented),
     ...heldInline(report, commented),
-    ...memoryNotes(report.remembered),
     ...rereviewSections(report.rereview),
+    ...unattributedNote(unattributed),
+    ...memoryNotes(report.remembered),
+    ...walkthroughSection(report.walkthrough),
     ...coverageAndCost(report, missed),
   ];
   const markdown = lines.join("\n");
@@ -205,8 +206,9 @@ export function renderSummary({
   );
 }
 
-// The heading, the judge's summary and one line of counts: what the review
-// found is said once, and the findings themselves are on the diff.
+// The heading, whether anything blocks, then the judge's summary: what the
+// merge waits on is answered before anything is explained, and the findings
+// themselves are on the diff.
 function verdictSection(
   report: ReviewReport,
   text: PlatformText,
@@ -216,33 +218,17 @@ function verdictSection(
   return [
     SUMMARY_MARKER,
     `## ${byline(report.agent)} review · ${headline(report, nothingReviewed)}`,
-    ...(summary === "" ? [] : ["", safeMarkdown(summary, { startsLine: true })]),
-    ...overrideNote(report, text),
     "",
-    countsLine(report),
+    standingLine(report, nothingReviewed),
+    ...overrideNote(report, text),
+    ...(summary === "" ? [] : ["", safeMarkdown(summary, { startsLine: true })]),
   ];
-}
-
-// "2 criticals", "1 warning": the severities that have findings, most severe first.
-export function severityCounts(findings: readonly Finding[]): string[] {
-  return SEVERITIES.flatMap((severity) => {
-    const n = findings.filter((f) => f.severity === severity).length;
-    return n === 0 ? [] : [`${n} ${severity}${n === 1 ? "" : "s"}`];
-  });
-}
-
-function countsLine(report: ReviewReport): string {
-  const counts = severityCounts(report.findings);
-  const tier = `risk tier \`${report.tier}\``;
-  return counts.length === 0
-    ? `Risk tier \`${report.tier}\``
-    : `**${counts.join(", ")}** · ${tier}`;
 }
 
 const MAX_LISTED_FILES = 10;
 
-// The overview is read first; the file groups and the diagram are there for
-// whoever wants them before the diff, so they are folded.
+// After what the review found: the overview describes the change, and the
+// file groups and the diagram are folded for whoever wants them before the diff.
 function walkthroughSection(walkthrough: ReviewReport["walkthrough"]): string[] {
   if (!walkthrough) return [];
   const files = walkthrough.groups.reduce((n, g) => n + g.files.length, 0);

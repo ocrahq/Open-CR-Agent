@@ -11,4 +11,5 @@ export {
 } from "./http.js";
 export { safeMarkdown } from "./neutralize.js";
 export { renderSummary } from "./render.js";
+export { severityCounts } from "./standing.js";
 export { MAX_WRITTEN_STATE_CHARS, readState, SUMMARY_MARKER, writeState } from "./state.js";

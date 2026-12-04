@@ -1,9 +1,9 @@
 <!-- ocra:review -->
 ## ocra review · ⏸️ Not reviewed
 
-Nothing was reviewed: 1 review task(s) failed. The first error: model unavailable
-
 Risk tier `trivial`
+
+Nothing was reviewed: 1 review task(s) failed. The first error: model unavailable
 
 **Incomplete:** 2 selected file(s) were not reviewed. They are listed under Coverage and cost, and the next review of this pull request includes them.
 
