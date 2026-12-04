@@ -24,9 +24,29 @@ describe("parseJsonAnswer", () => {
     });
   });
 
+  it("prefers a fenced answer, then the longest value, then the first tie", () => {
+    expect(parseJsonAnswer('{"outside":"longer"}\n```json\n[1]\n```')).toEqual([1]);
+    expect(parseJsonAnswer("[1] [222] [333] [4]")).toEqual([222]);
+  });
+
+  it("retains a nested answer inside malformed prose", () => {
+    const value = { nested: [{ text: 'a "quote", a bracket ] and a backslash \\' }] };
+    expect(parseJsonAnswer(`[broken [mismatch} then { ${JSON.stringify(value)}`)).toEqual(value);
+  });
+
+  it("recovers a complete answer after a long run of unclosed brackets", () => {
+    const answer = `${"[".repeat(60_000)}{"ok":true}`;
+    const start = performance.now();
+    expect(parseJsonAnswer(answer)).toEqual({ ok: true });
+    expect(performance.now() - start).toBeLessThan(2_000);
+  });
+
   it("rejects bracketed prose that holds no JSON", () => {
     expect(() => parseJsonAnswer("See [the docs] and {this}.")).toThrow(
-      "the model's JSON did not parse",
+      expect.objectContaining({
+        code: "RUNTIME_INVALID_OUTPUT",
+        message: "the model's JSON did not parse",
+      }),
     );
   });
 

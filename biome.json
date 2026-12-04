@@ -31,6 +31,7 @@
   "linter": {
     "rules": {
       "preset": "recommended",
+      "suspicious": { "noFocusedTests": "error", "noSkippedTests": "error" },
       "style": {
         "noDefaultExport": "error",
         "noParameterProperties": "error",
@@ -45,6 +46,10 @@
   },
   "plugins": ["./biome-plugins/error-casts.grit"],
   "overrides": [
+    {
+      "includes": ["packages/*/src/index.ts"],
+      "linter": { "rules": { "performance": { "noReExportAll": "error" } } }
+    },
     {
       "includes": ["vitest.config.ts", "commitlint.config.mjs"],
       "linter": {

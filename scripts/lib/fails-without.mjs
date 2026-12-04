@@ -28,7 +28,7 @@ export function failsWithoutVerdict(status, log) {
     };
   }
   // A test that cannot load (it imports what the change adds) proves nothing
-  // about the old behaviour (AGENTS.md).
+  // about the old behaviour.
   if (LOAD_FAILURE.test(log) && !ASSERTION.test(log)) {
     return {
       ok: false,

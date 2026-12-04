@@ -11,7 +11,7 @@ updates:
       default-days: 7
     open-pull-requests-limit: 5
     # OpenCode is pinned on purpose: a new version can add tools or change the
-    # step loop, so it is bumped by hand with a security review (AGENTS.md).
+    # step loop, so it is bumped by hand with a security review.
     ignore:
       - dependency-name: opencode-ai
       - dependency-name: "@opencode-ai/sdk"

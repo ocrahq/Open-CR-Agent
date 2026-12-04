@@ -1,5 +1,5 @@
 # The paid comparison a prompt, rule or stage change needs before it merges
-# (AGENTS.md, Change checklist), started by hand on the branch of the change:
+# (see CONTRIBUTING.md), started by hand on the branch of the change:
 # the golden tier reviewed by the base's build and by this branch's, the same
 # models and configuration on both sides, then `ocra-eval compare`.
 # It needs the maintainer's key as the repository secret ANTHROPIC_API_KEY.

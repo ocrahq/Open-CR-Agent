@@ -16,16 +16,12 @@ A pull request gets its result in under 1 minute at the median and under 2 minut
 ## Rules that outrank speed
 
 - **The full suite runs before anything reaches `main`.** A pull request may run less only once a merge queue runs everything; until then every pull request runs every check.
-- **Never hide a failure.** No retries, wider timeouts or skipped tests. A check that needs a retry has a bug: find it.
+- **Never hide a failure.** Investigate retries and timeout increases. A check that needs a retry has a bug: find it.
 - **Never check less.** Lint rules and required checks only stay or grow.
 
-## Budgets in CI
+## Interpreting the budget check
 
-`.github/ci-budgets.json` holds each job's ceiling for setup and for running, in seconds; the `budget` job, last in `ci.yml`, reads the run's jobs (`scripts/ci-budget.mjs`) and fails when one went over a ceiling it also went over, in setup or in running, in the previous run of the workflow on the default branch, judged by that run's own budgets file. One slow runner goes over once; a slowdown the repository made goes over again. The summary marks both. ocra-cloud and ocra-site call the same check, `.github/workflows/budget.yml` pinned by commit SHA, with their own budgets file. Running is the job's time without its setup steps, so a slow cache restore counts once, against the setup ceiling. Waiting is reported, not judged: it depends on the runners, not the repository.
-
-On a partial rerun, the check uses each job's most recent execution across attempts. A job that did not rerun keeps its original timing; rerunning a matrix leg replaces only that leg's timing.
-
-The ceilings start just above the p99 of the last 150 runs, so a run fails on a real slowdown rather than on an ordinary slow runner, and they only go down: a pull request that makes CI faster lowers them to its new numbers, so the gain is kept. A ceiling is raised only with a measured reason in the pull request, never to make a slow run pass. A matrix leg whose runner is slower than its siblings (Windows) gets its own ceiling under its full job name, so the others stay tight. A leg that goes over in two runs in a row is either a real slowdown, to find and fix, or a ceiling below the runners' usual spread, to raise with its numbers.
+Read the [job ceilings](../.github/ci-budgets.json) alongside the [budget implementation](../scripts/ci-budget.mjs). The ceilings began just above the p99 of 150 runs. Lower a ceiling when a measured improvement holds. Explain a proposed increase with runner timings in the pull request.
 
 ## Changing CI
 

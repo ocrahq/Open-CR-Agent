@@ -13,8 +13,7 @@ const SHELL = [
   /\{[^}]*\bexec\b[^}]*\} from "node:child_process"/,
 ];
 
-// AGENTS.md: child processes start with an argument array, never a shell,
-// which would read quoting and metacharacters (&, ^, |) in an argument.
+// Shells interpret quoting and metacharacters in repository-supplied arguments.
 describe("child processes", () => {
   it("never start through a shell", () => {
     const shells = sourceFiles(root).flatMap((path) =>

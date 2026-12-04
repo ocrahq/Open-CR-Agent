@@ -7,8 +7,6 @@ import { describe, expect, it } from "vitest";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const MAX_LINES = 500;
 
-// AGENTS.md: no source file may exceed 500 lines, tests included. A file
-// near the limit is a module boundary to redraw, not a test to relax.
 describe("source files", () => {
   it(`have at most ${MAX_LINES} lines`, () => {
     const files = execFileSync(

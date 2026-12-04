@@ -27,7 +27,7 @@ npm run verify   # Biome, type check and tests; no model or network calls
 
 ## The rules
 
-[AGENTS.md](AGENTS.md) holds the rules for everyone, people and AI agents alike: architecture and package boundaries, security practices, testing, the 500-line limit per file, commit messages and the pull request flow. Read [docs/architecture.md](docs/architecture.md) before changing the runtime, git or evaluation code. The ones contributors most often miss:
+The [architecture map](docs/architecture.md) links to the engine’s contracts and dependency checks.
 
 - Keep a pull request to one change, and keep `npm run verify` green.
 - New behavior ships with a test at the lowest layer that can express it; a fix ships with a test that fails without it.
@@ -42,3 +42,23 @@ ocra is licensed under [Apache-2.0](LICENSE). By contributing, you agree that yo
 ## Conduct
 
 Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Shared maintainer policy
+
+This repository keeps the cross-project operations agreement here. The sibling projects carry the same signed-off text in their root instructions.
+
+## Working with agents
+
+Mirrored word for word in the AGENTS.md of ocra, ocra-cloud and ocra-site: change all three together. Each repository's AGENTS check compares this section's SHA-256 with the one it expects and keeps the file under 150 lines.
+
+- **One owner per issue queue, one worktree per session.** Never edit a checkout another session is using.
+- **Agents deploy ocra-site and ocra-cloud,** only committed `origin/main` with green CI, from a clean temporary worktree, with the repository's `npm run deploy`. Before a deploy that applies D1 migrations, record a Time Travel bookmark (`npx wrangler d1 time-travel info ocra-cloud`). Afterwards check the live result and report what went out: commit, migrations, bookmark.
+- **The maintainer keeps** secret-store changes, account, billing and plan settings, and production database writes outside migrations: prepare the exact command, then hand off.
+- **A critical Dependabot alert is a P0:** fix or pin it the same day.
+- **Validate what you act on, after normalising it** (`new URL()`, path resolution), never only the raw input.
+- **Uniqueness and currency live in the database** (`UNIQUE`, `ON CONFLICT`, compare-and-set), never in check-then-write code.
+- **A fix's test fails on the old code on an assertion,** not on a module the fix adds (in ocra, `scripts/fails-without.sh` refuses that).
+- **Shapes the CLI and ocra Cloud share live in `@open-cr-agent/cloud-contract`;** never retype them.
+- **Show only what exists:** mocks, demos and the landing use shipped behaviour and recorded or synthetic data, never the maintainer's accounts, numbers, keys or budget.
+- **Private notes are for maintainers** with access to `ocrahq/ocra-internal` (`../ocra-internal`): `git pull --rebase` before editing it, commit and push right after, rebase on a conflict. A session without write access puts its handoff in its final report instead.
+- **Keep AGENTS.md under 150 lines:** a rule a check enforces names that check; stories go to `../ocra-internal/pitfalls.md`.

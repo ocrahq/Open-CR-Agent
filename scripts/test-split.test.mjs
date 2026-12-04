@@ -14,9 +14,7 @@ function unitTests() {
   );
 }
 
-// AGENTS.md: a test that starts a child process (git, biome, bash, node) is a
-// *.e2e.test.ts, or *.e2e.test.mjs under scripts/, so `npm run test:unit`
-// stays the fast loop.
+// Keep process startup out of the fast unit-test loop.
 describe("unit tests", () => {
   it("start no child process", () => {
     const spawning = unitTests()

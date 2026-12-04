@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -18,5 +18,30 @@ describe("the manual's front matter", () => {
       expect(typeof data.title).toBe("string");
       expect(typeof data.description).toBe("string");
     });
+  }
+});
+
+it("lists every manual page in both languages and in both navigation files", () => {
+  const pages = manualPages(root).map((page) => relative(join(root, "docs/manual"), page));
+  /** @param {string} language */
+  const slugs = (language) =>
+    pages
+      .filter((page) => page.startsWith(language + sep))
+      .map((page) =>
+        page
+          .slice(language.length + 1, -4)
+          .split(sep)
+          .join("/"),
+      )
+      .sort();
+  const english = slugs("en");
+  expect(english.length).toBeGreaterThan(0);
+  expect(slugs("zh")).toEqual(english);
+  for (const language of ["en", "zh"]) {
+    const meta = JSON.parse(readFileSync(join(root, "docs/manual", language, "meta.json"), "utf8"));
+    expect(
+      meta.pages.filter(/** @param {string} item */ (item) => !item.startsWith("---")).sort(),
+      language,
+    ).toEqual(english);
   }
 });

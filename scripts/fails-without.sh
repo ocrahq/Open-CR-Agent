@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Usage: scripts/fails-without.sh <test file or vitest filter> <source file>...
-# Checks that a test fails without the change it tests (AGENTS.md: a fix is
-# not done until its test fails without it). Puts each source file back as
+# Checks that a test fails without the change it tests. Puts each source file back as
 # it is at the base (BASE, default: the merge base with origin/main; a file
 # new since then is removed), rebuilds, runs the test, and restores the
 # files on every exit path. Exits 0 when the test fails there on an
