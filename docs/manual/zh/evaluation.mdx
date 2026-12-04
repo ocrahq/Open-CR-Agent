@@ -238,6 +238,19 @@ node packages/eval/dist/main.js trend .ocra/eval --series main-smoke,change-smok
 
 运行常常不完整，用例集也在增加，所以每个数字都只在所涉及运行的共同用例上计算；被排除的用例会列出，每次运行在全部用例上的数字留在最后一列。同一次运行读到两次只算一次。`summary.json` 早于按用例计分的运行会列出但没有数字，用 `ocra-eval score <run-dir>` 重新评分后才有。同一系列的运行用了不同的 judge，或针对不同的用例或标注评分时，某次运行的审查用了不同的设置（`compare` 会拒绝的情况）时，以及同一系列的运行在 ocra 构建或 `compare` 会警告的其他设置上不同时，都会给出警告。
 
+## Code Review Bench
+
+```bash
+node packages/eval/dist/main.js list --dataset crb                              # 免费
+node packages/eval/dist/main.js run  --dataset crb --label crb --max-cost-usd 60 --pr-max-cost-usd 2
+```
+
+`--dataset crb` 是 Martian 的 [Code Review Bench](https://github.com/withmartian/code-review-benchmark) 的离线集：来自 Sentry、Grafana、Cal.com、Discourse 和 Keycloak 的 50 个PR，共 173 条标准意见，每条带严重程度（Low 到 Critical）和类别。`evals/crb/cases.json` 把它们固定在该基准的一个修订版上，并记下每个PR的 base 和 head 提交，所以运行时不需要 GitHub API；`evals/crb/README.md` 说明这些提交是怎么读出来的。
+
+标准意见不带文件和行号，所以一条发现是否说的是同一个问题只由 judge 判断；没有行号阶段，`ceiling` 会拒绝这个数据集。`summary.md` 按该基准的三个档位给出精确率、召回率、F1 和 F2（召回权重是精确率的四倍，是该基准的主指标）：`strict` 计入 bug、security、concurrency、data 和 api 五类；`core` 再加 perf、test_gap 和 doc_defect；`all` 再加 style 和 speculative。一条发现若匹配到档位之外的标准意见，既不算命中，也不算误报。召回率还按类别和严重程度分别列出。
+
+这些数字出自 ocra-eval 的 judge 和它的提问方式，所以不是排行榜数字。运行还会在运行目录里写出 `benchmark_data.json`：已审查的PR，按该基准自己的 `results/benchmark_data.json` 的结构，每条发现一条审查意见，工具名为 `ocra`。在该基准的检出目录里用这个文件跑它的第 2、2.5、3 步（提取、去重、评判），就能用其公布结果所用的 judge 和提示词打分。正如该基准自己所说，由知名仓库组成的静态集可能已在模型的训练数据里。
+
 ## 召回率上限（免费）
 
 ```bash
@@ -256,6 +269,17 @@ node packages/eval/dist/main.js context --dataset golden --tier full --without l
 按 `run` 的审查方式规划每个用例（`ocra review --plan`，不调用模型），对审查提示词里的每个上下文来源（系统提示词、变更请求、改动文件列表、关联任务、仓库指南、规则、已接受的问题、经验、项目文档、diff、调用方、分析工具结果、结尾的指令）给出：有多少任务包含它、它的 token 数及占全部首轮提示词的比例、每个任务的平均值和最大值、被截到上限的次数，以及其中有多少 token 与同一提示词里前面的来源重复。结果写入 `--out`/`--label`（默认 `context`）下的 `context.md` 和 `context.json`；攻击用例会跳过。`--without` 和 `--guidelines` 会按 `run` 带上它们时的样子规划提示词。
 
 要衡量某个来源的价值，就分别带着它和去掉它审查，再做对比：在同一批用例上运行 `run --label baseline` 和 `run --label without-learnings --without learnings`，然后 `verdict baseline without-learnings`（两者都要付费）。仓库指南对应三次运行：`--guidelines all`（默认）、`--guidelines matched` 和 `--guidelines reviewer`。
+
+## 付费运行前的成本估算（免费）
+
+```bash
+node packages/eval/dist/main.js estimate --dataset golden --tier full --price claude-sonnet-5-5=3 --price claude-haiku-5-5=1
+node packages/eval/dist/main.js estimate --dataset crb --price claude-sonnet-5-5=3
+```
+
+按 `run` 审查的方式规划所选的每个用例（`ocra review --plan`，不调用模型），并对每个 `--price <模型>=<每百万输入 token 的美元价格>` 给出：如果每次调用都用这个模型，这次运行要花多少。先算所有首条提示词的输入成本，再把这个下限乘以一个倍数；倍数是上次实测时一次审查的花费与其首条提示词输入成本之比（golden smoke 档、单一模型、提示词缓存为空）。后续轮次、缓存写入、输出、验证和 ocra 自己的裁决都含在倍数里；打分用的 judge 调用不在估算内。`--multiplier <k>` 可以替换它：用一次已完成运行的审查花费，除以 `estimate` 对同一批用例和模型给出的首条提示词成本。`--repeat`、`--reviewers`、`--ultra`、`--without` 和 `--guidelines` 的作用与 `run` 相同。结果写到 `--out`/`--label`（默认 `estimate`）下的 `estimate.md` 和 `estimate.json`；无法规划的用例（攻击用例、已取不到的提交）会被列出并排除。
+
+估算假定输出和缓存价格与输入价格之比和 Anthropic 的模型一致，并假定成本随首条提示词的大小增长。它只是用来设定 `--max-cost-usd` 的数量级，不是报价；之后 `run --dry-run` 会显示这次运行将遵守的上限。
 
 ## 模型之外一次审查的开销（免费）
 

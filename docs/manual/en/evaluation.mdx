@@ -238,6 +238,19 @@ Reads every golden run under a directory (any directory with `run.json`, at most
 
 Runs are often partial and the case set grows, so every number is computed on the cases common to the runs it covers; the cases left out are named, and each run's numbers over all its cases stay in the last column. A run read twice counts once. Runs whose `summary.json` predates per-case scores are listed without numbers until re-scored with `ocra-eval score <run-dir>`. The output warns when a series' runs were scored by different judges or against different cases or labels, when a run's reviews were made on different setups (what `compare` refuses), and when a series' runs differ in ocra build or any other part of their setup that `compare` warns about.
 
+## Code Review Bench
+
+```bash
+node packages/eval/dist/main.js list --dataset crb                              # free
+node packages/eval/dist/main.js run  --dataset crb --label crb --max-cost-usd 60 --pr-max-cost-usd 2
+```
+
+`--dataset crb` is the offline set of Martian's [Code Review Bench](https://github.com/withmartian/code-review-benchmark): 50 pull requests from Sentry, Grafana, Cal.com, Discourse and Keycloak with 173 golden comments, each with a severity (Low to Critical) and a category. `evals/crb/cases.json` pins them at one revision of the bench, with the base and head commit of each pull request, so a run needs no GitHub API; `evals/crb/README.md` says how the commits were read.
+
+A golden comment names no file or line, so the judge alone decides whether a finding states the same issue; there is no line stage, and `ceiling` refuses the set. `summary.md` gives precision, recall, F1 and F2 (recall weighted four times precision, the bench's headline) under the bench's three profiles: `strict` counts the categories bug, security, concurrency, data and api; `core` adds perf, test_gap and doc_defect; `all` adds style and speculative. A finding that matches a golden comment outside the profile counts neither as a hit nor as a false positive. Recall is also listed by category and by severity.
+
+These numbers come from ocra-eval's judge and its question, so they are not leaderboard numbers. The run also writes `benchmark_data.json` in the run directory: its reviewed pull requests in the shape of the bench's own `results/benchmark_data.json`, one review comment per finding under the tool name `ocra`. The bench's steps 2, 2.5 and 3 (extract, deduplicate, judge), run in a checkout of the bench with that file, score it with the judges and prompts the published results use. A static set of well-known repositories may be in a model's training data, as the bench says itself.
+
 ## Recall ceiling (free)
 
 ```bash
@@ -256,6 +269,17 @@ node packages/eval/dist/main.js context --dataset golden --tier full --without l
 Plans every case as `run` reviews it (`ocra review --plan`, no model call) and reports, for each context source of the review prompts (the system prompt, change request, changed files, linked tasks, guidelines, rules, accepted findings, learnings, project documents, the diff, callers, analyzer results, the closing instructions): how many tasks have it, its tokens and share of all first prompts, the mean and largest per task, how often it was cut to its limit, and how many of its tokens repeat lines an earlier source of the same prompt holds. Written to `context.md` and `context.json` under `--out`/`--label` (default `context`); attack cases are skipped. `--without` and `--guidelines` plan the prompts as `run` would with them.
 
 To measure what a source is worth, review with and without it, then compare: `run --label baseline` and `run --label without-learnings --without learnings` on the same cases, then `verdict baseline without-learnings` (both are paid). For the guidelines, the three runs are `--guidelines all` (the default), `--guidelines matched` and `--guidelines reviewer`.
+
+## Cost estimate before a paid run (free)
+
+```bash
+node packages/eval/dist/main.js estimate --dataset golden --tier full --price claude-sonnet-5-5=3 --price claude-haiku-5-5=1
+node packages/eval/dist/main.js estimate --dataset crb --price claude-sonnet-5-5=3
+```
+
+Plans every case of the selection as `run` reviews it (`ocra review --plan`, no model call) and prints, for each `--price <model>=<US dollars per million input tokens>`, what the run would cost if every call used that model: the input cost of all first prompts, and that floor times a multiplier, which is what a review cost over its first prompts' input cost when it was last measured (the golden smoke tier, one model, an empty prompt cache). Later turns, cache writes, output, verification and judging by ocra are inside the multiplier; the scoring judge's calls are not in the estimate. `--multiplier <k>` replaces it: divide a finished run's review cost by the first-prompt cost `estimate` gives for the same cases and model. `--repeat`, `--reviewers`, `--ultra`, `--without` and `--guidelines` count as they do in `run`. Written to `estimate.md` and `estimate.json` under `--out`/`--label` (default `estimate`); cases that cannot be planned (an attack, a commit that is gone) are named and left out.
+
+The estimate supposes that output and cache prices keep the ratios to the input price they have for Anthropic's models, and that cost grows with the size of the first prompts. Treat it as the order of magnitude to set `--max-cost-usd` by, never as a quote; `run --dry-run` then shows the bound the run will hold.
 
 ## What a review costs around the model (free)
 
