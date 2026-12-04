@@ -23,7 +23,8 @@ const LINE_TOLERANCE = 1;
 
 // Port of AACR-Bench's evaluate_comments so results stay comparable with the
 // published numbers: path, then side, then line proximity, then the judge.
-// Each generated comment counts at most once per stage.
+// Each generated comment counts at most once per stage. A reference without
+// a path (a benchmark that names no location) goes to the judge directly.
 // `anyLine` drops the line stage: a diagnostic, not the benchmark's metric,
 // that tells a concern found at another line apart from one not found.
 export async function matchComments(
@@ -38,13 +39,12 @@ export async function matchComments(
 
   for (const reference of references) {
     const result: ReferenceMatch = { reference, lineMatch: false, semanticMatch: false };
+    const located = reference.path !== "";
     for (const [index, candidate] of generated.entries()) {
-      if (!candidate.note.trim() || normalizePath(candidate.path) !== normalizePath(reference.path))
-        continue;
-      if (candidate.side !== reference.side) continue;
-      if (!options.anyLine && !linesClose(reference, candidate)) continue;
+      if (!candidate.note.trim()) continue;
+      if (located && !sameLocation(reference, candidate, options.anyLine === true)) continue;
 
-      if (!result.lineMatch && !usedByLine.has(index)) {
+      if (located && !result.lineMatch && !usedByLine.has(index)) {
         result.lineMatch = true;
         usedByLine.add(index);
       }
@@ -59,6 +59,16 @@ export async function matchComments(
     results.push(result);
   }
   return results;
+}
+
+function sameLocation(
+  reference: ReferenceComment,
+  candidate: GeneratedComment,
+  anyLine: boolean,
+): boolean {
+  if (normalizePath(candidate.path) !== normalizePath(reference.path)) return false;
+  if (candidate.side !== reference.side) return false;
+  return anyLine || linesClose(reference, candidate);
 }
 
 // A missing range on either side skips the line stage, as in the reference

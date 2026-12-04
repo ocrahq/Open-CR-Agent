@@ -8,6 +8,8 @@ export async function ceiling(argv: string[], out: Output, err: Output): Promise
   const { values } = parse(argv);
   const select = selection(values);
   const name = dataset(values);
+  if (name === "crb")
+    throw new Error("ceiling needs located issues; the Code Review Bench's comments name no line");
   const instances = selectInstances(await loadInstances(name, values), select);
   const outDir = resolve(values.out ?? ".ocra/eval", values.label ?? "ceiling");
   const markdown = await measureCeiling(instances, {

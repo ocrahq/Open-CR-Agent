@@ -13,11 +13,11 @@ import {
 import { benchmarkEnv, exec } from "./exec.js";
 import { git } from "./git.js";
 import { untouchedPaths } from "./golden.js";
-import type { Dataset, Instance } from "./instance.js";
+import type { Instance, LocatedDataset } from "./instance.js";
 import { prepareRepository, UnavailableCommitError } from "./repos.js";
 
 export interface CeilingOptions {
-  dataset: Dataset;
+  dataset: LocatedDataset;
   outDir: string;
   reposDir: string;
   command: readonly string[];

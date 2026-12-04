@@ -53,6 +53,20 @@ describe("matchComments", () => {
     expect(match).toMatchObject({ lineMatch: true, semanticMatch: true });
   });
 
+  it("judges a reference without a location against every comment, on content alone", async () => {
+    const unlocated = ref({ path: "", fromLine: null, toLine: null, note: "lost update" });
+    const byNote: SemanticJudge = { sameIssue: async (r, g) => r === g };
+    const [match] = await matchComments(
+      [unlocated],
+      [
+        gen({ path: "src/b.ts", note: "other" }),
+        gen({ path: "lib/c.rb", side: "left", note: "lost update" }),
+      ],
+      byNote,
+    );
+    expect(match).toMatchObject({ lineMatch: false, semanticMatch: true, matchedIndex: 1 });
+  });
+
   it("counts a line match even when the judge disagrees", async () => {
     const [match] = await matchComments([ref()], [gen()], never);
     expect(match).toMatchObject({ lineMatch: true, semanticMatch: false });

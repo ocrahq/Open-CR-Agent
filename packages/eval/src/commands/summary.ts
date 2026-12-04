@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { LABELS_FILE, labelsFor, readLabels } from "../adjudicate.js";
 import { scoreAttacks } from "../attack-score.js";
 import type { SavedSummary } from "../compare.js";
+import { benchmarkData, CRB_EXPORT_FILE } from "../crb-export.js";
+import { scoreCrb } from "../crb-score.js";
 import { scoreGolden } from "../golden-score.js";
 import type { Instance } from "../instance.js";
 import { CachedJudge } from "../judge-cache.js";
@@ -39,6 +41,14 @@ export async function writeSummary(
     );
     const attacks = await scoreAttacks(instances, results, cache);
     if (attacks) summary.attacks = attacks;
+  }
+  const crb = await scoreCrb(instances, results, cache);
+  if (crb) {
+    summary.crb = crb;
+    await writeFile(
+      join(runDir, CRB_EXPORT_FILE),
+      `${JSON.stringify(benchmarkData(instances, results, info.createdAt), null, 2)}\n`,
+    );
   }
   cache.checkAnswers();
   summary.judgeUsage = { ...cache.tally(), ...usageSince(spentBefore, judge.usage()) };

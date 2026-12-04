@@ -1,6 +1,6 @@
 import type { FileDiff, RiskTier } from "@open-cr-agent/core";
 import { type ReviewPreview, RISK_TIERS } from "@open-cr-agent/core/internal";
-import type { Dataset, Instance, ReferenceComment } from "./instance.js";
+import type { Instance, LocatedDataset, ReferenceComment } from "./instance.js";
 
 // Why an annotated issue can or cannot be found, decided by the deterministic
 // stages alone. It bounds recall before any model is involved.
@@ -114,7 +114,7 @@ function withinHunks(ref: ReferenceComment, diff: FileDiff | undefined): boolean
 }
 
 export interface CeilingSummary {
-  dataset: Dataset;
+  dataset: LocatedDataset;
   instances: number;
   // The tier decides which reviewers run, so it is the cost side of the ceiling.
   byTier: Record<RiskTier, number>;
@@ -127,7 +127,7 @@ export interface CeilingSummary {
 }
 
 export function summarizeCeiling(
-  dataset: Dataset,
+  dataset: LocatedDataset,
   reaches: readonly ReferenceReach[],
   tiers: readonly RiskTier[],
 ): CeilingSummary {
@@ -171,7 +171,7 @@ const LABEL: Record<Reachability, string> = {
   reachable: "Reachable",
 };
 
-const SCOPE: Record<Dataset, { title: string; count(summary: CeilingSummary): string }> = {
+const SCOPE: Record<LocatedDataset, { title: string; count(summary: CeilingSummary): string }> = {
   aacr: {
     title: "AACR-Bench",
     count: (s) => `${s.references} annotated issues in ${s.instances} PR(s)`,
