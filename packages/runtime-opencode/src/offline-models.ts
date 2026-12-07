@@ -38,10 +38,10 @@ export function offlinePriceAdjustment(
   provider: string | undefined,
   model: string | undefined,
   tokens: {
-    input?: number;
-    output?: number;
-    reasoning?: number;
-    cache?: { read?: number; write?: number };
+    input?: number | undefined;
+    output?: number | undefined;
+    reasoning?: number | undefined;
+    cache?: { read?: number | undefined; write?: number | undefined } | undefined;
   },
 ): number {
   const price = offlinePriceTier(provider, model);
