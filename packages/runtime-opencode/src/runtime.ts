@@ -32,6 +32,7 @@ import { resolveOpencodeBinary } from "./binary.js";
 import { endSessionsAtDoneTool } from "./done-tool.js";
 import { AppliedEfforts, type EffortRoutes } from "./effort.js";
 import { setUpEfforts } from "./effort-setup.js";
+import { writeEvalCatalog } from "./eval-catalog.js";
 import {
   DISABLED_BUILTINS,
   DONE_TOOL,
@@ -331,7 +332,12 @@ export class OpenCodeRuntime implements AgentRuntime {
       });
       const doneTool = new AbortController();
       void endSessionsAtDoneTool(client, DONE_TOOL, doneTool.signal);
-      const offlinePricing = env.OPENCODE_DISABLE_MODELS_FETCH === "1" && !custom.openai;
+      const offline = env.OPENCODE_DISABLE_MODELS_FETCH === "1";
+      const offlinePricing = offline && !custom.openai;
+      const evalCatalog = this.options.env.OCRA_EVAL_OPENCODE_CATALOG_FILE;
+      if (offline && evalCatalog) {
+        await writeEvalCatalog(evalCatalog, client.config, models, offlinePricing).catch(() => {});
+      }
       return {
         root,
         tools,

@@ -28,7 +28,7 @@ export interface RunOptions {
   prepare?: (reposDir: string, instance: Instance) => Promise<string>;
   // What each review ran on, given the models its report names; kept in its
   // result, so a run resumed on another setup shows it.
-  ranOn?: (models: readonly string[]) => Promise<RanOn>;
+  ranOn?: (models: readonly string[], offlineCatalog?: string) => Promise<RanOn>;
   log(message: string): void;
 }
 
@@ -154,10 +154,12 @@ async function reviewOne(
   // A log left by an earlier attempt at this PR is not this review's; only
   // what the tasks this review reuses read and raised there is kept.
   const earlierLog = resumed ? await readText(logPath) : "";
+  const offlineCatalog = options.ranOn ? `${reportPath}.catalog.json` : undefined;
   const outcome = await reviewInstance(repoDir, target, reportPath, {
     command: options.command,
     timeoutMs: options.timeoutMs,
     reviewArgs: [...reviewArgs, ...(resumed ? ["--resume", resumed] : [])],
+    ...(offlineCatalog ? { offlineCatalog } : {}),
   });
   const report = outcome.report;
   const reused = report?.tasks.filter((t) => t.reusedFrom !== undefined).length ?? 0;
@@ -199,10 +201,15 @@ async function reviewOne(
     result.error = `tasks lost to the provider's ${by}: ${logLine(lost.error)}`;
   }
   if (report?.runId) result.runId = report.runId;
-  const ranOn = await options.ranOn?.(modelsOf(report?.provenance)).catch((error: unknown) => {
-    options.log(`${instance.id}: what the review ran on was not recorded: ${errorMessage(error)}`);
-    return undefined;
-  });
+  const ranOn = await options
+    .ranOn?.(modelsOf(report?.provenance), offlineCatalog)
+    .catch((error: unknown) => {
+      options.log(
+        `${instance.id}: what the review ran on was not recorded: ${errorMessage(error)}`,
+      );
+      return undefined;
+    });
+  if (offlineCatalog) await rm(offlineCatalog, { force: true }).catch(() => {});
   if (ranOn) result.ranOn = ranOn;
   return resumed ? { result, resumed: { runId: resumed, reused } } : { result };
 }

@@ -131,7 +131,10 @@ export async function run(
     const results = await runInstances(instances, {
       ...base,
       runDir: dir,
-      ranOn: ranOnFor(setup, catalogFile(env)),
+      ranOn: ranOnFor(
+        setup,
+        env.OCRA_OPENCODE_MODEL_CATALOG === "on" ? catalogFile(env) : undefined,
+      ),
       ...(maxCostUsd === undefined ? {} : { maxCostUsd }),
     });
     const info: RunInfo = {

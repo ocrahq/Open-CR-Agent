@@ -183,6 +183,13 @@ describe("ranOnFor", () => {
       config: "s",
       catalog: { "anthropic/claude-haiku-5-5": { cost: { input: 0.1, output: 0.5 } } },
     });
+    const offline = write(join(temp(), "loaded.json"), {
+      anthropic: { models: { "claude-haiku-5-5": { cost: { input: 0.2, output: 1 } } } },
+    });
+    expect(await ranOnFor(setup, undefined, () => at)(models, offline)).toMatchObject({
+      catalog: { "anthropic/claude-haiku-5-5": { cost: { input: 0.2, output: 1 } } },
+    });
+    expect(await ranOnFor(setup, undefined, () => at)(models)).not.toHaveProperty("catalog");
     // The direct runtime prices from the configuration, not OpenCode's catalog.
     expect(
       await ranOnFor({ ocra: build, runtime: "direct" }, file, () => at)(models),

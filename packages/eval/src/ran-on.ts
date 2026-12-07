@@ -130,8 +130,7 @@ export function opencodeInstall(
   return Object.keys(install).length > 0 ? install : undefined;
 }
 
-// OpenCode prices calls from its catalog (models.opencode.ai), kept in
-// models.json in its cache directory and refreshed while it runs. ocra
+// With online refresh enabled, OpenCode caches its catalog in models.json. ocra
 // isolates OpenCode's configuration, data and state but not its cache, and
 // passes it HOME but not XDG_CACHE_HOME (runtime-opencode server-env.ts), so
 // the file is under HOME. Read when a review ends, it holds the entries
@@ -204,11 +203,12 @@ export function modelsOf(provenance: RunProvenance | undefined): string[] {
 // What each review of this invocation ran on, read when it ends.
 export function ranOnFor(
   setup: Setup,
-  catalog: string,
+  catalog: string | undefined,
   now: () => Date = () => new Date(),
-): (models: readonly string[]) => Promise<RanOn> {
-  return async (models) => {
-    const entries = setup.opencode ? await catalogEntries(catalog, models) : undefined;
+): (models: readonly string[], offlineCatalog?: string) => Promise<RanOn> {
+  return async (models, offlineCatalog) => {
+    const file = catalog ?? offlineCatalog;
+    const entries = setup.opencode && file ? await catalogEntries(file, models) : undefined;
     return {
       at: now().toISOString(),
       ocra: setup.ocra,

@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -150,6 +150,7 @@ describe("a provider declared in configuration", () => {
       const endpoint = await fakeEndpoint();
       const proxy = await refusingProxy();
       const caches = await mkdtemp(join(tmpdir(), "ocra-caches-"));
+      const catalog = join(caches, "eval-catalog.json");
       const runtime = new OpenCodeRuntime({
         models: { light: ["local/m1"] },
         tools: [],
@@ -158,6 +159,7 @@ describe("a provider declared in configuration", () => {
           HOME: process.env.HOME,
           TMPDIR: process.env.TMPDIR,
           LOCAL_KEY: "sk-local-secret",
+          OCRA_EVAL_OPENCODE_CATALOG_FILE: catalog,
           ...(refresh ? { OCRA_OPENCODE_MODEL_CATALOG: "on" } : {}),
           // Empty caches, so that OpenCode cannot answer from what an earlier
           // run left behind: its catalog and any npm package must be asked for.
@@ -192,6 +194,15 @@ describe("a provider declared in configuration", () => {
         expect(result.text).toContain("Done.");
         // 1,000 input tokens at $3 and 10 output tokens at $15 per million.
         expect(result.usage.costUsd).toBeCloseTo(0.00315, 8);
+        if (refresh) {
+          await expect(readFile(catalog, "utf8")).rejects.toMatchObject({ code: "ENOENT" });
+        } else {
+          const snapshot = await readFile(catalog, "utf8").catch(() => "{}");
+          expect(JSON.parse(snapshot)).toMatchObject({
+            local: { models: { m1: { cost: { input: 3, output: 15 } } } },
+          });
+          expect(snapshot).not.toContain("sk-local-secret");
+        }
         expect(endpoint.authorizations.length).toBeGreaterThan(0);
         expect(endpoint.authorizations.every((a) => a === "Bearer sk-local-secret")).toBe(true);
         // OpenCode answers from the catalog it ships with and refreshes it in

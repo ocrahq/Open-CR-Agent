@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { errorMessage, type ReportOutput } from "@open-cr-agent/core";
 import { readReport } from "@open-cr-agent/core/internal";
 import { benchmarkEnv, exec } from "./exec.js";
@@ -37,11 +37,21 @@ export async function reviewInstance(
   repoDir: string,
   instance: Instance,
   outputPath: string,
-  options: { command: readonly string[]; timeoutMs: number; reviewArgs?: readonly string[] },
+  options: {
+    command: readonly string[];
+    timeoutMs: number;
+    reviewArgs?: readonly string[];
+    offlineCatalog?: string;
+  },
 ): Promise<ReviewOutcome> {
   const [bin, ...prefix] = options.command;
   if (!bin) throw new Error("ocra command is empty");
   await rm(outputPath, { force: true });
+  const env = benchmarkEnv();
+  if (options.offlineCatalog) {
+    await rm(options.offlineCatalog, { force: true });
+    env.OCRA_EVAL_OPENCODE_CATALOG_FILE = resolve(options.offlineCatalog);
+  }
   const started = Date.now();
   const result = await exec(
     bin,
@@ -61,7 +71,7 @@ export async function reviewInstance(
       "--no-repo-config",
       ...(options.reviewArgs ?? []),
     ],
-    { cwd: repoDir, timeoutMs: options.timeoutMs, env: benchmarkEnv() },
+    { cwd: repoDir, timeoutMs: options.timeoutMs, env },
   );
   const durationMs = Date.now() - started;
 
