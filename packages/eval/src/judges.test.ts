@@ -102,6 +102,7 @@ describe("OpenAICompatibleJudge", () => {
     expect(body).toMatchObject({ model: "m", max_tokens: JUDGE_MAX_TOKENS });
     const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("http://judge/v1/chat/completions");
+    expect(init.redirect).toBe("error");
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer secret-key");
     const prompt: string = body.messages[0].content;
     expect(prompt).toContain("Review Comment 1:\nref note");

@@ -51,6 +51,12 @@ describe("execArgs", () => {
       "mcp_servers.ocra.required=true",
       'mcp_servers.ocra.default_tools_approval_mode="approve"',
       'model_provider="mock"',
+      "analytics.enabled=false",
+      "feedback.enabled=false",
+      'otel.exporter="none"',
+      'otel.metrics_exporter="none"',
+      'otel.trace_exporter="none"',
+      "check_for_update_on_startup=false",
     ]);
   });
 });

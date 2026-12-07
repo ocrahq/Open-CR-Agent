@@ -69,6 +69,12 @@ export function execArgs(input: ExecArgsInput): string[] {
     "tools.update_plan.enabled=false",
     ...(input.toolsUrl === undefined ? [] : toolServerConfig(input.toolsUrl)),
     ...(input.config ?? []),
+    "analytics.enabled=false",
+    "feedback.enabled=false",
+    'otel.exporter="none"',
+    'otel.metrics_exporter="none"',
+    'otel.trace_exporter="none"',
+    "check_for_update_on_startup=false",
   ];
   return [
     "exec",

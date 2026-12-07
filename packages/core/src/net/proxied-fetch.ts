@@ -34,6 +34,7 @@ export function proxiedFetch(env: ProxyEnv): typeof fetch {
       method: request.method,
       headers: [...request.headers],
       ...(body === undefined ? {} : { body }),
+      redirect: request.redirect,
       signal: request.signal,
       dispatcher,
     });

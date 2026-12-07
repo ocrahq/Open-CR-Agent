@@ -227,6 +227,7 @@ export class OpenAICompatibleJudge implements SemanticJudge {
             Authorization: `Bearer ${this.config.apiKey}`,
           },
           body,
+          redirect: "error",
           signal: AbortSignal.timeout(this.timeoutMs),
         },
       );

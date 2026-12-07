@@ -46,3 +46,28 @@ describe("a request the direct runtime could not send", () => {
     expect(await failure({ api: "anthropic", baseUrl: "https://llm.corp.test" })).toContain(WHY);
   });
 });
+
+describe("model requests", () => {
+  it.each(["openai", "anthropic"] as const)("refuses redirects on the %s endpoint", async (api) => {
+    const redirects: RequestInit["redirect"][] = [];
+    const runtime = new DirectRuntime({
+      models: { light: ["corp/m1"] },
+      tools: [],
+      env: {},
+      providers: {
+        corp: { api, baseUrl: "https://llm.corp.test", models: { m1: { input: 0, output: 0 } } },
+      },
+      fetch: async (_input, init) => {
+        redirects.push(init?.redirect);
+        return new Response(null, { status: 400 });
+      },
+    });
+    await expect(
+      runtime.complete(
+        { tier: "light", system: "system", user: "user", timeoutMs: 5_000 },
+        new AbortController().signal,
+      ),
+    ).rejects.toThrow();
+    expect(redirects).toEqual(["error"]);
+  });
+});

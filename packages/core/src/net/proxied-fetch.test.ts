@@ -4,10 +4,14 @@ import { proxiedFetch } from "./proxied-fetch.js";
 
 // A forward proxy that answers every request itself and records where it
 // was going; a target that only it can "reach".
-async function forwardProxy() {
+async function forwardProxy(redirect?: string) {
   const seen: string[] = [];
   const server: Server = createServer((req, res) => {
     seen.push(`${req.method} ${req.url}`);
+    if (redirect && req.url === TARGET) {
+      res.writeHead(307, { location: redirect }).end();
+      return;
+    }
     res.writeHead(200, { "content-type": "text/plain" }).end("via proxy");
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -42,6 +46,13 @@ describe("proxiedFetch", () => {
     const fetch = proxiedFetch({ HTTP_PROXY: proxy.url, NO_PROXY: "model.invalid" });
     await expect(fetch(TARGET)).rejects.toThrow();
     expect(proxy.seen).toEqual([]);
+  });
+
+  it("preserves the request's redirect policy through the proxy", async () => {
+    const proxy = await forwardProxy("http://other.invalid/v1");
+    const fetch = proxiedFetch({ HTTP_PROXY: proxy.url });
+    await expect(fetch(TARGET, { redirect: "error" })).rejects.toThrow();
+    expect(proxy.seen).toEqual([`GET ${TARGET}`]);
   });
 
   it("is Node's fetch when no proxy is set", () => {

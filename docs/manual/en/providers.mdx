@@ -187,6 +187,8 @@ To see what `direct` sent a model and got back, set `OCRA_RECORD_DIR` to a direc
 
 The `opencode` runtime is an optional dependency, installed by default; with `direct` you can leave it out and save about 165 MB: see [Without OpenCode](./installation#without-opencode) and the Action's `opencode: false` [input](./github#the-runtime).
 
+The direct runtime and evaluation judge reject HTTP redirects rather than resend a request to another URL. Configure the final endpoint address. During ocra runs, Codex analytics, feedback uploads, OpenTelemetry exporters, and startup update checks are disabled.
+
 ## What else reaches the network
 
 Besides the model providers, OpenCode fetches its pricing catalog from `models.opencode.ai` at start. Its attempts to install its plugin package, or a provider's code, from npm go to a local registry that refuses them at once. A review works with every address but a declared endpoint refused (tested): the catalog fetch fails, OpenCode uses its bundled catalog, and a model missing from it has no price, so the run warns its calls are not counted.
