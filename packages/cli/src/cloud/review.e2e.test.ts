@@ -99,6 +99,22 @@ describe("prepareCloudReview", () => {
     });
   });
 
+  it("uses the first origin URL after Git clears earlier entries", async () => {
+    const r = repos.create({ origin: "https://forge.example/org/old" });
+    const origin = "https://forge.example/org/new";
+    r.git("config", "--add", "remote.origin.url", "");
+    r.git("config", "--add", "remote.origin.url", origin);
+    r.git("config", "--add", "remote.origin.url", "https://forge.example/org/alternate");
+    expect(r.git("remote", "get-url", "origin")).toBe(origin);
+    expect(await originRepository(r.dir)).toBe(origin);
+  });
+
+  it("uses the repository root if Git clears all origin URLs", async () => {
+    const r = repos.create({ origin: "https://forge.example/org/old" });
+    r.git("config", "--add", "remote.origin.url", "");
+    expect(await originRepository(r.dir)).toBe(r.dir);
+  });
+
   it("hashes with the account's salt, keeps it beside the credentials, and reads the memory", async () => {
     const root = repo();
     const m = machine(sharing);

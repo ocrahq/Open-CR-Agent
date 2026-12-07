@@ -26,9 +26,10 @@ export async function originRepository(root: string): Promise<string> {
       ["-C", root, "config", "--null", "--get-all", "remote.origin.url"],
       { timeout: 10_000 },
     );
-    url = stdout.slice(0, stdout.indexOf("\0")).trim();
+    const urls = stdout.slice(0, -1).split("\0");
+    url = urls[urls.lastIndexOf("") + 1]?.trim() ?? "";
   } catch {
     return root;
   }
-  return normaliseRemote(url) ?? url.toLowerCase();
+  return normaliseRemote(url) ?? (url ? url.toLowerCase() : root);
 }
