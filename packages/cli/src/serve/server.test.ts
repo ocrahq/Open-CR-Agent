@@ -115,6 +115,21 @@ describe("ocra serve", () => {
     expect(snapshot).toMatchObject({ state: "failed", report: { runId: body.runId } });
   });
 
+  it("ends a reconnect that has already received the final event", async () => {
+    const gated = gatedReview();
+    const { start, call, events } = await serve(gated.review);
+    const { body } = await start();
+    gated.release();
+    const last = (await events(body.runId)).at(-1);
+    expect(last?.kind).toBe("finished");
+    const response = await call(`/runs/${body.runId}/events`, {
+      headers: { "last-event-id": String(last?.seq) },
+      signal: AbortSignal.timeout(2_000),
+    });
+    expect(response.status).toBe(204);
+    expect(await response.text()).toBe("");
+  });
+
   it("refuses more runs than it may run at once, and a body it does not know", async () => {
     const { start } = await serve(gatedReview().review, 1);
     expect((await start()).status).toBe(201);

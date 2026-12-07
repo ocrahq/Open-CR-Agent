@@ -85,6 +85,20 @@ const sharing = {
 };
 
 describe("prepareCloudReview", () => {
+  it("uses the configured origin for identity even when Git rewrites it for transport", async () => {
+    const origin = "https://forge.example/org/repo";
+    const r = repos.create({ origin });
+    r.git("config", "url.https://mirror.example/.insteadOf", "https://forge.example/");
+    r.git("remote", "set-url", "--add", "origin", "https://other.example/org/repo");
+    expect(r.git("remote", "get-url", "origin")).toBe("https://mirror.example/org/repo");
+
+    const m = machine(sharing);
+    expect(await prepareCloudReview(r.dir, m.deps, () => {})).toMatchObject({
+      repository: origin,
+      repoHash: await repoHash(origin, m.credentialsPath, SALT),
+    });
+  });
+
   it("hashes with the account's salt, keeps it beside the credentials, and reads the memory", async () => {
     const root = repo();
     const m = machine(sharing);

@@ -18,11 +18,15 @@ export function untimedFetch(dispatcher: Dispatcher): typeof fetch {
   return async (input, init) => {
     const request = new Request(input, init);
     const body = request.body === null ? undefined : await request.arrayBuffer();
+    // A signal derived by the native Request can stop following its source
+    // after the temporary Request is collected.
+    const signal =
+      init?.signal === undefined && input instanceof Request ? input.signal : init?.signal;
     const response = await undiciFetch(request.url, {
       method: request.method,
       headers: [...request.headers],
       ...(body === undefined ? {} : { body }),
-      signal: request.signal,
+      ...(signal === undefined ? {} : { signal }),
       dispatcher,
     });
     return response as unknown as Response;

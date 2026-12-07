@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { type ScratchRepo, scratchRepos } from "@open-cr-agent/test-support";
 import { afterEach, describe, expect, it } from "vitest";
@@ -200,7 +201,10 @@ describe("ocra stack", () => {
 
     r.write("app.ts", "one\nAA B\nthree\n");
     r.git("add", "app.ts");
-    r.git("-c", "core.editor=true", "rebase", "--continue");
+    execFileSync("git", ["rebase", "--continue"], {
+      cwd: r.dir,
+      env: { ...process.env, GIT_EDITOR: "true" },
+    });
     expect((await ocra(r, github, "restack")).out).toBe("Every branch is on its parent\n");
     expect((await ocra(r, github, "log")).out).not.toContain("needs restack");
   });

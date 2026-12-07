@@ -11,7 +11,7 @@ ocra serve              # 127.0.0.1 上的空闲端口
 ocra serve --port 7420  # 固定端口
 ```
 
-它只监听 `127.0.0.1`，每次启动生成一个随机 token。地址和 token 写在只有你能读的文件里：`~/.config/ocra/serve/<id>.json`（或 `$XDG_CONFIG_HOME`，Windows 上是 `%APPDATA%`），文件里也写明了仓库；服务停止时删除。按 Ctrl-C 会取消正在进行的审查，然后停止。
+它只监听 `127.0.0.1`，每次启动生成一个随机 token。每个实例把地址、token 和仓库写入只有你能读的文件：`~/.config/ocra/serve/<id>.json`（或 `$XDG_CONFIG_HOME`，Windows 上是 `%APPDATA%`）。客户端可以在该目录的 JSON 文件中查找对应的仓库。按 Ctrl-C 会取消正在进行的审查，停止当前实例并只删除它自己的文件。
 
 ## 路由
 
@@ -20,7 +20,7 @@ ocra serve --port 7420  # 固定端口
 | 路由 | 作用 |
 |---|---|
 | `POST /runs` | 发起一次审查；开始后返回 `201 {"runId": …}`，无法开始时（不是仓库、配置有误）返回 `422` 和原因，已有两次审查在进行时返回 `429` |
-| `GET /runs/<id>/events` | 以 [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html) 返回这次审查的事件：从第一条开始，实时推送直到结束；带 `Last-Event-ID` 时只返回它之后的事件 |
+| `GET /runs/<id>/events` | 以 [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html) 返回这次审查的事件：从第一条开始，实时推送直到结束；带 `Last-Event-ID` 时只返回它之后的事件，若已收到最后一条事件则返回 `204` |
 | `GET /runs/<id>` | 当前状态（`running`、`finished`、`failed`），结束后附上报告，格式与 `ocra review --format json` 相同 |
 | `POST /runs/<id>/cancel` | 取消；已有的发现会保留，最后以 `failed`（`cancelled`）结束 |
 | `POST /runs/<id>/commands` | `{"command": "cancel"}`，目前唯一的指令 |

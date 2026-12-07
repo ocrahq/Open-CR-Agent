@@ -1,8 +1,11 @@
+import { once } from "node:events";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { type AddressInfo, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ReviewEvent as WireEvent } from "@open-cr-agent/cloud-contract";
 import { afterEach, describe, expect, it } from "vitest";
+import { EXIT } from "../io/exit.js";
 import { capture, critical, deps, removeRepos, repoWithChange } from "../run.fakes.js";
 import { run } from "../run.js";
 
@@ -76,5 +79,70 @@ describe("ocra serve", () => {
     expect(await serving).toBe(0);
     expect(existsSync(join(dir, file))).toBe(false);
     expect(err.text()).not.toContain(token);
+  });
+
+  it("removes only its own discovery file when two servers use the same repository", async () => {
+    const cwd = repoWithChange();
+    const home = mkdtempSync(join(tmpdir(), "ocra-serve-home-"));
+    homes.push(home);
+    const dir = join(home, "ocra", "serve");
+    const files = () => readdirSync(dir).filter((file) => file.endsWith(".json"));
+    const start = async () => {
+      let interrupt: (() => void) | undefined;
+      const serving = run(
+        ["serve"],
+        capture(),
+        capture(),
+        deps(cwd, critical, {
+          env: { XDG_CONFIG_HOME: home, APPDATA: home },
+          onInterrupt(handler) {
+            interrupt = handler;
+            return () => {};
+          },
+        }),
+      );
+      const stop = await until(() => interrupt);
+      return () => {
+        stop();
+        return serving;
+      };
+    };
+
+    const stopFirst = await start();
+    const first = files();
+    try {
+      const stopSecond = await start();
+      try {
+        const both = files();
+        expect(await stopFirst()).toBe(0);
+        expect(both).toHaveLength(2);
+        expect(files()).toEqual(both.filter((file) => !first.includes(file)));
+      } finally {
+        await stopSecond();
+      }
+      expect(files()).toEqual([]);
+    } finally {
+      await stopFirst();
+    }
+  });
+
+  it("reports an occupied port through the CLI error path", async () => {
+    const server = createServer();
+    await once(server.listen(0, "127.0.0.1"), "listening");
+    try {
+      const { port } = server.address() as AddressInfo;
+      const err = capture();
+      const code = await run(
+        ["serve", "--port", String(port)],
+        capture(),
+        err,
+        deps(repoWithChange(), critical),
+      );
+      expect(code).toBe(EXIT.error);
+      expect(err.text()).toMatch(/^ocra: listen EADDRINUSE: address already in use/);
+      expect(err.text()).toContain(String(port));
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 });

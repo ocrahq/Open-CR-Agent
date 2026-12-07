@@ -21,10 +21,12 @@ export function repositoryOfWebUrl(url: string): string | undefined {
 export async function originRepository(root: string): Promise<string> {
   let url: string;
   try {
-    const { stdout } = await run("git", ["-C", root, "remote", "get-url", "origin"], {
-      timeout: 10_000,
-    });
-    url = stdout.trim();
+    const { stdout } = await run(
+      "git",
+      ["-C", root, "config", "--null", "--get-all", "remote.origin.url"],
+      { timeout: 10_000 },
+    );
+    url = stdout.slice(0, stdout.indexOf("\0")).trim();
   } catch {
     return root;
   }

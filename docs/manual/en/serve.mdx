@@ -11,7 +11,7 @@ ocra serve              # a free port on 127.0.0.1
 ocra serve --port 7420  # a fixed port
 ```
 
-It listens on `127.0.0.1` only, with a random token per start. The address and the token are in a file only you can read, `~/.config/ocra/serve/<id>.json` (`$XDG_CONFIG_HOME`, or `%APPDATA%` on Windows), which also names the repository; it is removed when the service stops. Ctrl-C cancels the running reviews and stops.
+It listens on `127.0.0.1` only, with a random token per start. Each instance writes its address, token and repository to a file only you can read, `~/.config/ocra/serve/<id>.json` (`$XDG_CONFIG_HOME`, or `%APPDATA%` on Windows). Clients can look for the repository in the JSON files in that directory. Ctrl-C cancels the running reviews, stops the instance and removes only its file.
 
 ## Routes
 
@@ -20,7 +20,7 @@ Every request carries `Authorization: Bearer <token>`; a request for another hos
 | Route | Does |
 |---|---|
 | `POST /runs` | Starts a review; answers `201 {"runId": …}` once it has started, `422` with why when it cannot (no repository, a bad configuration), `429` when two reviews are already running |
-| `GET /runs/<id>/events` | The run's events as [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html), from the first, and live until it ends; with `Last-Event-ID`, only the events after it |
+| `GET /runs/<id>/events` | The run's events as [Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html), from the first, and live until it ends; with `Last-Event-ID`, only the events after it, or `204` if the final event was already received |
 | `GET /runs/<id>` | The run's state (`running`, `finished`, `failed`) and, once it ended, its report as `ocra review --format json` prints it |
 | `POST /runs/<id>/cancel` | Cancels it; what it found so far is kept, and it ends with `failed` (`cancelled`) |
 | `POST /runs/<id>/commands` | `{"command": "cancel"}`, the only command for now |

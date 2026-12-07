@@ -232,6 +232,17 @@ describe("pinnedLockfile", () => {
     );
   });
 
+  it("keeps the minimatch version used by API Extractor outside the GHSA-3924-r96c-gp9w range", () => {
+    const lock = JSON.parse(
+      readFileSync(new URL("../../package-lock.json", import.meta.url), "utf8"),
+    );
+    const path = lookupPaths("node_modules/@microsoft/api-extractor", "minimatch").find(
+      (path) => path in lock.packages,
+    );
+    expect(path).toBeDefined();
+    expect(lock.packages[path ?? ""].version).not.toMatch(/^11\.0\.[6-9]$/);
+  });
+
   it("pins the published CLI from this repository's lockfile", () => {
     const root = fileURLToPath(new URL("../..", import.meta.url));
     const lock = JSON.parse(

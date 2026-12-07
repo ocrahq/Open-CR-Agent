@@ -1,5 +1,8 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { setImmediate } from "node:timers/promises";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import { Agent } from "undici";
 import { afterEach, describe, expect, it } from "vitest";
 import { createUntimedDispatcher, untimedFetch } from "./transport.js";
@@ -41,14 +44,22 @@ describe("untimedFetch", () => {
     expect(await response.json()).toEqual({ method: "POST", body: '{"a":1}' });
   });
 
-  it("still honours the request's abort signal", async () => {
+  it("still honours the caller's abort signal after the temporary request is collected", async () => {
     const url = await slowServer(5_000);
     const controller = new AbortController();
-    setTimeout(() => controller.abort(), 50);
-    await expect(
-      untimedFetch(createUntimedDispatcher())(url, { signal: controller.signal }).then((r) =>
-        r.text(),
-      ),
-    ).rejects.toThrow();
+    const dispatcher = createUntimedDispatcher();
+    setFlagsFromString("--expose_gc");
+    const collect = runInNewContext("gc") as () => void;
+    setFlagsFromString("--no-expose_gc");
+    try {
+      const response = await untimedFetch(dispatcher)(url, { signal: controller.signal });
+      await setImmediate();
+      collect();
+      const body = response.text();
+      controller.abort();
+      await expect(body).rejects.toThrow();
+    } finally {
+      await dispatcher.destroy();
+    }
   });
 });
