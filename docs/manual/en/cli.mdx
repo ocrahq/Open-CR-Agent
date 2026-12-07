@@ -335,6 +335,8 @@ The stack is the tree of branches recorded in this clone's git config (`branch.<
 
 `submit` and `sync` use `GITHUB_TOKEN` (or `GH_TOKEN`) or `GITLAB_TOKEN`, with `--repo` or `--project` as for a review; the token needs pull request (merge request) write access. The stack's list in a description sits between `<!-- ocra:stack -->` markers; what you write outside them is kept. `submit` refuses a stack that holds a branch whose change request merged, before pushing anything: run `sync` first. ocra Cloud shows the stack on the pull request page and merges it from the bottom up to the one you choose, stopping at the first the platform refuses. New in v0.11.0.
 
+On GitLab, `stack submit` and `stack sync` ignore merge requests from forks, even if their source branch has the same name as a branch in your stack.
+
 ## ocra generate
 
 Writes one commit on a pull or merge request's branch: tests for the code it changes, or doc comments on the declarations it adds or alters.
