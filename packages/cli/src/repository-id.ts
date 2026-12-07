@@ -31,5 +31,22 @@ export async function originRepository(root: string): Promise<string> {
   } catch {
     return root;
   }
+  if (isRemoteAlias(url)) {
+    const expanded = await run("git", ["-C", root, "remote", "get-url", "origin"], {
+      timeout: 10_000,
+    }).catch(() => undefined);
+    url = expanded?.stdout.trim() || url;
+  }
   return normaliseRemote(url) ?? (url ? url.toLowerCase() : root);
+}
+
+function isRemoteAlias(url: string): boolean {
+  if (/^[a-z]:[\\/]/i.test(url)) return false;
+  const host = /^(?:[^@:\s/\\]+@)?([^:/\s\\]+):(?!\/\/).+/.exec(url)?.[1];
+  return (
+    host !== undefined &&
+    !host.includes(".") &&
+    !host.startsWith("[") &&
+    host.toLowerCase() !== "localhost"
+  );
 }
