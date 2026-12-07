@@ -1,24 +1,43 @@
-# ocra — 开源多智能体 AI 代码审查
+<div align="center">
 
-[English](README.md) · 简体中文
+[English](README.md) | 简体中文
+
+<img src="docs/images/logo.svg" width="96" height="96" alt="ocra 图标">
+
+# ocra
+
+**先核实，再开口的代码审查 agent。专为不可信 Pull Request 设计的开源多智能体 AI 代码审查。**
 
 [![npm](https://img.shields.io/npm/v/@open-cr-agent/cli?label=npm)](https://www.npmjs.com/package/@open-cr-agent/cli)
+[![GitHub stars](https://img.shields.io/github/stars/ocrahq/Open-CR-Agent?style=flat)](https://github.com/ocrahq/Open-CR-Agent/stargazers)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Node 22.19+](https://img.shields.io/badge/node-22.19%2B-lightgrey)](#快速上手)
+[![Live Demo](https://img.shields.io/badge/demo-app.ocracloud.com%2Fdemo-black)](https://app.ocracloud.com/demo)
 [![CI](https://github.com/ocrahq/Open-CR-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/ocrahq/Open-CR-Agent/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-**先核实，再开口的代码审查 agent。** **ocra** 面向本地改动、GitHub Pull Request 和 GitLab Merge Request，专为不可信 PR（包括外部 fork）设计。只读审查员引用发现问题的确切代码，独立核查员验证证据，再由代码锚定评论并计算最终结论。
+[**体验实时 Demo**](https://app.ocracloud.com/demo) · [官网](https://ocracloud.com/zh) · [中文手册](https://ocracloud.com/zh/docs) · [快速上手](#快速上手) · [使用方式](#使用方式) · [为什么选择 ocra](#为什么选择-ocra) · [工作原理](#工作原理) · [在 CI 里](#在-ci-里) · [安全模型](#安全模型) · [自托管](docs/manual/zh/cloud.mdx#自己运行服务器)
 
-**[体验实时 Demo →](https://app.ocracloud.com/demo)** &nbsp;·&nbsp; **[自托管 Ocra Cloud →](docs/manual/zh/cloud.mdx#自己运行服务器)** &nbsp;·&nbsp; **[CLI 与 CI 快速上手 →](#快速上手)** &nbsp;·&nbsp; [官网](https://ocracloud.com/zh) &nbsp;·&nbsp; [中文手册](https://ocracloud.com/zh/docs) &nbsp;·&nbsp; [English manual](https://ocracloud.com/docs)
+</div>
 
-> **10 秒看懂一次审查：**打开[实时 Demo](https://app.ocracloud.com/demo)，直接在浏览器中回放真实的审查事件流——无需登录、无需仓库授权、无需模型 API key。要在自己的仓库上运行，可直接用下方的 [CLI 或 GitHub Action](#快速上手)（无需账号），或通过 [Docker Compose 自托管 Ocra Cloud](docs/manual/zh/cloud.mdx#自己运行服务器) 获取 PR 收件箱、改动导读、一键提交修复和自动审查。
+<p align="center">
+  <a href="https://app.ocracloud.com/demo">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/finding-dark.webp">
+      <img src="docs/images/finding.webp" alt="ocra 在 src/auth/session.ts 上发现的严重问题：isExpired() 把秒级时间戳和毫秒级 Date.now() 比较，并给出经核查的可提交修复。" width="100%">
+    </picture>
+  </a>
+  <br><sub>示例运行中经核查确认的严重问题与一键修复（界面为英文，仓库名为示例数据）。<a href="https://app.ocracloud.com/demo">在浏览器中回放实时审查事件流——无需登录或 API key →</a></sub>
+</p>
 
-想先在本地试用 CLI？安装 Node.js 22.19+ 和 Git 后，在有未提交改动的仓库中预览审查计划（选中的文件、审查员任务和预估输入成本，不调用模型）：
+**ocra** 可以审查本地改动、GitHub Pull Request 和 GitLab Merge Request，专为不可信 PR（包括外部 fork）设计。只读审查员引用发现问题的确切代码，独立核查员验证证据，再由代码锚定评论并计算最终结论。支持本地 CLI（自有模型 key 或已登录的 Codex）、GitHub Actions / GitLab CI，以及[自托管 Ocra Cloud](docs/manual/zh/cloud.mdx#自己运行服务器)。
+
+安装 Node.js 22.19+ 和 Git 后，在有未提交改动的仓库中预览审查计划（选中的文件、审查员任务和预估输入成本，不调用模型）：
 
 ```bash
 npx @open-cr-agent/cli review --plan
 ```
 
-*状态：早期 0.x 版本。CLI 参数、配置项、退出码和报告格式是[约定](docs/manual/zh/stability.mdx)，只会在预先告知后改变；提示词和审查质量仍在变动（[质量实测](docs/manual/zh/quality.mdx)）。*
+> **状态：**早期 0.x 版本。CLI 参数、配置项、退出码和报告格式是[约定](docs/manual/zh/stability.mdx)，只会在预先告知后改变；提示词和审查质量仍在变动（[质量实测](docs/manual/zh/quality.mdx)）。
 
 ## 使用方式
 
@@ -41,12 +60,34 @@ npx @open-cr-agent/cli review --plan
 - **成本和覆盖范围可查。** 达到花费上限后不再启动审查任务，报告列出没审完的文件，下一次增量审查接着审。每次运行都会报告运行时可提供的 token 和费用。
 - **可嵌入，可度量。** 带版本号的 JSON 报告（[schema](docs/schema/report.v1.json)）；[SARIF 2.1.0](docs/manual/zh/github.mdx) 可输出给代码扫描，也可从 Semgrep、CodeQL 等分析器导入；公开的 `review()` 入口；质量数字连同局限一起公开。
 
+## 自托管控制台（Ocra Cloud）
+
+将引擎与[自托管 Ocra Cloud](docs/manual/zh/cloud.mdx#自己运行服务器)（Docker Compose）配合使用，即可在自有基础设施上获得统一的 GitHub/GitLab PR 收件箱、改动导读、一键提交修复、合并前检查、Ship 模式（Beta）以及审查与花费历史；也可以先在浏览器中打开免登录的[实时 Demo](https://app.ocracloud.com/demo)。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/inbox-dark.webp">
+    <img src="docs/images/inbox.webp" alt="Ocra Cloud PR 收件箱：按待我审查和我发起的 PR 分组，显示 ocra 结论与键盘快捷键。" width="100%">
+  </picture>
+  <br><sub>PR 收件箱：分组视图、ocra 结论标记与键盘导航（示例数据）</sub>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/reviews-dark.webp">
+    <img src="docs/images/reviews.webp" alt="Ocra Cloud 审查历史页：展示各仓库的审查结论、按严重程度统计的问题数、token 消耗与耗时。" width="100%">
+  </picture>
+  <br><sub>审查与成本历史：结论分布、严重程度统计、token 消耗与耗时（示例数据）</sub>
+</p>
+
 ## 工作原理
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/system-zh-dark.svg">
-  <img alt="ocra CLI 运行核心审查流水线。版本控制适配器读取本地改动，或在 GitHub 和 GitLab 上读取和发布审查。direct 和 OpenCode 运行时调用模型端点，Codex 运行时使用本地已登录的 Codex CLI。ocra Cloud 是可选的。" src="docs/images/system-zh-light.svg">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/system-zh-dark.svg">
+    <img alt="ocra CLI 运行核心审查流水线。版本控制适配器读取本地改动，或在 GitHub 和 GitLab 上读取和发布审查。direct 和 OpenCode 运行时调用模型端点，Codex 运行时使用本地已登录的 Codex CLI。ocra Cloud 是可选的。" src="docs/images/system-zh-light.svg">
+  </picture>
+</p>
 
 ```
  Ingest → Select → Triage → Bundle → Matrix → Execute → Anchor → Filter → Verify → Judge → [Fix] → Report
@@ -54,10 +95,12 @@ npx @open-cr-agent/cli review --plan
 
 文件筛选、审查任务分配、行号定位和最终结论由代码决定。模型可协助给大型改动分组、调查并核查问题、去重和定级，也可在启用时提出修复建议。GitHub 和 GitLab 适配器可以发布最终报告。
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/agents-zh-dark.svg">
-  <img alt="审查矩阵按风险和适用范围分配只读任务。代码根据引用定位问题，核查员检查证据，裁决者去重并校准严重程度，最后由代码算出结论。" src="docs/images/agents-zh-light.svg">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/agents-zh-dark.svg">
+    <img alt="审查矩阵按风险和适用范围分配只读任务。代码根据引用定位问题，核查员检查证据，裁决者去重并校准严重程度，最后由代码算出结论。" src="docs/images/agents-zh-light.svg">
+  </picture>
+</p>
 
 完整设计：[架构](docs/architecture.md)和[决策记录](docs/adr/)。
 
@@ -183,7 +226,7 @@ CI 绝不能把不完整的审查（`3`）当成通过。结论是模型给出�
 - **团队经验与记忆：** `.ocra/learnings/*.md` 存放团队从以往改动中学到的条目，不经过模型按路径匹配给对应任务（[审查规则](docs/manual/zh/rules.mdx#ocralearnings)）；`ocra learn mine|feedback|import|remember` 起草条目（`check` 检查失效路径，`--propose` 开 PR/MR，Action 的 `learn` 输入可定时或在 `@ocra-cloud remember` 时运行，见 [CLI](docs/manual/zh/cli.mdx#ocra-learn)）。`ocra memory` 让已接受的问题不再报告；`ocra metrics` 汇总运行、成本和问题。
 - **修复与 Ship 模式：** `fixes: true`（或 `--fixes`）在行内发布经检查的可提交修复建议（[工作原理](docs/manual/zh/how-it-works.mdx)）；`ocra fix` 为单条已报告问题生成修复（[CLI](docs/manual/zh/cli.mdx#ocra-fix)）；`ocra mend` 对已接受的问题、失败检查（`--checks`）或合并冲突（`--conflicts`）运行一轮受门禁检查的修复并生成一次非强制提交（[CLI](docs/manual/zh/cli.mdx#ocra-mend)）；`ocra ship`（Beta）审查分支、修复严重问题与警告、开草稿 PR 并逐轮修复失败检查与冲突，从不批准、合并或强制推送（[CLI](docs/manual/zh/cli.mdx#ocra-ship)）。
 - **Agent、编辑器、堆叠 PR 与代码图：** `ocra mcp` 让 Claude Code、Cursor、Codex 通过 MCP 请求审查（[ocra mcp](docs/manual/zh/mcp.mdx)）；`ocra serve` 通过 HTTP 为编辑器和脚本提供审查（[ocra serve](docs/manual/zh/serve.mdx)）；`ocra stack` 管理堆叠的小 PR/MR，并在 Ocra Cloud 上按栈从底向上合并（[CLI](docs/manual/zh/cli.mdx#ocra-stack)）；`ocra graph` 按文件增量生成代码图供 `ocra review --graph` 查找调用方，`--cloud` 可复用自托管 Ocra Cloud 的代码图（[CLI](docs/manual/zh/cli.mdx#ocra-graph)）。
-- **连接 Ocra Cloud：** `ocra login` / `logout` / `whoami` 连接 [Ocra Cloud](https://app.ocracloud.com)（早期体验）：[账户设置](docs/manual/zh/configuration.mdx#账户设置)在仓库配置之下生效（从不覆盖供应商和插件）；仅在账户开启后才上传经密钥脱敏的问题，并实时中继运行进度（[CLI](docs/manual/zh/cli.mdx#ocra-loginocra-logoutocra-whoami)）。
+- **连接 Ocra Cloud：** `ocra login` / `logout` / `whoami` 连接自托管或托管的 Ocra Cloud 实例：[账户设置](docs/manual/zh/configuration.mdx#账户设置)在仓库配置之下生效（从不覆盖供应商和插件）；仅在账户开启后才上传经密钥脱敏的问题，并实时中继运行进度（[CLI](docs/manual/zh/cli.mdx#ocra-loginocra-logoutocra-whoami)）。
 
 全部配置项：[配置](docs/manual/zh/configuration.mdx)、[审查规则](docs/manual/zh/rules.mdx)。
 
@@ -242,7 +285,7 @@ ocra 的目标是成为其他审查 agent 赖以构建的引擎：一个共享�
 | M7–M9 | 带 provenance 发布到 npm；不信任 PR 的加固；GitLab、SARIF、容器镜像、声明式供应商（0.2.0） | 已完成 |
 | M5–M6 | 一个能判定改动好坏的质量数字；在不损失精确率的前提下提高召回率 | 暂停，等待模型额度 |
 | M10 | 约定：Finding 规范、公开的 `review()` 入口、带一致性测试的第二个运行时、SARIF 导入 | 大部分已完成；其余暂停 |
-| M14 | Ocra Cloud（[ADR-0024](docs/adr/0024-ocra-cloud.md)）：登录、自有 key 经模型网关使用、Web 控制台（[app.ocracloud.com](https://app.ocracloud.com)）与[实时 Demo](https://app.ocracloud.com/demo)、GitHub App 自动审查、账户配置、自托管（[手册](docs/manual/zh/cloud.mdx)） | 已上线早期体验（BYOK）并持续开发中；组织与付费方案暂缓 |
+| M14 | Ocra Cloud（[ADR-0024](docs/adr/0024-ocra-cloud.md)）：登录、自有 key 经模型网关使用、Docker Compose 自托管服务、Web 控制台与[实时 Demo](https://app.ocracloud.com/demo)、GitHub App 自动审查、账户配置（[手册](docs/manual/zh/cloud.mdx)） | 已建成并持续开发中；组织与付费方案暂缓 |
 | M11–M13 | 证据（每晚的真实测试、按审查员的数字）、可运维性（组织策略、运行 id、指标）、外部使用 | 进行中：外部使用和召回率（M11、M13），`ocra init` 提供一条命令的配置；可运维性暂停 |
 
 计划、理由和有意不做的事：[路线图](docs/roadmap.md)。
