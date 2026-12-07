@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { credentialValues, missingCredentials, serverEnv } from "./server-env.js";
 
@@ -189,18 +190,22 @@ describe("serverEnv", () => {
   });
 
   it("allows refreshing the OpenCode model catalog only with explicit opt-in", () => {
-    expect(
-      serverEnv(
-        {
-          OCRA_RUNTIME_ENV: "OPENCODE_DISABLE_MODELS_FETCH",
-          OPENCODE_DISABLE_MODELS_FETCH: "0",
-        },
-        dirs,
-        [],
-      ).OPENCODE_DISABLE_MODELS_FETCH,
-    ).toBe("1");
+    const env = serverEnv(
+      {
+        OCRA_RUNTIME_ENV: "OPENCODE_DISABLE_MODELS_FETCH,OPENCODE_MODELS_PATH",
+        OPENCODE_DISABLE_MODELS_FETCH: "0",
+        OPENCODE_MODELS_PATH: "/home/u/models.json",
+      },
+      dirs,
+      [],
+    );
+    expect(env.OPENCODE_DISABLE_MODELS_FETCH).toBe("1");
+    expect(env.OPENCODE_MODELS_PATH).toBe(join(dirs.config, "models.json"));
     expect(
       serverEnv({ OCRA_OPENCODE_MODEL_CATALOG: "on" }, dirs, []).OPENCODE_DISABLE_MODELS_FETCH,
+    ).toBeUndefined();
+    expect(
+      serverEnv({ OCRA_OPENCODE_MODEL_CATALOG: "on" }, dirs, []).OPENCODE_MODELS_PATH,
     ).toBeUndefined();
   });
 });

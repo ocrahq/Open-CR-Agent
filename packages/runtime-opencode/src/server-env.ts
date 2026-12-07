@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import type { CustomProvider, Env } from "@open-cr-agent/core";
 
 export interface IsolatedDirs {
@@ -214,6 +215,7 @@ export function serverEnv(
     delete env.OPENCODE_DISABLE_MODELS_FETCH;
   } else {
     env.OPENCODE_DISABLE_MODELS_FETCH = "1";
+    env.OPENCODE_MODELS_PATH = join(dirs.config, "models.json");
   }
   Object.assign(env, NPM_SETTINGS);
   env.OPENCODE_CONFIG_DIR = dirs.config;
