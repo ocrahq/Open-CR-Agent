@@ -90,62 +90,69 @@ afterEach(() => {
 });
 
 describe("a provider declared in configuration", () => {
-  it("reaches an OpenAI-compatible endpoint with the key from the environment, priced, and nothing but the pricing catalog", async () => {
-    const endpoint = await fakeEndpoint();
-    const proxy = await refusingProxy();
-    const caches = await mkdtemp(join(tmpdir(), "ocra-caches-"));
-    const runtime = new OpenCodeRuntime({
-      models: { light: ["local/m1"] },
-      tools: [],
-      env: {
-        PATH: process.env.PATH,
-        HOME: process.env.HOME,
-        TMPDIR: process.env.TMPDIR,
-        LOCAL_KEY: "sk-local-secret",
-        // Empty caches, so that OpenCode cannot answer from what an earlier
-        // run left behind: its catalog and any npm package must be asked for.
-        OCRA_RUNTIME_ENV: "XDG_CACHE_HOME,npm_config_cache",
-        XDG_CACHE_HOME: join(caches, "xdg"),
-        npm_config_cache: join(caches, "npm"),
-        HTTP_PROXY: proxy.url,
-        HTTPS_PROXY: proxy.url,
-        http_proxy: proxy.url,
-        https_proxy: proxy.url,
-        NO_PROXY: "127.0.0.1",
-        no_proxy: "127.0.0.1",
-      },
-      providers: {
-        local: {
-          baseUrl: `${endpoint.url}/v1`,
-          apiKeyEnv: "LOCAL_KEY",
-          models: { m1: { input: 3, output: 15 } },
+  it.each([false, true])(
+    "reaches a declared endpoint with catalog refresh opt-in: %s",
+    async (refresh) => {
+      const endpoint = await fakeEndpoint();
+      const proxy = await refusingProxy();
+      const caches = await mkdtemp(join(tmpdir(), "ocra-caches-"));
+      const runtime = new OpenCodeRuntime({
+        models: { light: ["local/m1"] },
+        tools: [],
+        env: {
+          PATH: process.env.PATH,
+          HOME: process.env.HOME,
+          TMPDIR: process.env.TMPDIR,
+          LOCAL_KEY: "sk-local-secret",
+          ...(refresh ? { OCRA_OPENCODE_MODEL_CATALOG: "on" } : {}),
+          // Empty caches, so that OpenCode cannot answer from what an earlier
+          // run left behind: its catalog and any npm package must be asked for.
+          OCRA_RUNTIME_ENV: "XDG_CACHE_HOME,npm_config_cache",
+          XDG_CACHE_HOME: join(caches, "xdg"),
+          npm_config_cache: join(caches, "npm"),
+          HTTP_PROXY: proxy.url,
+          HTTPS_PROXY: proxy.url,
+          http_proxy: proxy.url,
+          https_proxy: proxy.url,
+          NO_PROXY: "127.0.0.1",
+          no_proxy: "127.0.0.1",
         },
-      },
-    });
-    try {
-      const result = await runtime.complete(
-        { tier: "light", system: "Answer in one word.", user: "Are you there?", timeoutMs: 60_000 },
-        AbortSignal.timeout(90_000),
-      );
-      expect(result.text).toContain("Done.");
-      // 1,000 input tokens at $3 and 10 output tokens at $15 per million.
-      expect(result.usage.costUsd).toBeCloseTo(0.00315, 8);
-      expect(endpoint.authorizations.length).toBeGreaterThan(0);
-      expect(endpoint.authorizations.every((a) => a === "Bearer sk-local-secret")).toBe(true);
-      // OpenCode answers from the catalog it ships with and refreshes it in
-      // the background as it starts, so under load the refresh can come after
-      // the answer.
-      await until(() => proxy.seen.some((to) => to.startsWith(CATALOG)), 20_000);
-    } finally {
-      await runtime.dispose();
-      await rm(caches, { recursive: true, force: true });
-    }
-    // The proxy is on OpenCode's path: the pricing catalog went there. Nothing
-    // else did, because npm installs go to a registry that refuses on this
-    // machine (server-env.ts).
-    expect(proxy.seen.some((to) => to.startsWith(CATALOG))).toBe(true);
-    expect(proxy.seen.filter((to) => !to.startsWith(CATALOG))).toEqual([]);
-  }, 90_000);
+        providers: {
+          local: {
+            baseUrl: `${endpoint.url}/v1`,
+            apiKeyEnv: "LOCAL_KEY",
+            models: { m1: { input: 3, output: 15 } },
+          },
+        },
+      });
+      try {
+        const result = await runtime.complete(
+          {
+            tier: "light",
+            system: "Answer in one word.",
+            user: "Are you there?",
+            timeoutMs: 60_000,
+          },
+          AbortSignal.timeout(90_000),
+        );
+        expect(result.text).toContain("Done.");
+        // 1,000 input tokens at $3 and 10 output tokens at $15 per million.
+        expect(result.usage.costUsd).toBeCloseTo(0.00315, 8);
+        expect(endpoint.authorizations.length).toBeGreaterThan(0);
+        expect(endpoint.authorizations.every((a) => a === "Bearer sk-local-secret")).toBe(true);
+        // OpenCode answers from the catalog it ships with and refreshes it in
+        // the background as it starts, so under load the refresh can come after
+        // the answer.
+        await until(() => proxy.seen.length > 0, refresh ? 20_000 : 1_000);
+      } finally {
+        await runtime.dispose();
+        await rm(caches, { recursive: true, force: true });
+      }
+      expect(proxy.seen.some((to) => to.startsWith(CATALOG))).toBe(refresh);
+      expect(proxy.seen.filter((to) => !to.startsWith(CATALOG))).toEqual([]);
+    },
+    90_000,
+  );
 
   it("stops a call OpenCode would retry at midnight, as a daily limit, within one activity poll", async () => {
     let calls = 0;

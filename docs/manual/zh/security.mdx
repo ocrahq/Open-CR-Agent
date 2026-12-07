@@ -15,7 +15,7 @@ icon: ShieldCheck
 - `.ocra/memory.json` 里与被审查文件有关的已接受问题。
 - 核查时，每个文件的问题连同它的 diff 和问题附近的代码；裁决时，所有问题以及变更的标题和描述。
 
-供应商就是模型链里写的那个，或在 `providers` 下声明的供应商的 `baseUrl`（[模型供应商](./providers)）。审查时，`opencode` 运行时只访问模型链里的供应商和 OpenCode 的价格目录 `models.opencode.ai`；`direct` 运行时只访问模型链里声明的端点。OpenCode 尝试的 npm 安装（启动时的插件包、它没有自带的供应商代码，见[模型供应商](./providers#需要从-npm-下载代码的供应商)）都指向本机上一个直接拒绝的 registry，所以不会下载代码，也不会发送 npm 令牌。有一个测试在拒绝所有其他地址的情况下运行 OpenCode。
+供应商就是模型链里写的那个，或在 `providers` 下声明的供应商的 `baseUrl`（[模型供应商](./providers)）。审查时，`opencode` 运行时使用内置模型目录并访问模型链里的供应商，只在你[主动开启目录刷新](./providers#还会访问哪些网络地址)时访问 `models.opencode.ai`；`direct` 运行时只访问模型链里声明的端点。OpenCode 尝试的 npm 安装（启动时的插件包、它没有自带的供应商代码，见[模型供应商](./providers#需要从-npm-下载代码的供应商)）都指向本机上一个直接拒绝的 registry，所以不会下载代码，也不会发送 npm 令牌。有一个测试在拒绝所有其他地址的情况下运行 OpenCode。
 
 除此之外不会附加任何内容：你本机的 OpenCode 全局配置、已安装的 skill 和项目指令文件都被**关闭**，你本机的信息不会进入提示词。
 

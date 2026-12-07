@@ -167,7 +167,7 @@ A free model on [OpenRouter](https://openrouter.ai) is declared like any endpoin
 - Without credits, OpenRouter allows about 50 free requests a day across its `:free` models, and 1000 once the account has bought at least $10 of credits; a review takes 30 to 70 requests per task, so a large one may stop part way. Some zero-price models without `:free` need credits and answer HTTP 402 otherwise.
 - Free models, limits and prices change without notice, and a free model's provider may keep what it is sent. Use them to try ocra, not on code you must keep private.
 
-The declared endpoint works without OpenCode's pricing catalog; the catalog form, `openrouter/<model>`, needs the catalog reachable and the model in it, and fails at once otherwise.
+The declared endpoint works without OpenCode's pricing catalog. The catalog form, `openrouter/<model>`, needs the model in the bundled catalog or an [opt-in catalog refresh](#what-else-reaches-the-network).
 
 ## Choosing the runtime
 
@@ -175,7 +175,7 @@ Three runtimes can run the reviewers; `runtime` in the configuration picks one:
 
 | Runtime | Reaches | Use it when |
 |---|---|---|
-| `opencode` (default) | Every provider in OpenCode's catalog and your declared endpoints, plus the pricing catalog `models.opencode.ai` | Your models are Gemini, Vertex AI, Anthropic, Bedrock or another catalog provider |
+| `opencode` (default) | Providers from the bundled OpenCode catalog and your declared endpoints; the online catalog only if you opt in | Your models are Gemini, Vertex AI, Anthropic, Bedrock or another catalog provider |
 | `direct` | Only the endpoints declared under `providers`, in OpenAI's or Anthropic's protocol; nothing else on the network | Every model in your chains is on a declared endpoint, and you want nothing but that endpoint reached |
 | `codex` (0.27.0+) | OpenAI, through the [Codex CLI](https://github.com/openai/codex) signed in on your computer | You [review locally on your own ChatGPT plan](./installation#with-codex) rather than an API key |
 
@@ -189,4 +189,4 @@ The `opencode` runtime is an optional dependency, installed by default; with `di
 
 ## What else reaches the network
 
-Besides the model providers, OpenCode fetches its pricing catalog from `models.opencode.ai` at start. Its attempts to install its plugin package, or a provider's code, from npm go to a local registry that refuses them at once. A review works with every address but a declared endpoint refused (tested): the catalog fetch fails, OpenCode uses its bundled catalog, and a model missing from it has no price, so the run warns its calls are not counted.
+By default, OpenCode uses its bundled model catalog and does not contact `models.opencode.ai`. To refresh the catalog over HTTPS, set `OCRA_OPENCODE_MODEL_CATALOG=on` in the CLI environment. The catalog request does not send prompts, code or model credentials. If you need a model missing from the bundled catalog without enabling refresh, [declare its endpoint](#your-own-endpoint). OpenCode's attempts to install its plugin package or a provider SDK from npm go to a local registry that refuses them at once.

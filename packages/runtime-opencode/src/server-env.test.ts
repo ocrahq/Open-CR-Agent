@@ -184,6 +184,23 @@ describe("serverEnv", () => {
       OPENCODE_DISABLE_CLAUDE_CODE: "1",
       OPENCODE_DISABLE_EXTERNAL_SKILLS: "1",
       OPENCODE_DISABLE_SHARE: "1",
+      OPENCODE_DISABLE_MODELS_FETCH: "1",
     });
+  });
+
+  it("allows refreshing the OpenCode model catalog only with explicit opt-in", () => {
+    expect(
+      serverEnv(
+        {
+          OCRA_RUNTIME_ENV: "OPENCODE_DISABLE_MODELS_FETCH",
+          OPENCODE_DISABLE_MODELS_FETCH: "0",
+        },
+        dirs,
+        [],
+      ).OPENCODE_DISABLE_MODELS_FETCH,
+    ).toBe("1");
+    expect(
+      serverEnv({ OCRA_OPENCODE_MODEL_CATALOG: "on" }, dirs, []).OPENCODE_DISABLE_MODELS_FETCH,
+    ).toBeUndefined();
   });
 });

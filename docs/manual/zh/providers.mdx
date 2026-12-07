@@ -167,7 +167,7 @@ Anthropic 官方 API，或者使用其 Messages 协议的网关，用 `"type": "
 - 没有充值时，OpenRouter 每天约给 50 次免费请求，由各 `:free` 模型共用；账号买过至少 10 美元额度后为每天 1000 次；一个审查任务要 30 到 70 次请求，所以大的审查可能中途停下。有些不带 `:free` 的零价格模型需要充值，否则返回 HTTP 402。
 - 免费模型、限额和价格随时可能变，其提供方也可能保留发给它的内容。拿它们试用 ocra，别用于必须保密的代码。
 
-声明端点不需要 OpenCode 的价格目录；目录形式的 `openrouter/<模型>` 需要能访问目录且模型在目录里，否则立刻失败。
+声明端点不需要 OpenCode 的价格目录；目录形式的 `openrouter/<模型>` 需要模型已在内置目录中，或者你[主动开启目录刷新](#还会访问哪些网络地址)。
 
 ## 选择运行时
 
@@ -175,7 +175,7 @@ Anthropic 官方 API，或者使用其 Messages 协议的网关，用 `"type": "
 
 | 运行时 | 会访问 | 适用场景 |
 |---|---|---|
-| `opencode`（默认） | OpenCode 目录里的所有供应商和你声明的端点，外加价格目录 `models.opencode.ai` | 你的模型是 Gemini、Vertex AI、Anthropic、Bedrock 或目录里的其他供应商 |
+| `opencode`（默认） | OpenCode 内置目录中的供应商和你声明的端点；仅在主动开启时访问在线目录 | 你的模型是 Gemini、Vertex AI、Anthropic、Bedrock 或目录里的其他供应商 |
 | `direct` | 只访问 `providers` 下声明的端点（OpenAI 或 Anthropic 协议），不访问网络上的其他任何地址 | 模型链里的每个模型都在声明的端点上，而且你希望除此之外什么都不访问 |
 | `codex`（0.27.0 及以上） | 通过你电脑上已登录的 [Codex CLI](https://github.com/openai/codex) 访问 OpenAI | 你想用自己的 [ChatGPT 套餐在本地审查](./installation#使用-codex)，而不是 API key |
 
@@ -189,4 +189,4 @@ Anthropic 官方 API，或者使用其 Messages 协议的网关，用 `"type": "
 
 ## 还会访问哪些网络地址
 
-除模型供应商外，OpenCode 启动时会从 `models.opencode.ai` 拉取价格目录。它从 npm 安装自身插件包或供应商代码的尝试，都被指向本机一个立即拒绝的 registry。除声明的端点外所有地址都被拒绝时，审查依然正常（已测试）：价格目录拉取失败，OpenCode 用自带的目录，不在其中的模型没有价格，运行会警告它的调用没有计入。
+默认情况下，OpenCode 使用内置模型目录，不访问 `models.opencode.ai`。如需通过 HTTPS 刷新目录，请在 CLI 环境中设置 `OCRA_OPENCODE_MODEL_CATALOG=on`。目录请求不发送提示词、代码或模型凭据。如果你所需的模型不在内置目录中，又不想开启刷新，可以[声明自己的端点](#你自己的端点)。OpenCode 从 npm 安装自身插件包或供应商 SDK 的尝试仍然被指向本机一个立即拒绝的 registry。

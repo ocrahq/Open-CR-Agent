@@ -210,6 +210,11 @@ export function serverEnv(
     if (alias) env[GOOGLE_KEY] = alias;
   }
   for (const flag of ISOLATION_FLAGS) env[flag] = "1";
+  if (base.OCRA_OPENCODE_MODEL_CATALOG === "on") {
+    delete env.OPENCODE_DISABLE_MODELS_FETCH;
+  } else {
+    env.OPENCODE_DISABLE_MODELS_FETCH = "1";
+  }
   Object.assign(env, NPM_SETTINGS);
   env.OPENCODE_CONFIG_DIR = dirs.config;
   env.XDG_CONFIG_HOME = dirs.config;
