@@ -288,11 +288,19 @@ export class OpenCodeRuntime implements AgentRuntime {
     );
     let started: OpencodeServer | undefined;
     try {
+      const env = serverEnv(this.options.env, dirs, providersOf(this.options), custom);
+      const models = chainModels(this.options);
       const server = await startOpencodeServer({
         binary: this.options.binary ?? resolveOpencodeBinary(this.options.env),
         cwd: workspace,
-        env: serverEnv(this.options.env, dirs, providersOf(this.options), custom),
-        config: openCodeConfig(tools, this.helperTools, custom, this.options.sampling),
+        env,
+        config: openCodeConfig(
+          tools,
+          this.helperTools,
+          custom,
+          this.options.sampling,
+          env.OPENCODE_DISABLE_MODELS_FETCH ? models : [],
+        ),
       });
       started = server;
       const dispatcher = createUntimedDispatcher();
@@ -313,7 +321,7 @@ export class OpenCodeRuntime implements AgentRuntime {
       process.on("exit", onExit);
       const secrets = credentialValues(this.options.env, providersOf(this.options), custom);
       const efforts = await setUpEfforts({
-        models: chainModels(this.options),
+        models,
         custom,
         probe: clientFor(probe).config,
         workspace: client.config,

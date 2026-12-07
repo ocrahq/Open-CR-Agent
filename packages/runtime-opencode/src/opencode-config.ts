@@ -8,6 +8,7 @@ import {
   WRAP_UP_STEPS,
   WRAP_UP_TOOLS,
 } from "@open-cr-agent/core";
+import { offlineModelConfig } from "./offline-models.js";
 import type { ToolServer } from "./tool-server.js";
 
 export const MCP_SERVER = "ocra";
@@ -75,6 +76,7 @@ export function openCodeConfig(
   helperTools: Record<string, boolean>,
   custom: Readonly<Record<string, CustomProvider>> = {},
   sampling: Sampling = {},
+  offlineModels: readonly string[] = [],
 ) {
   const permission = { edit: "deny", bash: "deny", webfetch: "deny", skill: "deny" };
   const reviewing = { ...permission, [DONE_TOOL]: "ask" };
@@ -102,12 +104,14 @@ export function openCodeConfig(
       permission: reviewing,
     },
   };
+  const providers = {
+    ...offlineModelConfig(offlineModels),
+    ...providerConfig(custom, temperature !== undefined),
+  };
   return {
     share: "disabled",
     autoupdate: false,
-    ...(Object.keys(custom).length > 0
-      ? { provider: providerConfig(custom, temperature !== undefined) }
-      : {}),
+    ...(Object.keys(providers).length > 0 ? { provider: providers } : {}),
     mcp: {
       [MCP_SERVER]: {
         type: "remote",

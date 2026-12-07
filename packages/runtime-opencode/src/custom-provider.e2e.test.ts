@@ -2,9 +2,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createOpencodeClient } from "@opencode-ai/sdk/v2";
 import { afterEach, describe, expect, it } from "vitest";
+import { resolveOpencodeBinary } from "./binary.js";
 import { openCodeConfig } from "./opencode-config.js";
+import { startOpencodeServer } from "./opencode-server.js";
 import { OpenCodeRuntime } from "./runtime.js";
+import { serverEnv } from "./server-env.js";
 
 // An OpenAI-compatible chat endpoint on this machine that answers "Done."
 // and reports 1,000 input and 10 output tokens.
@@ -88,6 +92,56 @@ const servers: Server[] = [];
 afterEach(() => {
   for (const server of servers.splice(0)) server.close();
 });
+
+it("resolves the OpenAI and Anthropic presets on a fresh offline OpenCode install", async () => {
+  const root = await mkdtemp(join(tmpdir(), "ocra-offline-models-"));
+  const proxy = await refusingProxy();
+  const models = [
+    "openai/gpt-6-sol",
+    "openai/gpt-6-luna",
+    "anthropic/claude-opus-5-5",
+    "anthropic/claude-sonnet-5-5",
+    "anthropic/claude-haiku-4-5",
+  ];
+  try {
+    const env = serverEnv(
+      {
+        HOME: root,
+        PATH: process.env.PATH,
+        OPENAI_API_KEY: "test-openai",
+        ANTHROPIC_API_KEY: "test-anthropic",
+        HTTP_PROXY: proxy.url,
+        HTTPS_PROXY: proxy.url,
+        NO_PROXY: "127.0.0.1",
+      },
+      { config: join(root, "config"), data: join(root, "data"), state: join(root, "state") },
+      ["openai", "anthropic"],
+    );
+    const server = await startOpencodeServer({
+      binary: resolveOpencodeBinary(env),
+      cwd: root,
+      env,
+      config: openCodeConfig({ url: proxy.url, headers: {} }, {}, {}, {}, models),
+    });
+    try {
+      const client = createOpencodeClient({
+        baseUrl: server.url,
+        directory: root,
+        headers: { Authorization: server.authorization },
+      });
+      const response = await client.config.providers();
+      const resolved = response.data?.providers.flatMap((provider) =>
+        Object.keys(provider.models).map((id) => `${provider.id}/${id}`),
+      );
+      expect(resolved).toEqual(expect.arrayContaining(models));
+      expect(proxy.seen).toEqual([]);
+    } finally {
+      await server.close();
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}, 60_000);
 
 describe("a provider declared in configuration", () => {
   it.each([false, true])(

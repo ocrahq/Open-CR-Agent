@@ -189,4 +189,4 @@ Anthropic 官方 API，或者使用其 Messages 协议的网关，用 `"type": "
 
 ## 还会访问哪些网络地址
 
-默认情况下，OpenCode 使用内置模型目录，不访问 `models.opencode.ai`。如需通过 HTTPS 刷新目录，请在 CLI 环境中设置 `OCRA_OPENCODE_MODEL_CATALOG=on`。目录请求不发送提示词、代码或模型凭据。如果你所需的模型不在内置目录中，又不想开启刷新，可以[声明自己的端点](#你自己的端点)。OpenCode 从 npm 安装自身插件包或供应商 SDK 的尝试仍然被指向本机一个立即拒绝的 registry。
+默认情况下，OpenCode 使用内置模型目录及 ocra 补充的 OpenAI 和 Anthropic 预设，不读取以前下载的目录，也不访问 `models.opencode.ai`。如需通过 HTTPS 刷新目录，请在 CLI 环境中设置 `OCRA_OPENCODE_MODEL_CATALOG=on`。目录请求不发送提示词、代码或模型凭据。如果你所需的模型无法离线使用，又不想开启刷新，可以[声明自己的端点](#你自己的端点)。OpenCode 从 npm 安装自身插件包或供应商 SDK 的尝试仍然被指向本机一个立即拒绝的 registry。
