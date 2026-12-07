@@ -48,4 +48,12 @@ describe("shallow clones", () => {
     const changed = await filesChangedSince(clone, base, head);
     expect(changed).toEqual({ reason: expect.stringContaining("the clone is shallow") });
   });
+
+  it("refuse to review a commit whose parent is beyond the shallow cut-off", async () => {
+    const { clone, head } = shallowClone();
+    const adapter = new LocalGitAdapter({ cwd: clone, target: { mode: "commit", commit: head } });
+    await expect(adapter.getChangeRequest()).rejects.toThrow(
+      /Cannot find the parent of commit .*the clone is shallow/,
+    );
+  });
 });
