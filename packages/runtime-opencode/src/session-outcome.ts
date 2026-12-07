@@ -1,5 +1,13 @@
 import { type AttemptOutcome, exploredBy, parseQuotaError, type Usage } from "@open-cr-agent/core";
 import { z } from "zod";
+import { offlinePriceAdjustment } from "./offline-models.js";
+
+const tokensSchema = z.object({
+  input: z.number().optional(),
+  output: z.number().optional(),
+  reasoning: z.number().optional(),
+  cache: z.object({ read: z.number().optional(), write: z.number().optional() }).optional(),
+});
 
 // The part of OpenCode's session messages ocra reads, validated rather than
 // cast: the SDK's types are not checked at runtime, and a server of another
@@ -8,14 +16,9 @@ const sessionMessageSchema = z.object({
   info: z.object({
     role: z.string(),
     cost: z.number().optional(),
-    tokens: z
-      .object({
-        input: z.number().optional(),
-        output: z.number().optional(),
-        reasoning: z.number().optional(),
-        cache: z.object({ read: z.number().optional() }).optional(),
-      })
-      .optional(),
+    providerID: z.string().optional(),
+    modelID: z.string().optional(),
+    tokens: tokensSchema.optional(),
     error: z
       .object({
         name: z.string().optional(),
@@ -32,6 +35,7 @@ const sessionMessageSchema = z.object({
   parts: z.array(
     z.object({
       type: z.string(),
+      tokens: tokensSchema.optional(),
       text: z.string().optional(),
       tool: z.string().optional(),
       state: z.object({ status: z.string().optional(), input: z.unknown().optional() }).optional(),
@@ -60,9 +64,14 @@ export function parseSessionMessages(data: unknown): {
 
 // The attempt as the session's messages tell it, with the count of those
 // that could not be read.
-export function readSession(data: unknown, reportTool: string, toolPrefix = ""): AttemptOutcome {
+export function readSession(
+  data: unknown,
+  reportTool: string,
+  toolPrefix = "",
+  offlinePricing = false,
+): AttemptOutcome {
   const { messages, unread } = parseSessionMessages(data);
-  const outcome = summarizeSession(messages, reportTool, toolPrefix);
+  const outcome = summarizeSession(messages, reportTool, toolPrefix, offlinePricing);
   return unread > 0 ? { ...outcome, unreadMessages: unread } : outcome;
 }
 
@@ -82,6 +91,7 @@ export function summarizeSession(
   messages: readonly SessionMessage[],
   reportTool: string,
   toolPrefix = "",
+  offlinePricing = false,
 ): AttemptOutcome {
   const assistant = messages.filter((m) => m.info.role === "assistant");
   const tools = assistant.flatMap((m) => m.parts.filter((p) => p.type === "tool"));
@@ -104,7 +114,7 @@ export function summarizeSession(
       .flatMap((m) => m.parts.filter((p) => p.type === "text").map((p) => p.text ?? ""))
       .join("\n")
       .trim(),
-    usage: sessionUsage(messages),
+    usage: sessionUsage(messages, offlinePricing),
   };
 
   const errors = assistant.flatMap((m) => (m.info.error ? [m.info.error] : []));
@@ -123,14 +133,26 @@ export function summarizeSession(
 
 // Every finished step carries its tokens and cost, so this grows while the
 // session runs.
-export function sessionUsage(messages: readonly SessionMessage[]): Usage {
+export function sessionUsage(messages: readonly SessionMessage[], offlinePricing = false): Usage {
   const assistant = messages.filter((m) => m.info.role === "assistant");
   return {
     inputTokens: sum(assistant, (m) => m.info.tokens?.input),
     outputTokens: sum(assistant, (m) => m.info.tokens?.output),
     reasoningTokens: sum(assistant, (m) => m.info.tokens?.reasoning),
     cachedTokens: sum(assistant, (m) => m.info.tokens?.cache?.read),
-    costUsd: sum(assistant, (m) => m.info.cost),
+    costUsd: sum(assistant, (m) => {
+      const base = m.info.cost ?? 0;
+      if (!offlinePricing) return base;
+      // OpenCode's provider configuration only applies base rates. Use its
+      // per-step counts to add the catalog's long-context surcharge.
+      return m.parts.reduce(
+        (cost, part) =>
+          part.type === "step-finish" && part.tokens
+            ? cost + offlinePriceAdjustment(m.info.providerID, m.info.modelID, part.tokens)
+            : cost,
+        base,
+      );
+    }),
   };
 }
 

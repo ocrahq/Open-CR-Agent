@@ -21,6 +21,43 @@ const entries = {
   },
 };
 
+const longContextRates = {
+  "gpt-6-sol": { input: 4, output: 15, cache_read: 0.4, cache_write: 5 },
+  "gpt-6-luna": { input: 0.2, output: 0.75, cache_read: 0.02, cache_write: 0.25 },
+};
+
+export function offlinePriceTier(provider: string | undefined, model: string | undefined) {
+  if (provider !== "openai" || (model !== "gpt-6-sol" && model !== "gpt-6-luna")) return undefined;
+  return {
+    base: entries.openai[model].cost,
+    tier: { ...longContextRates[model], tier: { type: "context" as const, size: 272_000 } },
+  };
+}
+
+export function offlinePriceAdjustment(
+  provider: string | undefined,
+  model: string | undefined,
+  tokens: {
+    input?: number;
+    output?: number;
+    reasoning?: number;
+    cache?: { read?: number; write?: number };
+  },
+): number {
+  const price = offlinePriceTier(provider, model);
+  if (!price) return 0;
+  const { base, tier } = price;
+  const { input = 0, output = 0, reasoning = 0, cache: { read = 0, write = 0 } = {} } = tokens;
+  if (input + read + write <= tier.tier.size) return 0;
+  return (
+    (input * (tier.input - base.input) +
+      (output + reasoning) * (tier.output - base.output) +
+      read * (tier.cache_read - base.cache_read) +
+      write * (tier.cache_write - base.cache_write)) /
+    1_000_000
+  );
+}
+
 function model(
   name: string,
   family: string,

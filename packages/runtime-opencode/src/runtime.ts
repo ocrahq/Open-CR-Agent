@@ -70,6 +70,7 @@ interface Infra {
   server: OpencodeServer;
   client: OpencodeClient;
   efforts: EffortRoutes;
+  offlinePricing?: boolean;
   dispatcher: ReturnType<typeof createUntimedDispatcher>;
   doneTool: AbortController;
 }
@@ -227,7 +228,7 @@ export class OpenCodeRuntime implements AgentRuntime {
       input,
       `${MCP_SERVER}_${REVIEW_TOOLS.reportFinding}`,
       signal,
-      onUsage ? { onUsage } : {},
+      { ...(onUsage ? { onUsage } : {}), offlinePricing: infra.offlinePricing === true },
     );
     const redacted = (outcome: AttemptOutcome): AttemptOutcome =>
       outcome.error
@@ -330,7 +331,19 @@ export class OpenCodeRuntime implements AgentRuntime {
       });
       const doneTool = new AbortController();
       void endSessionsAtDoneTool(client, DONE_TOOL, doneTool.signal);
-      return { root, tools, server, client, efforts, dispatcher, doneTool, onExit, secrets };
+      const offlinePricing = env.OPENCODE_DISABLE_MODELS_FETCH === "1" && !custom.openai;
+      return {
+        root,
+        tools,
+        server,
+        client,
+        efforts,
+        offlinePricing,
+        dispatcher,
+        doneTool,
+        onExit,
+        secrets,
+      };
     } catch (error) {
       await Promise.allSettled([tools.close(), started?.close()]);
       await rm(root, { recursive: true, force: true });

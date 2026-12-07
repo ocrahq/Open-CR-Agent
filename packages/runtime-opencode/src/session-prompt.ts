@@ -40,6 +40,7 @@ const ACTIVITY_POLL_MS = 10_000;
 const STEP_OVERRUN = 2;
 
 export interface ActivityOptions {
+  offlinePricing?: boolean;
   inactivityMs?: number;
   pollMs?: number;
   // What the session has spent so far, whenever a poll sees it grow.
@@ -182,9 +183,11 @@ async function runTurn(
   stepsBefore: number,
 ): Promise<AttemptOutcome> {
   const stop = () => void session.abort({ sessionID }).catch(() => {});
+  const harvestOutcome = () =>
+    harvest(session, sessionID, reportTool, input.toolPrefix, activity.offlinePricing);
   if (signal.aborted) {
     return {
-      ...(await harvest(session, sessionID, reportTool, input.toolPrefix)),
+      ...(await harvestOutcome()),
       error: { message: "cancelled", retryable: false },
     };
   }
@@ -212,11 +215,11 @@ async function runTurn(
     // The session ran even when the answer is an error, and it may have
     // spent tokens and reported findings: keep them.
     if (silence.overran) {
-      return atStepCap(await harvest(session, sessionID, reportTool, input.toolPrefix));
+      return atStepCap(await harvestOutcome());
     }
     if (response.error) {
       return {
-        ...(await harvest(session, sessionID, reportTool, input.toolPrefix)),
+        ...(await harvestOutcome()),
         error: refusal(silence.refused) ?? {
           message: JSON.stringify(response.error),
           retryable: false,
@@ -225,12 +228,12 @@ async function runTurn(
     }
     try {
       const messages = await session.messages({ sessionID }, { signal: attempt });
-      return readSession(messages.data, reportTool, input.toolPrefix);
+      return readSession(messages.data, reportTool, input.toolPrefix, activity.offlinePricing);
     } catch (error) {
       // The session finished; running it again on the next model would pay
       // twice. Keep what one more read gets, and do not retry.
       return {
-        ...(await harvest(session, sessionID, reportTool, input.toolPrefix)),
+        ...(await harvestOutcome()),
         error: {
           message: `could not read the finished session: ${errorMessage(error)}`,
           retryable: false,
@@ -241,7 +244,7 @@ async function runTurn(
     // Aborted or cut off by the transport: OpenCode may still be running the
     // session, spending tokens, so stop it and keep what it already did.
     stop();
-    const partial = await harvest(session, sessionID, reportTool, input.toolPrefix);
+    const partial = await harvestOutcome();
     if (silence.overran && !signal.aborted) return atStepCap(partial);
     const seconds = Math.round((activity.inactivityMs ?? INACTIVITY_MS) / 1000);
     return {
@@ -312,7 +315,7 @@ function watchActivity(
         return;
       }
       if (options.onUsage) {
-        const spent = sessionUsage(list);
+        const spent = sessionUsage(list, options.offlinePricing);
         if (spent.costUsd > reported.costUsd || spent.inputTokens > reported.inputTokens) {
           reported = spent;
           options.onUsage(spent);
@@ -366,13 +369,14 @@ async function harvest(
   sessionID: string,
   reportTool: string,
   toolPrefix?: string,
+  offlinePricing?: boolean,
 ): Promise<AttemptOutcome> {
   try {
     const messages = await session.messages(
       { sessionID },
       { signal: AbortSignal.timeout(HARVEST_TIMEOUT_MS) },
     );
-    return readSession(messages.data, reportTool, toolPrefix);
+    return readSession(messages.data, reportTool, toolPrefix, offlinePricing);
   } catch {
     return emptyOutcome();
   }

@@ -11,6 +11,30 @@ function assistant(
 }
 
 describe("summarizeSession", () => {
+  it.each([
+    ["gpt-6-sol", 1.19, 0.5679],
+    ["gpt-6-luna", 1.19, 0.028395],
+  ])("adds the offline %s long-context charge per step", (modelID, base, surcharge) => {
+    const messages = parseSessionMessages([
+      assistant({ providerID: "openai", modelID, cost: base }, [
+        { type: "step-finish", tokens: { input: 272_000 } },
+        {
+          type: "step-finish",
+          tokens: {
+            input: 270_000,
+            output: 3_000,
+            reasoning: 2_000,
+            cache: { read: 2_000, write: 1_000 },
+          },
+        },
+      ]),
+    ]).messages;
+    expect(summarizeSession(messages, REPORT, "", true).usage.costUsd).toBeCloseTo(
+      base + surcharge,
+    );
+    expect(summarizeSession(messages, REPORT).usage.costUsd).toBe(base);
+  });
+
   it("extracts completed report_finding calls, tool calls and usage", () => {
     const outcome = summarizeSession(
       [
