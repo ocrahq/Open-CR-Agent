@@ -30,7 +30,7 @@ export function effortOptions(
   custom: Readonly<Record<string, CustomProvider>> = {},
   outputLimit?: number,
 ): Options | undefined {
-  const { providerID } = parseModel(model);
+  const { providerID, modelID } = parseModel(model);
   const capability = effortCapability(model);
   if (capability && !capability.levels.includes(level)) return undefined;
   const declared = custom[providerID];
@@ -41,6 +41,11 @@ export function effortOptions(
   }
   if (!capability) return undefined;
   if (providerID === "openrouter") return { reasoning: { effort: level } };
+  if (providerID === "anthropic" && /^claude-(?:opus|sonnet)-5-5$/.test(modelID)) {
+    if (level === "none") return {};
+    if (level === "minimal") return undefined;
+    return { thinking: { type: "adaptive", display: "summarized" }, effort: level };
+  }
   const google = GOOGLE_PROVIDERS.has(providerID);
   switch (capability.parameter) {
     case "reasoningEffort":

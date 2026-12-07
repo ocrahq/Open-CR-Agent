@@ -45,6 +45,21 @@ describe("effortOptions", () => {
     expect(effortOptions("google/gemini-3.1-pro-preview", "medium")).toBeUndefined();
   });
 
+  it.each(["claude-opus-5-5", "claude-sonnet-5-5"])(
+    "uses the OpenCode catalog's adaptive effort options for %s",
+    (id) => {
+      const model = `anthropic/${id}`;
+      for (const level of ["low", "medium", "high"] as const) {
+        expect(effortOptions(model, level)).toEqual({
+          thinking: { type: "adaptive", display: "summarized" },
+          effort: level,
+        });
+      }
+      expect(effortOptions(model, "minimal")).toBeUndefined();
+      expect(effortOptions(model, "none")).toEqual({});
+    },
+  );
+
   it("sends a declared provider's style for any model the table does not rule out", () => {
     expect(effortOptions("gateway/m1", "low", gateway)).toEqual({ reasoningEffort: "low" });
     expect(effortOptions("router/claude-sonnet-4-5", "high", gateway)).toEqual({
