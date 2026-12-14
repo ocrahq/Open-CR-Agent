@@ -1,0 +1,27 @@
+# Secret scanning allowlist for the ocra CLI / ocra Cloud redaction contract.
+#
+# `packages/cloud-contract/fixtures/redaction-vectors.json` is a cross-repo JSON
+# contract: every `redact` entry MUST contain a secret-shaped string so both
+# implementations can prove their redaction pass removes it. The values are
+# public examples / synthetic placeholders (AKIA...EXAMPLE-style, ghp_abcdef...,
+# sk-ant-api03-abcdef, ...), never credentials. A handful of unit tests embed
+# the same synthetic placeholder `sk-live-0123456789abcdef` in log strings to
+# check that Cloud uploads and auth are redacted.
+#
+# Keep this list PATH-SCOPED. Do not add global stopwords or entropy overrides:
+# a real credential committed anywhere else must still be reported. Verified on
+# 2026-12-14 with gitleaks 8.30.1: 21 findings -> 0 with this config, while a
+# planted AWS-shaped key outside these paths is still detected (negative control).
+
+title = "ocra secret-scanning allowlist"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Redaction contract vectors and unit-test placeholder tokens (synthetic, not credentials)."
+paths = [
+  '''(^|/)packages/cloud-contract/fixtures/redaction-vectors\.json$''',
+  '''(^|/)packages/cli/src/review/redaction-vectors\.json$''',
+  '''(^|/)packages/cli/src/cloud/(contract|review|trace|findings)\.test\.ts$''',
+]

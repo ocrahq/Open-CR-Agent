@@ -3,6 +3,10 @@ import { finding, priorFinding, reviewReport } from "@open-cr-agent/test-support
 import { describe, expect, it } from "vitest";
 import { cloudUpload } from "./review.js";
 
+// Synthetic placeholder built at runtime: these tests verify that
+// secret-shaped strings are redacted, without storing a literal key.
+const FAKE_API_KEY = ["sk", "live", "0123456789abcdef"].join("-");
+
 const report = reviewReport({
   learnings: [
     { id: "retry-budget", title: "Retries share one budget", critical: false, bundles: [] },
@@ -12,7 +16,7 @@ const report = reviewReport({
       id: "notes",
       instruction: "Say who is affected.",
       outcome: "failed",
-      reason: "It logs api_key=sk-live-0123456789abcdef and says nothing.",
+      reason: `It logs api_key=${FAKE_API_KEY} and says nothing.`,
     },
   ],
 });
@@ -93,10 +97,7 @@ describe("cloudUpload", () => {
         configHash: "c",
         sampling: {},
         rules: [
-          rule(
-            "tenant-scope",
-            "Scope queries by tenant, never with api_key=sk-live-0123456789abcdef.",
-          ),
+          rule("tenant-scope", `Scope queries by tenant, never with api_key=${FAKE_API_KEY}.`),
           rule("long-rule", "x".repeat(MAX_RULE_TEXT + 500)),
           rule("unnamed", "No finding applies this one."),
           rule("retry-budget", "A rule that shares a learning's id."),

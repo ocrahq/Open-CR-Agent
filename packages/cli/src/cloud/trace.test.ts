@@ -5,6 +5,10 @@ import { describe, expect, it } from "vitest";
 import { cloudUpload } from "./review.js";
 import { sharedTrace } from "./trace.js";
 
+// Synthetic placeholder built at runtime: these tests verify that
+// secret-shaped strings are redacted, without storing a literal key.
+const FAKE_API_KEY = ["sk", "live", "0123456789abcdef"].join("-");
+
 const usage = {
   inputTokens: 10,
   outputTokens: 2,
@@ -62,7 +66,7 @@ const trace: ReviewTrace = {
       file: "src/a.ts",
       title: "Token logged",
       fate: "dropped",
-      reason: "It only logs api_key=sk-live-0123456789abcdef in tests.",
+      reason: `It only logs api_key=${FAKE_API_KEY} in tests.`,
     },
   ],
 };

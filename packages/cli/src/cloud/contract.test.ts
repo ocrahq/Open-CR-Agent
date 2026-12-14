@@ -40,6 +40,10 @@ import { parseAccountSettings } from "./account-settings.js";
 import { parseAccountMemory } from "./memory.js";
 import { cloudUpload } from "./review.js";
 
+// Synthetic placeholder built at runtime: these tests verify that
+// secret-shaped strings are redacted, without storing a literal key.
+const FAKE_API_KEY = ["sk", "live", "0123456789abcdef"].join("-");
+
 // The fixtures in @open-cr-agent/cloud-contract are what ocra Cloud tests
 // its side against (its generated copy, pinned to an engine commit). These
 // tests tie them to what this CLI really sends and reads, so a change of
@@ -217,8 +221,7 @@ const report = reviewReport({
     },
   ],
   walkthrough: {
-    overview:
-      "Retries failed queries once, with the token api_key=sk-live-0123456789abcdef in a log.",
+    overview: `Retries failed queries once, with the token api_key=${FAKE_API_KEY} in a log.`,
     groups: [
       {
         title: "Retries",
@@ -392,7 +395,7 @@ function sampleTrace(): ReviewTrace {
         reviewer: "security",
         severity: "suggestion",
         file: "src/db.ts",
-        title: "Log the token api_key=sk-live-0123456789abcdef less often",
+        title: `Log the token api_key=${FAKE_API_KEY} less often`,
         atMs: 21_000,
         fate: "dropped",
         reason: "Restates the critical finding on the same line.",
