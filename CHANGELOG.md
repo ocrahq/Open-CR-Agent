@@ -6,6 +6,34 @@ Entries come from the changesets in `.changeset/`, one per pull request that cha
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-26
+
+Local review plans can explain why an unchanged test merits inspection. Sharing these suggestions with a PR review requires explicit consent. The Action tag is `ocrahq/Open-CR-Agent@v0.32.0`.
+
+### Added
+
+- Explain up to three unchanged tests to inspect with `ocra review --plan --test-evidence` in a local repository.
+- Accept up to three versioned test suggestions on a shared pull request. Invalid suggestions leave the rest of the upload intact.
+- Set `OCRA_SHARE_TEST_EVIDENCE=1` to include up to three unchanged test suggestions with shared pull request findings when both commits are available locally.
+
+### Changed
+
+- Allocate local test suggestions by changed path and estimated file size. Show how recently a file pair changed together.
+- The summary comment says under its heading whether anything blocks, what the review found by severity and what is still open from earlier reviews; fixed and open findings now come before the walkthrough.
+- A GitHub review's own text counts its findings by severity.
+
+### Fixed
+
+- Keep Cloud review and graph repository identities stable when Git rewrites origin for transport.
+- Make `ocra serve` close completed event streams, preserve other instances' discovery files and report occupied ports cleanly.
+- Keep OpenCode requests cancellable after the transport's temporary request is garbage collected.
+- Recover a JSON answer promptly when model output contains many unclosed brackets.
+
+### Security
+
+- Disable Codex analytics, feedback uploads, OpenTelemetry exports and startup update checks during ocra runs, and reject model endpoint redirects in the direct runtime and evaluation judge ([#885](https://github.com/ocrahq/Open-CR-Agent/pull/885)).
+- Use the bundled OpenCode model catalog by default, including offline definitions for the OpenAI and Anthropic presets; opt in to online refresh with `OCRA_OPENCODE_MODEL_CATALOG=on` ([#884](https://github.com/ocrahq/Open-CR-Agent/pull/884)).
+
 ## [0.31.0] - 2026-12-04
 
 A review can run Semgrep on the files it reviews and show the reviewers the results as evidence, and `ocra ship` no longer ships a branch whose review failed. The Action's new tag is `ocrahq/Open-CR-Agent@v0.31.0`.
@@ -930,7 +958,8 @@ Known limitations: recall is the weak point (the [quality page](https://ocra.maj
 
 - Agents cannot write files, run commands or browse; likely secret files cannot be read; configuration comes from the base branch; text from the change is fenced off in every prompt.
 
-[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.31.0...HEAD
+[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.32.0...HEAD
+[0.32.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.29.1...v0.30.0
 [0.29.1]: https://github.com/jma49/Open-CR-Agent/compare/v0.29.0...v0.29.1
