@@ -93,7 +93,7 @@ export function reviewContext(
 
 // Names are compared folded: a case-insensitive file system opens a file
 // under every spelling that folds to its name.
-function isAllowed(normalized: string): boolean {
+export function isAllowed(normalized: string): boolean {
   const segments = foldPath(normalized).split("/");
   return !segments.includes(".git") && !isSecretPath(normalized);
 }

@@ -1,5 +1,10 @@
-import { posix } from "node:path";
-import { compareText, isTestFile } from "@open-cr-agent/core/internal";
+import {
+  observeTests,
+  predictTests,
+  sourcePath as source,
+  type TestRecord,
+  testPattern as test,
+} from "@open-cr-agent/core/internal";
 import { z } from "zod";
 
 // One repository in first-parent order. Unmatched commits maintain the tree
@@ -19,39 +24,6 @@ export const historySchema = z
   .max(20000);
 
 type Event = z.infer<typeof historySchema>[number];
-const test = /\.(?:spec|test)\.[cm]?[jt]sx?$/i;
-const source = (path: string) => /\.[cm]?[jt]sx?$/i.test(path) && !isTestFile(path);
-const stem = (path: string) => posix.parse(path).name.replace(/\.(spec|test)$/i, "");
-
-interface TestRecord {
-  order: number;
-  votes: Map<string, number>;
-}
-
-function predict(tests: Map<string, TestRecord>, sources: string[]) {
-  const stems = new Set(sources.map(stem));
-  const candidates = Array.from(tests, ([path, record]) => ({
-    path,
-    order: record.order,
-    named: Number(stems.has(stem(path))),
-    votes: sources.reduce((n, file) => n + (record.votes.get(file) ?? 0), 0),
-  }));
-  type Candidate = (typeof candidates)[number];
-  const recent = (a: Candidate, b: Candidate) => b.order - a.order || compareText(a.path, b.path);
-  const named = (a: Candidate, b: Candidate) => b.named - a.named || recent(a, b);
-  const pick = (rank: typeof recent) =>
-    candidates
-      .sort(rank)
-      .slice(0, 3)
-      .map((c) => c.path);
-  return {
-    recent: pick(recent),
-    nameThenRecent: pick(named),
-    nameThenHistory: pick((a, b) => b.named - a.named || b.votes - a.votes || recent(a, b)),
-    historyThenName: pick((a, b) => b.votes - a.votes || named(a, b)),
-  };
-}
-
 function counters() {
   return {
     scored: 0,
@@ -70,7 +42,7 @@ function score(
   sources: string[],
   targets: Set<string>,
 ) {
-  const picks = predict(tests, sources);
+  const picks = predictTests(tests, sources);
   const hit = (files: string[]) => Number(files.some((path) => targets.has(path)));
   const baseline = hit(picks.nameThenRecent);
   const history = hit(picks.nameThenHistory);
@@ -126,15 +98,7 @@ export function replayTests(events: readonly Event[]) {
       } else if (touched.length) result.newTestsOnly++;
     }
     // Reveal the outcome only after predicting. Deletion ends a path's lifetime.
-    for (const path of event.removed) {
-      tests.delete(path);
-      if (source(path)) for (const record of tests.values()) record.votes.delete(path);
-    }
-    for (const path of touched) {
-      const votes = tests.get(path)?.votes ?? new Map<string, number>();
-      if (eligible) for (const file of sources) votes.set(file, (votes.get(file) ?? 0) + 1);
-      tests.set(path, { order: event.order, votes });
-    }
+    observeTests(tests, event, touched, sources, eligible);
   }
   return { ...result, ...(probes ? { failures: { probes, ...failures } } : {}) };
 }

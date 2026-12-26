@@ -50,6 +50,7 @@ export interface ReviewPreview {
   // As the run decides it: with a prior review, only what changed since it
   // when the platform can tell, else every file and why.
   scope?: NonNullable<ReviewPlan["scope"]>;
+  oldPaths: string[];
   selected: string[];
   excluded: { path: string; reason: Exclude<FileDecision, { selected: true }>["reason"] }[];
   bundles: { label: string; files: string[] }[];
@@ -136,6 +137,7 @@ export async function previewReview(options: PreviewOptions): Promise<ReviewPrev
     changeRequest: plan.changeRequest,
     tier: plan.tier,
     ...(plan.scope ? { scope: plan.scope } : {}),
+    oldPaths: plan.decisions.map((d) => d.diff.oldPath),
     selected: plan.selected.map((d) => d.newPath),
     excluded: plan.decisions.flatMap((d) =>
       d.selected ? [] : [{ path: d.diff.newPath, reason: d.reason }],

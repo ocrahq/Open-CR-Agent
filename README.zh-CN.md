@@ -127,6 +127,7 @@ ocra init --github                   # 还会写入 .github/workflows/ocra.yml�
 ocra review --from main                      # 当前分支从 main 分叉以来的改动
 ocra review --commit abc123                  # 单个 commit
 ocra review --plan                           # 文件、分组、任务、提示词大小、输入成本；不调用模型
+ocra review --plan --test-evidence           # 查看最多三条未改测试及推荐原因
 ocra review --max-cost-usd 2                 # 花费上限；报告会说明哪些没审到
 ocra review --format sarif --output out.sarif
 ocra review --import-sarif semgrep.sarif     # 把分析器在这次改动上的结果并入审查
