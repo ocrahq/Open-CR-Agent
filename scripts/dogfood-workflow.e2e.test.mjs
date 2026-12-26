@@ -338,6 +338,17 @@ describe("dogfood workflow contract", () => {
     expect(workflow).not.toMatch(/uses: \.\/\.github\/actions\/dogfood/);
   });
 
+  it("pins the same free model in the probe, review and both manuals", () => {
+    const model = /^ +FREE_MODEL: (\S+:free)$/m.exec(workflow)?.[1];
+    if (!model) throw new Error("expected a pinned :free model");
+    expect(workflow).toContain(`model: ${expression("env.FREE_MODEL")}`);
+    expect(workflow).toContain('jq -n --arg model "$FREE_MODEL"');
+    for (const language of ["en", "zh"]) {
+      const url = new URL(`../docs/manual/${language}/providers.mdx`, import.meta.url);
+      expect(readFileSync(url, "utf8").includes(model), language).toBe(true);
+    }
+  });
+
   it("takes the free-quota action at main, the ref it runs from itself", () => {
     // The job has no checkout of this repository; the action brings its
     // script, and a pull request's copy of either never runs here.
