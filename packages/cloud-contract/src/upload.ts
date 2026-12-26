@@ -9,6 +9,7 @@ import {
 } from "./limits.js";
 import { MAX_MERGE_CHECKS, sharedMergeCheckSchema } from "./merge-checks.js";
 import { normaliseRemote, REPOSITORY_URL } from "./repository.js";
+import { revision, sharedTestEvidenceSchema } from "./test-evidence.js";
 import { sharedTraceSchema } from "./trace.js";
 import {
   FINGERPRINT,
@@ -259,7 +260,8 @@ export const reviewUploadSchema = z.object({
     .object({
       repository: z.string().regex(REPOSITORY_URL),
       number: z.number().int().positive().lt(1e9),
-      headSha: z.string().regex(/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/),
+      headSha: revision,
+      testEvidence: sharedTestEvidenceSchema.optional().catch(undefined),
     })
     .optional()
     .catch(undefined),

@@ -327,3 +327,58 @@ describe("a repository's name in an upload", () => {
     }
   });
 });
+
+describe("versioned PR test suggestions", () => {
+  const pullRequest = {
+    repository: "https://github.com/acme/app",
+    number: 9,
+    headSha: "a".repeat(40),
+  };
+  const history = { source: "src/a.ts", commits: 2, lastSharedAgo: 1 };
+  const row = {
+    path: "test/a.test.ts",
+    history,
+    via: ["src/a.ts"],
+    rule: { kind: "line_limit", source: "src/a.ts", lines: 481, limit: 500 },
+  };
+  const evidence = { version: 1, baseSha: "b".repeat(40), historyDepth: 3, suggestions: [row] };
+  const read = (testEvidence: unknown) =>
+    reviewUploadSchema.parse({ ...body, pullRequest: { ...pullRequest, testEvidence } })
+      .pullRequest;
+  it("keeps older uploads and scopes evidence to a valid pull", () => {
+    expect(read(undefined)).toEqual(pullRequest);
+    expect(read(evidence)?.testEvidence).toEqual(evidence);
+    expect(
+      reviewUploadSchema.parse({
+        ...body,
+        pullRequest: { ...pullRequest, headSha: "short", testEvidence: evidence },
+      }).pullRequest,
+    ).toBeUndefined();
+  });
+  it("drops the entire optional projection on malformed, stale or excessive input", () => {
+    for (const bad of [
+      { version: 2 },
+      { baseSha: "HEAD" },
+      { historyDepth: 2 },
+      { suggestions: [] },
+      { suggestions: [row, row] },
+      { suggestions: ["a", "b", "c", "d"].map((x) => ({ ...row, path: `${x}.test.ts` })) },
+      ...[
+        { code: "source" },
+        { ran: true },
+        { via: ["../secret"] },
+        { via: [".git/config"] },
+        { via: ["src/../a.ts"] },
+        { via: [".env"] },
+        { via: ["C:/a.ts"] },
+        { via: [row.path] },
+        { via: ["a", "b", "c"] },
+        { path: "a.ts" },
+        { history: { ...history, commits: 0 } },
+      ].map((extra) => ({ suggestions: [{ ...row, ...extra }] })),
+      { suggestions: [{ path: row.path }] },
+    ]) {
+      expect(read({ ...evidence, ...bad })).toEqual(pullRequest);
+    }
+  });
+});
