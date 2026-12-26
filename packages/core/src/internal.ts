@@ -5,6 +5,7 @@
 export { mapWithConcurrency } from "./agent/pool.js";
 export { AGENT_ROLES } from "./agent/settings.js";
 export { at } from "./at.js";
+export { readBoundedFile } from "./bounded-file.js";
 export { parseUnifiedDiff } from "./diff/parse.js";
 export { markdownLines } from "./docs/markdown.js";
 export {
@@ -70,6 +71,7 @@ export {
 export { serializeOutput } from "./report/serialize.js";
 export { reconcile } from "./rereview/reconcile.js";
 export { CONTEXT_SOURCES, type ContextSource } from "./review/context-sources.js";
+export { isTestFile } from "./review/reviewers/scopes.js";
 export {
   MARKDOWN_RULES_PATH,
   MAX_MARKDOWN_RULES_CHARS,

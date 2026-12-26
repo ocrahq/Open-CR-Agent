@@ -11,12 +11,14 @@ import type { Output } from "./commands/options.js";
 import { perf } from "./commands/perf.js";
 import { run } from "./commands/run.js";
 import { rescore } from "./commands/score.js";
+import { testHistory } from "./commands/test-history.js";
 import { trend } from "./commands/trend.js";
 import { verdict } from "./commands/verdict.js";
 
 const USAGE = `Usage: ocra-eval <command> [options]
 
 Commands:
+  test-history <events.json>  Replay test-file suggestions from past changes offline
   list                 Show the PRs a selection would review (free)
   ceiling              Recall ceiling of the deterministic stages (free, no model)
   context [--without <sources>] [--guidelines <scope>]
@@ -144,6 +146,7 @@ export async function main(
 ): Promise<number> {
   const [command, ...rest] = argv;
   try {
+    if (command === "test-history") return await testHistory(rest, out);
     if (command === "list") return await list(rest, out);
     if (command === "ceiling") return await ceiling(rest, out, err);
     if (command === "context") return await context(rest, out, err);
