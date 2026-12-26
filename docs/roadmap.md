@@ -1,12 +1,14 @@
 # Roadmap
 
-What comes after M1–M4 ([architecture](architecture.md)), as of 2026-12-04 (0.31.0 released). The long-term direction, decided on 2026-10-01: ocra is not another review bot but the engine other review agents are built on.
+What comes after M1–M4 ([architecture](architecture.md)), as of 2026-12-26 (0.32.0 released). The long-term direction, decided on 2026-10-01: ocra is not another review bot but the engine other review agents are built on.
 
 ## The rule while evaluation is scarce
 
 Model runs cost money, and there is little. So: **ship what tests prove without a model first: contracts, reach, trust, cost control and operability. Prompts, rules and reviewers change only with an eval run behind them.** Labels come from real reviews. Every page states what was tested live; readiness is claimed only where it is shown.
 
 ## Where ocra stands
+
+In 0.32.0, `review --plan --test-evidence` can suggest unchanged tests from local imports, bounded co-change history and directory checks. PR reviews can share suggestions with explicit consent. The next measurement is how often a reviewer confirms the same file pair across independent changes.
 
 **What peers have that ocra lacks**, largest first:
 
