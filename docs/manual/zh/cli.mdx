@@ -610,3 +610,7 @@ ocra plugins list                     # 已允许的插件及其 integrity
 ```
 
 `allow` 运行 `npm view <name>@<version> --json`，显示包的名称、版本、发布者、维护者和 integrity，然后运行 `npm install --ignore-scripts --no-audit --no-fund --save-exact --prefix <dir> <name>@<version>`，安装到 `~/.config/ocra/plugins/`（`$XDG_CONFIG_HOME/ocra/plugins/`，Windows 上为 `%APPDATA%\ocra\plugins\`）。只有 npm 安装的正是这个版本、且 integrity 与 registry 一致时，才记录到该目录的 `plugins.json`。npm 以参数列表运行，从不经过 shell，使用你的 npm 配置中的 registry 和凭据。不是 npm 包名的名称、或者是范围或标签的版本，会在运行 npm 之前被拒绝（退出码 2）。
+
+### 共享测试建议
+
+审查 PR 或 MR 时设置 `OCRA_SHARE_TEST_EVIDENCE=1`，即可随问题共享最多三条测试建议。账号和本机都须授权共享，本地仓库须匹配并包含两个提交。发送内容可包含文件路径、引用链、共改次数和距上次共改的提交数、行数上限估算。排除的路径、测试源码和执行结果不会随建议发送。历史缺失时仍正常上传审查。使用 `--no-upload` 关闭本次上传。

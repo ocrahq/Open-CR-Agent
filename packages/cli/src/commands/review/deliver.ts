@@ -93,6 +93,7 @@ export async function deliver(
       ...(target.changeRequestNumber === undefined
         ? {}
         : { changeRequestNumber: target.changeRequestNumber }),
+      evidence: { root: run.root, exclude: run.config.exclude },
       shareRepoName: run.config.cloud.shareRepoName === true,
       err: io.err,
       warn: run.warn,

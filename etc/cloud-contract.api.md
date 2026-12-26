@@ -2376,6 +2376,31 @@ export const sharedRepoSchema: z.ZodObject<{
 }, z.core.$strip>;
 
 // @public (undocumented)
+export type SharedTestEvidence = z.output<typeof sharedTestEvidenceSchema>;
+
+// @public (undocumented)
+export const sharedTestEvidenceSchema: z.ZodObject<{
+    version: z.ZodLiteral<1>;
+    baseSha: z.ZodString;
+    historyDepth: z.ZodNumber;
+    suggestions: z.ZodArray<z.ZodObject<{
+        path: z.ZodString;
+        via: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        history: z.ZodOptional<z.ZodObject<{
+            source: z.ZodString;
+            commits: z.ZodNumber;
+            lastSharedAgo: z.ZodNumber;
+        }, z.core.$strict>>;
+        rule: z.ZodOptional<z.ZodObject<{
+            source: z.ZodString;
+            kind: z.ZodLiteral<"line_limit">;
+            lines: z.ZodNumber;
+            limit: z.ZodNumber;
+        }, z.core.$strict>>;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
+
+// @public (undocumented)
 export type SharedTrace = z.input<typeof sharedTraceSchema>;
 
 // @public (undocumented)
