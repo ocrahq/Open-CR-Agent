@@ -79,7 +79,7 @@ jobs:
       SOURCE: ${{ inputs.model-source }}
       # The free model, pinned in this one place so reviews compare; the
       # quota probe fails the job by name when OpenRouter withdraws it.
-      FREE_MODEL: nvidia/nemotron-3-ultra-550b-a55b:free
+      FREE_MODEL: nvidia/nemotron-3.5-lightning:free
       # Review tasks one review may start on the free model: a task takes 30
       # to 70 requests, more than the day's pool of about 50 without credits,
       # so a review may stop part way; files past the cap are reported as not
