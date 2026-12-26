@@ -28,7 +28,7 @@ jobs:
       # ocra-steps-clean in evals/golden: seven files, sixteen lines, no known issue.
       BASE: 2ca6dd360e26a4165703c8d4e114ab2da917b93e
       HEAD: 696d0c844a0d418364d7ffaba7dc6d9506303b11
-      MODEL: nvidia/nemotron-3-ultra-550b-a55b:free
+      MODEL: nvidia/nemotron-3.5-lightning:free
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

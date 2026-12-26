@@ -338,11 +338,13 @@ describe("dogfood workflow contract", () => {
     expect(workflow).not.toMatch(/uses: \.\/\.github\/actions\/dogfood/);
   });
 
-  it("pins the same free model in the probe, review and both manuals", () => {
+  it("pins the same free model in the probe, review, nightly smoke and both manuals", () => {
     const model = /^ +FREE_MODEL: (\S+:free)$/m.exec(workflow)?.[1];
     if (!model) throw new Error("expected a pinned :free model");
     expect(workflow).toContain(`model: ${expression("env.FREE_MODEL")}`);
     expect(workflow).toContain('jq -n --arg model "$FREE_MODEL"');
+    const nightly = new URL("../.github/workflows/nightly-live.yml", import.meta.url);
+    expect(/^ +MODEL: (\S+)$/m.exec(readFileSync(nightly, "utf8"))?.[1]).toBe(model);
     for (const language of ["en", "zh"]) {
       const url = new URL(`../docs/manual/${language}/providers.mdx`, import.meta.url);
       expect(readFileSync(url, "utf8").includes(model), language).toBe(true);
