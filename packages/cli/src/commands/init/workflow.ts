@@ -6,7 +6,7 @@
 // `node scripts/changelog.mjs action-pin <version>` moves this line with the
 // manual's; scripts/lib/manual-pins.test.mjs fails when they differ.
 export const ACTION_USES =
-  "ocrahq/Open-CR-Agent@78f17e6ed437b52c12116cffc07d21a111e42288 # v0.29.1";
+  "ocrahq/Open-CR-Agent@cc5c245297fada057cd2d45a8d521555736df2e5 # v0.32.0";
 
 // By commit like the Action, so a moved tag cannot change what runs with the
 // workflow's secrets; scripts/lib/manual-pins.test.mjs keeps every recipe pinned.
