@@ -8,6 +8,7 @@ const stem = (path: string) => posix.parse(path).name.replace(/\.(spec|test)$/i,
 export interface TestRecord {
   order: number;
   votes: Map<string, number>;
+  last: Map<string, number>;
 }
 
 export function predictTests(tests: Map<string, TestRecord>, sources: string[]) {
@@ -43,11 +44,20 @@ export function observeTests(
 ) {
   for (const path of event.removed) {
     tests.delete(path);
-    if (sourcePath(path)) for (const record of tests.values()) record.votes.delete(path);
+    if (sourcePath(path))
+      for (const record of tests.values()) {
+        record.votes.delete(path);
+        record.last.delete(path);
+      }
   }
   for (const path of touched) {
     const votes = tests.get(path)?.votes ?? new Map<string, number>();
-    if (eligible) for (const file of sources) votes.set(file, (votes.get(file) ?? 0) + 1);
-    tests.set(path, { order: event.order, votes });
+    const last = tests.get(path)?.last ?? new Map<string, number>();
+    if (eligible)
+      for (const file of sources) {
+        votes.set(file, (votes.get(file) ?? 0) + 1);
+        last.set(file, event.order);
+      }
+    tests.set(path, { order: event.order, votes, last });
   }
 }

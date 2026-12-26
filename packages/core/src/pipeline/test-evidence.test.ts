@@ -23,7 +23,14 @@ describe("unchanged test evidence", () => {
         together: [],
         rule: null,
       },
-      { path: "old.test.ts", via: [], coChanges: 1, together: [source], rule: null },
+      {
+        path: "old.test.ts",
+        via: [],
+        coChanges: 1,
+        lastSharedAgo: 0,
+        together: [source],
+        rule: null,
+      },
       { path: "audit.test.ts", via: [], coChanges: 0, together: [], rule: "./**/*.{ts,tsx}" },
     ]);
   });
@@ -67,4 +74,34 @@ describe("unchanged test evidence", () => {
     expect(testEvidence(data, [".notes/a.md"], []).picks[0]?.rule).toBe(".notes/");
     expect(testEvidence(data, [".notes2/a.md"], []).picks).toEqual([]);
   });
+});
+
+it("expires old evidence, including when newer unrelated edits touch the test", () => {
+  const recent = { changed: ["old.test.ts"], removed: [] };
+  const history = [...input.history, ...Array.from({ length: 99 }, () => recent)];
+  expect(testEvidence({ ...input, history }, [source], []).history[0]?.lastSharedAgo).toBe(99);
+  expect(testEvidence({ ...input, history: [...history, recent] }, [source], []).history).toEqual(
+    [],
+  );
+});
+it("uses an extra import below the rule threshold and explains pressure at the boundary", () => {
+  const lines = new Map(input.lines);
+  lines.set("audit.test.ts", [
+    'const all=import.meta.glob("./**/*.{ts,tsx}")',
+    'src.split("\\n").length > 200',
+  ]);
+  const plan = (count: number) =>
+    testEvidence({ ...input, lines, projected: new Map([[source, count]]) }, [source], []).picks;
+  expect(plan(179).map((p) => p.path)).toEqual(["link.test.ts", "old.test.ts", "more.test.ts"]);
+  expect(plan(180)[2]?.pressure).toEqual({ path: source, lines: 180, limit: 200 });
+});
+it("uses history to reach a second changed source", () => {
+  const files = [...input.files, "other.ts", "b.test.ts"];
+  const history = [
+    ...input.history,
+    ...input.history,
+    { changed: ["other.ts", "b.test.ts"], removed: [] },
+  ];
+  const picks = testEvidence({ ...input, files, history }, [source, "other.ts"], []).picks;
+  expect(picks[1]?.path).toBe("b.test.ts");
 });

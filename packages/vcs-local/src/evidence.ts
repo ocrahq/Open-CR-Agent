@@ -1,9 +1,18 @@
-import { type EvidenceInput, evidencePath } from "@open-cr-agent/core/internal";
+import {
+  type EvidenceInput,
+  evidencePath,
+  HISTORY_WINDOW,
+  type ReviewPreview,
+} from "@open-cr-agent/core/internal";
 import { git } from "./git.js";
 
 // Every command addresses the same immutable tree. Discard the entire sample
 // on overflow rather than ranking a lexicographic prefix of a large repository.
-export async function evidenceSnapshot(root: string, base: string): Promise<EvidenceInput> {
+export async function evidenceSnapshot(
+  root: string,
+  base: string,
+  changes: ReviewPreview["lineChanges"] = [],
+): Promise<EvidenceInput> {
   if (!/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(base)) throw new Error("Expected a base object id");
   const until = Date.now() + 5000;
   let remaining = 8 * 1024 * 1024;
@@ -38,7 +47,7 @@ export async function evidenceSnapshot(root: string, base: string): Promise<Evid
         "-z",
         "-E",
         "-e",
-        "^[[:space:]]*(import|export|\\}[[:space:]]*from)|import[.]meta[.]glob|join\\(root,|readdirSync\\(",
+        "^[[:space:]]*(import|export|\\}[[:space:]]*from)|import[.]meta[.]glob|join\\(root,|readdirSync\\(|src[.]split",
         base,
         "--",
         ...batch,
@@ -55,15 +64,27 @@ export async function evidenceSnapshot(root: string, base: string): Promise<Evid
       lines.set(path, list);
     }
   }
+  const projected = new Map<string, number>();
+  if ([...lines.values()].some((rows) => rows.some((l) => l.includes("src.split")))) {
+    for (const { path, before, delta } of changes) {
+      if (!evidencePath(path) || (before !== null && !files.includes(before))) continue;
+      const count =
+        before === null
+          ? 1
+          : (await read(["cat-file", "blob", "--end-of-options", `${base}:${before}`])).split("\n")
+              .length;
+      projected.set(path, Math.max(0, count + delta));
+    }
+  }
   const log = await read([
     "log",
     "--first-parent",
     "--no-show-signature",
-    "-100",
+    `-${HISTORY_WINDOW}`,
     "--no-renames",
     "--no-ext-diff",
     "--no-textconv",
-    "--format=%x00",
+    "--format=%x00%H",
     "--name-status",
     "-z",
     "--end-of-options",
@@ -71,17 +92,22 @@ export async function evidenceSnapshot(root: string, base: string): Promise<Evid
     "--",
   ]);
   const history: EvidenceInput["history"] = [];
-  for (const record of log.split(/\0{2,}/)) {
-    const fields = record.replace(/^\n/, "").split("\0");
+  // Empty commits still age the last shared edit. Only a status slot can
+  // begin a commit, even when a filename looks like a hash.
+  const fields = log.split("\0");
+  for (let i = 0; i + 1 < fields.length; ) {
+    if (fields[i++] !== "" || !/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(fields[i++] ?? ""))
+      throw new Error("Incomplete history");
     const changed: string[] = [],
       removed: string[] = [];
-    for (let i = 0; i + 1 < fields.length; i += 2) {
-      const path = fields[i + 1];
-      if (!path) continue;
-      if (fields[i] === "D" || fields[i] === "T") removed.push(path);
-      if (fields[i] !== "D") changed.push(path);
+    while (fields[i]) {
+      const status = fields[i++]?.trim();
+      const path = fields[i++];
+      if (!path) throw new Error("Incomplete history");
+      if (status === "D" || status === "T") removed.push(path);
+      if (status !== "D") changed.push(path);
     }
-    if (changed.length || removed.length) history.push({ changed, removed });
+    history.push({ changed, removed });
   }
-  return { files, lines, history: history.reverse() };
+  return { files, lines, projected, history: history.reverse() };
 }

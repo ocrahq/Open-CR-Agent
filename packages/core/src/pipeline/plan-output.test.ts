@@ -8,6 +8,7 @@ describe("plan output contract", () => {
       changeRequest: { id: "1", title: "t", description: "", baseSha: "b", headSha: "h" },
       tier: "lite",
       oldPaths: [],
+      lineChanges: [],
       selected: [],
       excluded: [],
       bundles: [],

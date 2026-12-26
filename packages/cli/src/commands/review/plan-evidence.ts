@@ -11,10 +11,11 @@ export async function evidenceFor(run: ResolvedRun, preview: ReviewPreview): Pro
   try {
     if (preview.oldPaths.length > 30) return { base, status: "large_change", suggestions: [] };
     const excluded = [...preview.oldPaths, ...preview.excluded.map((e) => e.path)];
-    const input = await evidenceSnapshot(run.root, base);
+    const input = await evidenceSnapshot(run.root, base, preview.lineChanges);
     return {
       base,
       status: "ready",
+      historyDepth: input.history.length,
       suggestions: testEvidence(input, preview.selected, excluded).picks,
     };
   } catch {
@@ -36,9 +37,13 @@ export function renderEvidence({ base, status, suggestions }: Evidence): string 
     if (item.coChanges) {
       const extra = item.together.length - 1;
       lines.push(
-        `     History  ${item.together[0]}${extra > 0 ? ` + ${extra} more` : ""} · ${item.coChanges} co-change${item.coChanges === 1 ? "" : "s"}`,
+        `     History  ${item.together[0]}${extra > 0 ? ` + ${extra} more` : ""} · ${item.coChanges} co-change${item.coChanges === 1 ? "" : "s"} · last ${item.lastSharedAgo === 0 ? "at base" : `${item.lastSharedAgo} commits ago`}`,
       );
     }
+    if (item.pressure)
+      lines.push(
+        `     Size estimate  ${item.pressure.path} · ~${item.pressure.lines} lines / ${item.pressure.limit} limit`,
+      );
     if (item.rule) lines.push(`     Directory scan  ${item.rule}`);
   }
   return forTerminal(`${lines.join("\n")}\n`);

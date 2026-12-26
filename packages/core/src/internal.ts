@@ -64,6 +64,7 @@ export { newRunId } from "./pipeline/run-id.js";
 export {
   type EvidenceInput,
   evidencePath,
+  HISTORY_WINDOW,
   testEvidence,
 } from "./pipeline/test-evidence.js";
 export {

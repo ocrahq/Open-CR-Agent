@@ -51,6 +51,7 @@ export interface ReviewPreview {
   // when the platform can tell, else every file and why.
   scope?: NonNullable<ReviewPlan["scope"]>;
   oldPaths: string[];
+  lineChanges: { path: string; before: string | null; delta: number }[];
   selected: string[];
   excluded: { path: string; reason: Exclude<FileDecision, { selected: true }>["reason"] }[];
   bundles: { label: string; files: string[] }[];
@@ -137,6 +138,13 @@ export async function previewReview(options: PreviewOptions): Promise<ReviewPrev
     changeRequest: plan.changeRequest,
     tier: plan.tier,
     ...(plan.scope ? { scope: plan.scope } : {}),
+    lineChanges: plan.selected
+      .filter((d) => d.kind !== "deleted" && !d.isBinary)
+      .map((d) => ({
+        path: d.newPath,
+        before: d.kind === "added" ? null : d.oldPath,
+        delta: d.additions - d.deletions,
+      })),
     oldPaths: plan.decisions.map((d) => d.diff.oldPath),
     selected: plan.selected.map((d) => d.newPath),
     excluded: plan.decisions.flatMap((d) =>
