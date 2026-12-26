@@ -119,7 +119,7 @@ export function binaryTextWarning(decisions: readonly FileDecision[]): string | 
   );
 }
 
-function matcher(patterns: readonly string[]): (path: string) => boolean {
+export function matcher(patterns: readonly string[]): (path: string) => boolean {
   return patterns.length === 0 ? () => false : picomatch([...patterns], globOptions);
 }
 

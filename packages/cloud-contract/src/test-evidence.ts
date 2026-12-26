@@ -58,3 +58,5 @@ export const sharedTestEvidenceSchema = z
       new Set(suggestions.map((s) => s.path)).size === suggestions.length &&
       suggestions.every(({ history: h }) => !h || h.commits + h.lastSharedAgo <= historyDepth),
   );
+
+export type SharedTestEvidence = z.output<typeof sharedTestEvidenceSchema>;

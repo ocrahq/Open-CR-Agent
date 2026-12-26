@@ -89,6 +89,7 @@ export {
   MAX_MARKDOWN_RULES_CHARS,
   repoRuleSchema,
 } from "./rules/repo-rules.js";
+export { matcher as exclusionMatcher } from "./select/select.js";
 export { EVENTS_FILE, REPORT_FILE } from "./session/jsonl.js";
 export { readResumedRun } from "./session/resume-read.js";
 export { compareText } from "./text.js";

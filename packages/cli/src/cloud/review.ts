@@ -13,6 +13,7 @@ import { sharedMergeChecks } from "./merge-checks.js";
 import { sharedRepo } from "./repo-name.js";
 import { sharedRuleTexts } from "./rule-texts.js";
 import { hasSharingConsent, saveSharingConsent } from "./sharing-consent.js";
+import { sharedTests } from "./test-evidence.js";
 import { sharedTrace } from "./trace.js";
 import { repoHash, uploadOf, uploadReview } from "./upload.js";
 import { sharedWalkthrough } from "./walkthrough.js";
@@ -211,11 +212,22 @@ export async function sendToCloud(
     durationMs: number;
     changeRequestNumber?: number;
     shareRepoName?: boolean;
+    evidence?: { root: string; exclude: readonly string[] };
     err: Output;
     warn: (message: string) => void;
   },
 ): Promise<void> {
   const { upload, shared } = cloudUpload(report, cloud, run);
+  if (
+    run.evidence &&
+    shared &&
+    cloud.shareFindings &&
+    upload.pullRequest &&
+    deps.env.OCRA_SHARE_TEST_EVIDENCE === "1"
+  ) {
+    const evidence = await sharedTests(report, cloud.repository, run.evidence);
+    if (evidence) upload.pullRequest.testEvidence = evidence;
+  }
   const sent = await uploadReview(upload, deps, run.warn, shared?.findings);
   if (!sent) return;
   if (sent.findings > 0) {

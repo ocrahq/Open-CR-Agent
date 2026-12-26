@@ -608,3 +608,7 @@ ocra plugins list                     # the allowed plugins, with their integrit
 ```
 
 `allow` runs `npm view <name>@<version> --json` and prints the package's name, version, publisher, maintainers and integrity, then `npm install --ignore-scripts --no-audit --no-fund --save-exact --prefix <dir> <name>@<version>` into `~/.config/ocra/plugins/` (`$XDG_CONFIG_HOME/ocra/plugins/`, or `%APPDATA%\ocra\plugins\` on Windows). It records it in `plugins.json` there only if npm installed exactly that version with the registry's integrity. npm runs with an argument list, never a shell, using your npm configuration's registry and credentials. A name that is not an npm package name, or a version that is a range or a tag, is refused before npm runs (exit code 2).
+
+### Sharing test suggestions
+
+Set `OCRA_SHARE_TEST_EVIDENCE=1` for a PR or MR review to include up to three suggestions with shared findings. Both the account and this machine must allow sharing. The checkout must match the repository and contain both revisions. The upload can include file paths, import chains, co-change counts and age, and line-limit estimates. It includes no test source or execution result. Excluded paths are omitted. Missing history leaves the review intact. Use `--no-upload` to skip the upload entirely.

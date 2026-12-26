@@ -111,3 +111,35 @@ export async function evidenceSnapshot(
   }
   return { files, lines, projected, history: history.reverse() };
 }
+
+// Both ends must be immutable, available locally and match the reviewed PR.
+// Disable renames so both names are excluded from the unchanged inventory.
+export async function evidenceDiff(root: string, base: string, head: string) {
+  if (![base, head].every((s) => /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(s))) return;
+  const cap = 65536;
+  const text = await git(
+    [
+      "diff",
+      "--no-ext-diff",
+      "--no-textconv",
+      "--no-renames",
+      "--numstat",
+      "-z",
+      "--end-of-options",
+      base,
+      head,
+      "--",
+    ],
+    { cwd: root, truncateAt: cap, timeoutMs: 3000 },
+  );
+  if (Buffer.byteLength(text) >= cap - 4 || !text.endsWith("\0")) return;
+  const rows = text.slice(0, -1).split("\0");
+  if (rows.length > 30) return;
+  const changes = [];
+  for (const row of rows) {
+    const [a, d, path, ...rest] = row.split("\t");
+    if (!path || rest.length || !a || !d || !/^\d+$/.test(a) || !/^\d+$/.test(d)) return;
+    changes.push({ path, before: path, delta: Number(a) - Number(d) });
+  }
+  return changes;
+}
