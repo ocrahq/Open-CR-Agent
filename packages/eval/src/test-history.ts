@@ -11,6 +11,7 @@ export const historySchema = z
       order: z.number().int().nonnegative(),
       merged: z.boolean(),
       score: z.boolean().optional(),
+      failedTests: paths.optional(),
       changed: paths,
       removed: paths,
     }),
@@ -51,13 +52,8 @@ function predict(tests: Map<string, TestRecord>, sources: string[]) {
   };
 }
 
-export function replayTests(events: readonly Event[]) {
-  const tests = new Map<string, TestRecord>();
-  let previous = -1;
-  const result = {
-    merged: 0,
-    withSource: 0,
-    newTestsOnly: 0,
+function counters() {
+  return {
     scored: 0,
     recent: 0,
     nameThenRecent: 0,
@@ -66,6 +62,33 @@ export function replayTests(events: readonly Event[]) {
     gained: 0,
     lost: 0,
   };
+}
+
+function score(
+  result: ReturnType<typeof counters>,
+  tests: Map<string, TestRecord>,
+  sources: string[],
+  targets: Set<string>,
+) {
+  const picks = predict(tests, sources);
+  const hit = (files: string[]) => Number(files.some((path) => targets.has(path)));
+  const baseline = hit(picks.nameThenRecent);
+  const history = hit(picks.nameThenHistory);
+  result.scored++;
+  result.recent += hit(picks.recent);
+  result.nameThenRecent += baseline;
+  result.historyThenName += hit(picks.historyThenName);
+  result.nameThenHistory += history;
+  if (history > baseline) result.gained++;
+  if (history < baseline) result.lost++;
+}
+
+export function replayTests(events: readonly Event[]) {
+  const tests = new Map<string, TestRecord>();
+  let previous = -1;
+  const result = { merged: 0, withSource: 0, newTestsOnly: 0, ...counters() };
+  const failures = counters();
+  let probes = 0;
   for (const event of events) {
     if (event.order <= previous) throw new Error("Expected strictly increasing history order");
     previous = event.order;
@@ -73,23 +96,33 @@ export function replayTests(events: readonly Event[]) {
     const sources = changed.filter(source);
     const touched = changed.filter((path) => test.test(path));
     // Bound the cross product on bulk edits. They still update the file inventory.
-    const eligible =
-      event.merged && sources.length > 0 && changed.length + event.removed.length <= 30;
+    const small = sources.length > 0 && changed.length + event.removed.length <= 30;
+    // A failed head branches off this state. Its files and labels must
+    // never enter the next revision, even if the trial deletes a test.
+    if (event.failedTests !== undefined) {
+      const excluded = new Set([...changed, ...event.removed]);
+      const targets = new Set(event.failedTests);
+      if (
+        event.merged ||
+        event.score === false ||
+        !targets.size ||
+        event.failedTests.some((path) => excluded.has(path) || !tests.has(path))
+      ) {
+        throw new Error("Invalid CI probe: expected unmodified tests from the preceding tree");
+      }
+      probes++;
+      if (small) {
+        const pool = new Map([...tests].filter(([path]) => !excluded.has(path)));
+        score(failures, pool, sources, targets);
+      }
+      continue;
+    }
+    const eligible = event.merged && small;
     if (event.merged) result.merged++;
     if (eligible && event.score !== false) {
       result.withSource++;
       if (touched.some((path) => tests.has(path))) {
-        const picks = predict(tests, sources);
-        const hit = (files: string[]) => Number(files.some((path) => touched.includes(path)));
-        const baseline = hit(picks.nameThenRecent);
-        const history = hit(picks.nameThenHistory);
-        result.scored++;
-        result.recent += hit(picks.recent);
-        result.nameThenRecent += baseline;
-        result.historyThenName += hit(picks.historyThenName);
-        result.nameThenHistory += history;
-        if (history > baseline) result.gained++;
-        if (history < baseline) result.lost++;
+        score(result, tests, sources, new Set(touched));
       } else if (touched.length) result.newTestsOnly++;
     }
     // Reveal the outcome only after predicting. Deletion ends a path's lifetime.
@@ -103,5 +136,5 @@ export function replayTests(events: readonly Event[]) {
       tests.set(path, { order: event.order, votes });
     }
   }
-  return result;
+  return { ...result, ...(probes ? { failures: { probes, ...failures } } : {}) };
 }

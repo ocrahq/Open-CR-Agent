@@ -342,3 +342,13 @@ Run `node packages/eval/dist/main.js test-history events.json` after `npm run bu
 Only matched PRs (`merged`) with a JS/TS source and at most 30 changed and deleted paths teach co-change associations. Each changed source casts one vote for each test changed alongside it. Deletions forget that path. Set `score: false` for warm-up changes. The input is limited to 8 MiB and 20,000 events.
 
 For PRs editing an existing JS/TS `.test` or `.spec` file, count a hit if any of three suggestions matches a test the author edited. Each prediction uses the preceding tree and the current source paths. Compare recency, matching basenames then recency, votes then names, and names then votes. Ties use recency then path. `gained` and `lost` compare names then votes to names then recency. `newTestsOnly` counts excluded changes whose tests were all new. This measures file retrieval. An edit alone cannot establish test coverage or a defect.
+
+### Can we suggest a failing test the author left alone?
+
+Immediately after the base revision, insert a trial such as the following. Renumber later events to keep the order strictly increasing.
+
+```json
+{"order": 2, "merged": false, "changed": ["src/cache.ts"], "removed": [], "failedTests": ["test/race.test.ts"]}
+```
+
+Supply failures independently established on that branch. Every target must be an existing test unchanged on the branch. The ranker cannot see the labels or suggest any edited or removed test. The trial contributes no votes, deletions or recency updates. Multiple branches can share a base. The separate `failures` object counts all trials in `probes` and the subset with source and at most 30 paths in `scored`. The tool runs no code from the repository. A failing CI job alone cannot distinguish a regression from infrastructure trouble or a flaky test.

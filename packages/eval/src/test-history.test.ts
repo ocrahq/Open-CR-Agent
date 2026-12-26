@@ -66,3 +66,42 @@ describe("test history replay", () => {
     expect(() => replayTests([event(2), event(1)])).toThrow("order");
   });
 });
+
+describe("held-out CI failures", () => {
+  const probe = {
+    ...event(3, "src/cache.ts", "c.test.js"),
+    merged: false,
+    failedTests: ["test/races.test.ts"],
+  };
+  it("scores an existing unedited test separately and keeps failed attempts out of history", () => {
+    const later = event(4, "src/cache.ts", "c.test.js");
+    const prefix = [
+      event(1, "src/cache.ts", "test/races.test.ts"),
+      event(2, "a.spec.ts", "b.test.ts", "c.test.js", "d.test.ts", "e.test.ts"),
+    ];
+    const before = replayTests([...prefix, later]);
+    const { failures, ...after } = replayTests([
+      ...prefix,
+      { ...probe, removed: ["a.spec.ts"] },
+      later,
+    ]);
+    expect(failures).toMatchObject({ scored: 1, nameThenHistory: 1, nameThenRecent: 0 });
+    expect(after).toEqual(before);
+  });
+  it("counts a large branch but leaves its base intact for the next attempt", () => {
+    const big = { ...probe, removed: Array.from({ length: 31 }, (_, i) => String(i)) };
+    const replay = replayTests([...warmup, big, { ...probe, order: 4 }]);
+    expect(replay.failures).toMatchObject({ probes: 2, scored: 1, nameThenHistory: 1 });
+  });
+
+  it("cannot give a hit to an edited, removed or unknown test, or learn from the answer", () => {
+    for (const invalid of [
+      { failedTests: ["unknown.test.ts"] },
+      { failedTests: ["c.test.js"] },
+      { removed: ["test/races.test.ts"] },
+      { merged: true },
+    ]) {
+      expect(() => replayTests([...warmup, { ...probe, ...invalid }])).toThrow("probe");
+    }
+  });
+});
