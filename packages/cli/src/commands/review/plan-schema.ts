@@ -9,6 +9,7 @@ export const cliPlanOutputSchema = planOutputSchema.extend({
   testEvidence: z
     .strictObject({
       base: z.string(),
+      historyDepth: z.number().int().nonnegative().exactOptional(),
       status: z.enum(["ready", "unavailable", "large_change"]),
       suggestions: z
         .array(
@@ -18,6 +19,14 @@ export const cliPlanOutputSchema = planOutputSchema.extend({
             together: z.array(z.string()).max(30),
             coChanges: z.number().int().nonnegative(),
             rule: z.string().nullable(),
+            lastSharedAgo: z.number().int().nonnegative().exactOptional(),
+            pressure: z
+              .strictObject({
+                path: z.string(),
+                lines: z.number().int().nonnegative(),
+                limit: z.number().int().positive(),
+              })
+              .exactOptional(),
           }),
         )
         .max(3),

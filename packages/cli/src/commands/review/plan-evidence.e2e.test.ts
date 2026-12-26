@@ -67,3 +67,27 @@ it("explains a bounded skip without dropping the ordinary plan", async () => {
   expect(plan.selected.length).toBe(31);
   expect(plan.testEvidence).toMatchObject({ status: "large_change", suggestions: [] });
 });
+
+it("estimates a crossing from the diff, not the working copy of the rule", async () => {
+  const repo = repos.create();
+  repo.commit("base", {
+    "a.ts": "export const x=1;\n",
+    "limit.test.ts":
+      'const files=import.meta.glob("./**/*.{ts,tsx}");\nconst over=src.split("\\n").length > 10;',
+  });
+  repo.write("a.ts", "export const x=1;\n" + "// extra\n".repeat(10));
+  const out = capture(),
+    err = capture();
+  expect(
+    await run(
+      ["review", "--plan", "--format", "json", "--test-evidence"],
+      out,
+      err,
+      deps(repo.dir, done),
+    ),
+    err.text(),
+  ).toBe(0);
+  const evidence = cliPlanOutputSchema.parse(JSON.parse(out.text())).testEvidence;
+  expect(evidence?.suggestions[0]?.pressure).toEqual({ path: "a.ts", lines: 12, limit: 10 });
+  expect(evidence?.historyDepth).toBe(1);
+});

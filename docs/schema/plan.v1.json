@@ -403,6 +403,11 @@
         "base": {
           "type": "string"
         },
+        "historyDepth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
         "status": {
           "type": "string",
           "enum": [
@@ -444,6 +449,35 @@
                   "string",
                   "null"
                 ]
+              },
+              "lastSharedAgo": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "pressure": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "lines": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "path",
+                  "lines",
+                  "limit"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [

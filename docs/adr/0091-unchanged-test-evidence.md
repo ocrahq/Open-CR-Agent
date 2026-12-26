@@ -21,3 +21,9 @@ Each list contributes its first remaining test in that order. Fill spare places 
 Skip changes over 30 files. Bound the Git scan to five seconds of wall time across calls, 8 MiB of output, 3,000 code files and 32 MiB of eligible blobs. Ignore individual output rows over 4,096 characters. A failed scan returns an explicit unavailable state and leaves the normal plan usable. Nothing here starts a test, a model, or a background indexer.
 
 Evaluate predictions before observing outcomes. Separate a test the author edited, a failure annotation on an unchanged test and an independently reproduced assertion. Split future samples by time and repository. Compare equal suggestion budgets, report paired gains and losses, and keep this feature out of model inputs until those samples establish incremental value.
+
+## Adaptive allocation and expiry
+
+Keep one import lead first. Give history a chance to cover another changed source, preferring fresher corroboration on ties. Expire each file pair independently after 100 first-parent commits or a deletion, including type changes. Show the most recent supporting commit's distance. There is no shared cache between bases or repositories.
+
+A literal recursive directory scan paired with a recognized line-count guard reserves a place only when the estimated size reaches 90% of the declared limit. Use the base line count and net diff, including large additions. The threshold is a heuristic. A low-pressure rule can still accompany independent import or history evidence. Unknown limits retain the original treatment. Missing or capped data cannot establish safety. Do not infer a violation from the estimate.

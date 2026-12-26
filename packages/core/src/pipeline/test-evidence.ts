@@ -3,7 +3,9 @@ import { compareText } from "../text.js";
 import { isAllowed } from "./context.js";
 import { observeTests, sourcePath, type TestRecord, testPattern } from "./test-history.js";
 
+export const HISTORY_WINDOW = 100;
 export interface EvidenceInput {
+  projected?: Map<string, number>;
   files: string[];
   lines: Map<string, string[]>;
   history: { changed: string[]; removed: string[] }[];
@@ -12,6 +14,8 @@ export interface TestEvidence {
   path: string;
   via: string[];
   coChanges: number;
+  lastSharedAgo?: number;
+  pressure?: { path: string; lines: number; limit: number };
   together: string[];
   rule: string | null;
 }
@@ -51,20 +55,35 @@ function dependencies(path: string, lines: string[], files: Set<string>) {
 }
 
 // Deliberately narrow: never compile a pattern supplied by a repository.
-function watched(path: string, lines: string[], changed: string[]) {
+function watched(
+  path: string,
+  lines: string[],
+  changed: string[],
+  projected: Map<string, number> | undefined,
+): Pick<TestEvidence, "rule" | "pressure"> {
   for (const line of lines) {
     const glob = /import\.meta\.glob(?:<[^>]+>)?\(["']\.\/\*\*\/\*\.\{([a-z,]+)\}["']/.exec(line);
     if (glob?.[1]) {
       const extensions = glob[1].split(",");
       const dir = posix.dirname(path);
-      if (
-        changed.some(
-          (p) =>
-            (dir === "." || p.startsWith(`${dir}/`)) &&
-            extensions.includes(posix.extname(p).slice(1)),
-        )
-      )
-        return `${dir}/**/*.{${glob[1]}}`;
+      const matches = changed.filter(
+        (p) =>
+          (dir === "." || p.startsWith(`${dir}/`)) &&
+          extensions.includes(posix.extname(p).slice(1)),
+      );
+      if (!matches.length) continue;
+      const rule = `${dir}/**/*.{${glob[1]}}`;
+      const cap = lines
+        .map((l) => /src\.split\("\\n"\)\.length\s*>\s*([1-9]\d{0,6})\b/.exec(l)?.[1])
+        .find(Boolean);
+      if (cap && projected) {
+        const limit = Number(cap);
+        const nearest = matches
+          .map((p) => ({ path: p, lines: projected.get(p) ?? -1, limit }))
+          .sort((a, b) => b.lines - a.lines || compareText(a.path, b.path))[0];
+        if (nearest && nearest.lines >= 0) return { rule, pressure: nearest };
+      }
+      return { rule };
     }
     const folder = /\bjoin\(root,\s*["']([.\w-]+)["']\)/.exec(line)?.[1];
     if (
@@ -72,9 +91,9 @@ function watched(path: string, lines: string[], changed: string[]) {
       changed.some((p) => p.startsWith(`${folder}/`)) &&
       lines.some((l) => l.includes("readdirSync("))
     )
-      return `${folder}/`;
+      return { rule: `${folder}/` };
   }
-  return null;
+  return { rule: null };
 }
 
 export function testEvidence(input: EvidenceInput, selected: string[], exclude: string[]) {
@@ -83,7 +102,8 @@ export function testEvidence(input: EvidenceInput, selected: string[], exclude: 
   const blocked = new Set([...exclude, ...changed]);
   const sources = [...new Set(changed.filter(sourcePath))].sort(compareText);
   const tests = new Map<string, TestRecord>();
-  input.history.forEach(({ changed: paths, removed }, order) => {
+  const window = input.history.slice(-HISTORY_WINDOW);
+  window.forEach(({ changed: paths, removed }, order) => {
     const touched = paths.filter((p) => files.has(p) && testPattern.test(p));
     observeTests(
       tests,
@@ -118,8 +138,18 @@ export function testEvidence(input: EvidenceInput, selected: string[], exclude: 
       }
     }
     weights.set(path, weight);
-    const rule = watched(path, input.lines.get(path) ?? [], changed);
-    if (coChanges || via.length || rule) candidates.push({ path, via, coChanges, together, rule });
+    const hint = watched(path, input.lines.get(path) ?? [], changed, input.projected);
+    const last = tests.get(path)?.last;
+    const age = window.length - 1 - Math.max(...together.map((p) => last?.get(p) ?? -1));
+    if (coChanges || via.length || hint.rule)
+      candidates.push({
+        path,
+        via,
+        coChanges,
+        together,
+        ...hint,
+        ...(coChanges ? { lastSharedAgo: age } : {}),
+      });
   }
   const stable = (a: TestEvidence, b: TestEvidence) => compareText(a.path, b.path);
   const imports = candidates
@@ -132,18 +162,35 @@ export function testEvidence(input: EvidenceInput, selected: string[], exclude: 
     );
   const history = candidates
     .filter((c) => c.coChanges)
-    .sort((a, b) => b.coChanges - a.coChanges || stable(a, b));
+    .sort(
+      (a, b) =>
+        b.coChanges - a.coChanges ||
+        (a.lastSharedAgo ?? 0) - (b.lastSharedAgo ?? 0) ||
+        stable(a, b),
+    );
   const rules = candidates.filter((c) => c.rule).sort(stable);
-  // Each kind gets a turn. Corroborating signals occupy only one place.
+  // A directory-wide size check earns a seat only near its own limit.
+  // Unknown rules retain a turn. An actual crossing outranks proximity.
+  const active = rules.filter((c) => !c.pressure || c.pressure.lines * 10 >= c.pressure.limit * 9);
+  const ratio = (c: TestEvidence) => (c.pressure ? c.pressure.lines / c.pressure.limit : 0);
+  active.sort((a, b) => ratio(b) - ratio(a) || stable(a, b));
   const picks = new Set<TestEvidence>();
-  for (const group of [imports, history, rules]) {
-    const first = group.find((c) => !picks.has(c));
-    if (first) picks.add(first);
+  const covered = new Set<string>();
+  for (const group of [imports, history, active]) {
+    const remaining = group.filter((c) => !picks.has(c));
+    const first =
+      group === history
+        ? (remaining.find((c) => c.together.some((p) => !covered.has(p))) ?? remaining[0])
+        : remaining[0];
+    if (first) {
+      picks.add(first);
+      for (const p of [...first.via, ...first.together]) covered.add(p);
+    }
   }
   return {
     imports,
     history,
     rules,
-    picks: [...new Set([...picks, ...imports, ...history, ...rules])].slice(0, 3),
+    picks: [...new Set([...picks, ...imports, ...history, ...active])].slice(0, 3),
   };
 }
