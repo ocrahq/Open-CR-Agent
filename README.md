@@ -128,6 +128,7 @@ Other targets and options:
 ocra review --from main                      # this branch since it diverged from main
 ocra review --commit abc123                  # a single commit
 ocra review --plan                           # files, bundles, tasks, prompt sizes, input cost; no model call
+ocra review --plan --test-evidence           # why inspect these unchanged tests?
 ocra review --max-cost-usd 2                 # a spend limit; the report says what it left
 ocra review --format sarif --output out.sarif
 ocra review --import-sarif semgrep.sarif     # an analyzer's results on the change join the review

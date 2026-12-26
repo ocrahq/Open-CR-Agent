@@ -50,6 +50,7 @@ export interface ReviewArgs {
   fixes?: true;
   full?: true;
   plan?: true;
+  testEvidence?: true;
   importSarif?: string[];
   sarifEvidence?: string[];
   // A SCIP index of the repository, for precise callers.
@@ -100,6 +101,7 @@ Options:
                      before searching; not with --plan
   --graph <file>     Find callers of changed symbols in this code graph (ocra graph),
                      after --scip and before searching; not with --plan
+  --test-evidence    With local --plan, explain up to three unchanged tests from the base
   --plan             Show files, bundles, review tasks and prompt sizes; call no model
   --depth <depth>    quick, standard or deep: a preset of the settings the
                      configuration leaves unset (depth in config)
@@ -190,6 +192,11 @@ export function parseReviewArgs(argv: string[]): ReviewArgs | "help" {
   if (values.full) {
     if (!pullRequest && !mergeRequest) throw new UsageError("--full needs --pr or --mr");
     args.full = true;
+  }
+  if (values["test-evidence"]) {
+    if (!values.plan || pullRequest || mergeRequest)
+      throw new UsageError("--test-evidence requires a local --plan");
+    args.testEvidence = true;
   }
   if (values.plan) {
     if (values.publish) throw new UsageError("--plan cannot be combined with --publish");
@@ -314,6 +321,7 @@ function parse(argv: string[]) {
       resume: { type: "string" },
       full: { type: "boolean" },
       plan: { type: "boolean" },
+      "test-evidence": { type: "boolean" },
       pr: { type: "string" },
       repo: { type: "string" },
       mr: { type: "string" },

@@ -61,6 +61,18 @@ export {
 export { previewReview, type ReviewPreview } from "./pipeline/preview.js";
 export { stableHash } from "./pipeline/provenance.js";
 export { newRunId } from "./pipeline/run-id.js";
+export {
+  type EvidenceInput,
+  evidencePath,
+  testEvidence,
+} from "./pipeline/test-evidence.js";
+export {
+  observeTests,
+  predictTests,
+  sourcePath,
+  type TestRecord,
+  testPattern,
+} from "./pipeline/test-history.js";
 export { readReport } from "./report/read.js";
 export {
   nothingReviewedSummary,
@@ -71,7 +83,6 @@ export {
 export { serializeOutput } from "./report/serialize.js";
 export { reconcile } from "./rereview/reconcile.js";
 export { CONTEXT_SOURCES, type ContextSource } from "./review/context-sources.js";
-export { isTestFile } from "./review/reviewers/scopes.js";
 export {
   MARKDOWN_RULES_PATH,
   MAX_MARKDOWN_RULES_CHARS,

@@ -397,6 +397,73 @@
         "type": "string"
       }
     },
+    "testEvidence": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ready",
+            "unavailable",
+            "large_change"
+          ]
+        },
+        "suggestions": {
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "via": {
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "together": {
+                "maxItems": 30,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "coChanges": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "rule": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "path",
+              "via",
+              "together",
+              "coChanges",
+              "rule"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "base",
+        "status",
+        "suggestions"
+      ],
+      "additionalProperties": false
+    },
     "settings": {
       "type": "array",
       "items": {

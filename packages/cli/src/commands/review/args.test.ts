@@ -3,6 +3,12 @@ import { UsageError } from "../../io/usage-error.js";
 import { parseReviewArgs } from "./args.js";
 
 describe("parseReviewArgs", () => {
+  it("restricts test evidence to local plans", () => {
+    expect(() => parseReviewArgs(["--test-evidence"])).toThrow("local --plan");
+    expect(() => parseReviewArgs(["--pr", "1", "--plan", "--test-evidence"])).toThrow(
+      "local --plan",
+    );
+  });
   it("defaults to workspace mode with text output", () => {
     expect(parseReviewArgs([])).toEqual({ target: { mode: "workspace" }, format: "text" });
   });
