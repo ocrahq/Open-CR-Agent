@@ -6,6 +6,18 @@ Entries come from the changesets in `.changeset/`, one per pull request that cha
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-27
+
+Test suggestions now follow the same changes as the pull request, even when the target branch advances. A test edited on both branches stays out of the suggestions for unchanged tests. The Action tag is `ocrahq/Open-CR-Agent@v0.33.1`.
+
+### Changed
+
+- `ocra init` writes a workflow that pins the Action to v0.33.0.
+
+### Fixed
+
+- Use the reviewed PR or MR range for initial task priority and shared test suggestions, even when the target branch has advanced.
+
 ## [0.33.0] - 2026-12-27
 
 You can now let two earlier PRs with matching, confirmed evidence put one planned task first. This is opt-in. The task limit stays fixed, and moving up the queue may leave the first batch unchanged when several tasks run together. The Action tag is `ocrahq/Open-CR-Agent@v0.33.0`.
@@ -991,7 +1003,8 @@ Known limitations: recall is the weak point (the [quality page](https://ocra.maj
 
 - Agents cannot write files, run commands or browse; likely secret files cannot be read; configuration comes from the base branch; text from the change is fenced off in every prompt.
 
-[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.33.0...HEAD
+[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.33.1...HEAD
+[0.33.1]: https://github.com/jma49/Open-CR-Agent/compare/v0.33.0...v0.33.1
 [0.33.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.32.1...v0.33.0
 [0.32.1]: https://github.com/jma49/Open-CR-Agent/compare/v0.32.0...v0.32.1
 [0.32.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.31.0...v0.32.0

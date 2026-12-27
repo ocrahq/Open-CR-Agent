@@ -1,6 +1,6 @@
 # Roadmap
 
-What comes after M1–M4 ([architecture](architecture.md)), as of 2026-12-27 (0.33.0 released). The long-term direction, decided on 2026-10-01: ocra is not another review bot but the engine other review agents are built on.
+What comes after M1–M4 ([architecture](architecture.md)), as of 2026-12-27 (0.33.1 released). The long-term direction, decided on 2026-10-01: ocra is not another review bot but the engine other review agents are built on.
 
 ## The rule while evaluation is scarce
 
@@ -8,7 +8,7 @@ Model runs cost money, and there is little. So: **ship what tests prove without 
 
 ## Where ocra stands
 
-In 0.33.0, `review --plan --test-evidence` suggests unchanged tests from imports, bounded co-edit history and project rules. Initial PR reviews can opt into [priority based on feedback](manual/en/cloud.mdx). Two independent confirmations of a current import or rule can move one admitted task to the front. Sensitive changes keep the planned order. The scheduler records the original position and parallel slots so reviewers can tell whether the first batch changed. The effect on defect detection remains unmeasured.
+In 0.33.1, `review --plan --test-evidence` suggests unchanged tests from imports, bounded co-edit history and project rules. PR and MR evidence now uses the unique visible merge base to match the reviewed changes. Initial PR reviews can opt into [priority based on feedback](manual/en/cloud.mdx). Two independent confirmations of a current import or rule can move one admitted task to the front. Sensitive changes keep the planned order. The scheduler records the original position and parallel slots so reviewers can tell whether the first batch changed. The effect on defect detection remains unmeasured.
 
 **What peers have that ocra lacks**, largest first:
 
