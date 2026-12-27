@@ -31,7 +31,10 @@ export class BlobReader {
   private idle: NodeJS.Timeout | undefined;
   private timeout: NodeJS.Timeout | undefined;
 
-  constructor(root: string) {
+  private readonly budget: { until: number; env: Readonly<Record<string, string>> } | undefined;
+
+  constructor(root: string, budget?: BlobReader["budget"]) {
+    this.budget = budget;
     this.root = root;
   }
 
@@ -59,7 +62,7 @@ export class BlobReader {
     if (this.child) return this.child;
     const child = spawn("git", ["cat-file", "--batch-command"], {
       cwd: this.root,
-      env: childEnvironment(),
+      env: childEnvironment(this.budget?.env),
       stdio: ["pipe", "pipe", "pipe"],
     });
     child.stdout.on("data", (chunk: Buffer) => {
@@ -114,7 +117,9 @@ export class BlobReader {
     if (this.pending.length > 0) {
       this.timeout = setTimeout(
         () => this.fail(child, new Error("git cat-file timed out")),
-        READ_TIMEOUT_MS,
+        this.budget
+          ? Math.max(1, Math.min(READ_TIMEOUT_MS, this.budget.until - Date.now()))
+          : READ_TIMEOUT_MS,
       ).unref();
     } else {
       this.idle = setTimeout(() => this.stop(child), IDLE_MS).unref();

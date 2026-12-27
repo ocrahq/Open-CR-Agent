@@ -1,4 +1,4 @@
-import { type ReviewPreview, testEvidence } from "@open-cr-agent/core/internal";
+import { exclusionMatcher, type ReviewPreview, testEvidence } from "@open-cr-agent/core/internal";
 import { evidenceSnapshot } from "@open-cr-agent/vcs-local/internal";
 import { forTerminal } from "../../io/terminal.js";
 import type { CliPlanOutput } from "./plan-schema.js";
@@ -11,7 +11,12 @@ export async function evidenceFor(run: ResolvedRun, preview: ReviewPreview): Pro
   try {
     if (preview.oldPaths.length > 30) return { base, status: "large_change", suggestions: [] };
     const excluded = [...preview.oldPaths, ...preview.excluded.map((e) => e.path)];
-    const input = await evidenceSnapshot(run.root, base, preview.lineChanges);
+    const input = await evidenceSnapshot(
+      run.root,
+      base,
+      preview.lineChanges,
+      exclusionMatcher(run.config.exclude),
+    );
     return {
       base,
       status: "ready",

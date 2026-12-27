@@ -13,7 +13,7 @@ import { sharedMergeChecks } from "./merge-checks.js";
 import { sharedRepo } from "./repo-name.js";
 import { sharedRuleTexts } from "./rule-texts.js";
 import { hasSharingConsent, saveSharingConsent } from "./sharing-consent.js";
-import { sharedTests } from "./test-evidence.js";
+import { sharedTests, type TestProjection } from "./test-evidence.js";
 import { sharedTrace } from "./trace.js";
 import { repoHash, uploadOf, uploadReview } from "./upload.js";
 import { sharedWalkthrough } from "./walkthrough.js";
@@ -23,6 +23,7 @@ import { sharedWalkthrough } from "./walkthrough.js";
 // account remembers for the repository.
 
 export type CloudReview = {
+  projection?: TestProjection;
   schedule?: SharedTestEvidence;
   // The repository as hashed: `https://host/owner/repo` (repository-id.ts).
   repository: string;
@@ -226,7 +227,7 @@ export async function sendToCloud(
     upload.pullRequest &&
     deps.env.OCRA_SHARE_TEST_EVIDENCE === "1"
   ) {
-    const evidence = await sharedTests(report, cloud.repository, run.evidence);
+    const evidence = await sharedTests(report, cloud.repository, run.evidence, cloud);
     if (evidence) {
       const scheduled = cloud.schedule;
       const receipt = scheduled?.firstPass;

@@ -86,11 +86,16 @@ const STDERR_CHARS = 4_000;
 /**
  * A command's output a line at a time, never held whole. Ends early when
  * `onLine` returns false, or at a line longer than `maxLineBytes`, which is
- * not given.
+ * not given. Callers may skip long lines and charge every chunk against a
+ * shared output budget, even when none of its lines are delivered.
  */
 export function gitLines(
   args: readonly string[],
-  options: Pick<GitOptions, "cwd" | "okExitCodes" | "timeoutMs"> & { maxLineBytes: number },
+  options: Pick<GitOptions, "cwd" | "okExitCodes" | "timeoutMs" | "env"> & {
+    maxLineBytes: number;
+    skipLongLines?: boolean;
+    acceptBytes?: (size: number) => boolean;
+  },
   onLine: (line: string) => boolean,
 ): Promise<"ended" | "stopped" | "line_too_long"> {
   const okExitCodes = options.okExitCodes ?? [0];
@@ -98,7 +103,7 @@ export function gitLines(
   return new Promise((resolve, reject) => {
     const child = spawn("git", args, {
       cwd: options.cwd,
-      env: childEnvironment(),
+      env: childEnvironment(options.env),
       stdio: ["ignore", "pipe", "pipe"],
     });
     let cut: "stopped" | "line_too_long" | "timed_out" | undefined;
@@ -110,20 +115,29 @@ export function gitLines(
     let pending: Buffer[] = [];
     let pendingBytes = 0;
     child.stdout.on("data", (chunk: Buffer) => {
+      if (cut) return;
+      if (options.acceptBytes && !options.acceptBytes(chunk.length)) return stop("stopped");
       let start = 0;
       while (!cut) {
         const end = chunk.indexOf(0x0a, start);
         if (end < 0) break;
-        const line = Buffer.concat([...pending, chunk.subarray(start, end)]).toString("utf8");
+        if (pendingBytes + end - start > options.maxLineBytes) {
+          if (!options.skipLongLines) stop("line_too_long");
+        } else {
+          const line = pendingBytes
+            ? Buffer.concat([...pending, chunk.subarray(start, end)]).toString("utf8")
+            : chunk.toString("utf8", start, end);
+          if (!onLine(line)) stop("stopped");
+        }
         pending = [];
         pendingBytes = 0;
         start = end + 1;
-        if (!onLine(line)) stop("stopped");
       }
       if (cut || start === chunk.length) return;
-      pending.push(chunk.subarray(start));
       pendingBytes += chunk.length - start;
-      if (pendingBytes > options.maxLineBytes) stop("line_too_long");
+      if (pendingBytes <= options.maxLineBytes) pending.push(chunk.subarray(start));
+      else if (options.skipLongLines) pending = [];
+      else stop("line_too_long");
     });
     let stderr = "";
     child.stderr.on("data", (chunk: Buffer) => {

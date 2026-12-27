@@ -27,6 +27,7 @@ export function firstPass(
       },
       cloud.repository,
       scope,
+      cloud,
     );
     if (!testEvidence?.suggestions.some(structuralSource)) return;
     const request = focusRequestSchema.safeParse({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { credentialEnvironment, gitEnvironment, supportsAttrSource } from "./git.js";
+import { credentialEnvironment, gitEnvironment, gitLines, supportsAttrSource } from "./git.js";
 
 describe("gitEnvironment", () => {
   it("keeps git's own, ssh's and the system's variables and drops the rest", () => {
@@ -56,5 +56,49 @@ describe("credentialEnvironment", () => {
     expect(Object.keys(env).sort()).toEqual(
       ["GCM_INTERACTIVE", "GH_TOKEN", "GITHUB_TOKEN", "GITLAB_TOKEN"].sort(),
     );
+  });
+});
+
+describe("gitLines", () => {
+  const args = [
+    "-c",
+    "ocra.example=oversized",
+    "-c",
+    "ocra.example=ok",
+    "config",
+    "--get-all",
+    "ocra.example",
+  ];
+  it("honors the byte limit even when one chunk contains a complete oversized line", async () => {
+    const seen: string[] = [];
+    const outcome = await gitLines(args, { cwd: process.cwd(), maxLineBytes: 2 }, (line) => {
+      seen.push(line);
+      return true;
+    });
+    expect(seen).toEqual([]);
+    expect(outcome).toBe("line_too_long");
+  });
+  it("can skip oversized lines while counting every byte of Git output", async () => {
+    const seen: string[] = [];
+    let bytes = 0;
+    const outcome = await gitLines(
+      args,
+      {
+        cwd: process.cwd(),
+        maxLineBytes: 2,
+        skipLongLines: true,
+        acceptBytes(size) {
+          bytes += size;
+          return true;
+        },
+      },
+      (line) => {
+        seen.push(line);
+        return true;
+      },
+    );
+    expect(outcome).toBe("ended");
+    expect(seen).toEqual(["ok"]);
+    expect(bytes).toBe(Buffer.byteLength("oversized\nok\n"));
   });
 });

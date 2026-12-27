@@ -2,7 +2,7 @@
 // entry. Not a contract: any release may change it.
 export { fetchRemoteBranches } from "./branches.js";
 export { ensureCommits } from "./commits.js";
-export { evidenceDiff, evidenceSnapshot } from "./evidence.js";
+export { EvidenceLimitError, evidenceDiff, evidenceSnapshot } from "./evidence.js";
 export {
   type FixCommit,
   fixCommits,
