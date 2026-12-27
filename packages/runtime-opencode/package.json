@@ -33,11 +33,11 @@
     "!dist/**/*.map"
   ],
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@open-cr-agent/core": "0.33.1",
     "@opencode-ai/sdk": "1.18.32",
     "opencode-ai": "1.18.32",
-    "undici": "^8.12.4",
+    "undici": "^8.14.1",
     "zod": "^4.6.6"
   },
   "publishConfig": {
