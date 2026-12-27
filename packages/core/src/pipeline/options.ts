@@ -167,6 +167,14 @@ export interface RunIdentity {
 // Tuning and test hooks, outside the contract: review() does not take them,
 // reviewWithHooks(), which core's tests call, does.
 export interface ReviewHooks {
+  // Select from the admitted queue only. No access to the task prompts.
+  firstPass?: (input: { baseSha: string; headSha: string; paths: string[] }) => Promise<
+    | {
+        source: string;
+        scheduled: (from: number, tasks: number) => void;
+      }
+    | undefined
+  >;
   bundling?: BundlePolicy;
   grouper?: FileGrouper;
   // Replaces the runtime's light-model relocation (tests); `false` turns

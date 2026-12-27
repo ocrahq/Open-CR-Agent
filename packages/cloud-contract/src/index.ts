@@ -190,7 +190,12 @@ export {
 export { REDACTED, redact, redactField } from "./redact.js";
 export { normaliseRemote, REPOSITORY_URL } from "./repository.js";
 export { MAX_RULES_MARKDOWN_CHARS, RULES_MARKDOWN_PATH } from "./rules.js";
-export { type SharedTestEvidence, sharedTestEvidenceSchema } from "./test-evidence.js";
+export {
+  focusAnswerSchema,
+  type SharedTestEvidence,
+  sharedTestEvidenceSchema,
+  structuralSource,
+} from "./test-evidence.js";
 export {
   ATTEMPT_ENDINGS,
   FINDING_FATES,
@@ -209,6 +214,8 @@ export {
   FINDING_RULE_ID,
   FINDING_RULE_KINDS,
   FINGERPRINT,
+  type FocusRequest,
+  focusRequestSchema,
   LINKED_TASK_TRACKERS,
   MAX_LINKED_TASKS,
   MAX_WALKTHROUGH_FILES,

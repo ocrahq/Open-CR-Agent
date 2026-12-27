@@ -60,6 +60,7 @@ export {
 } from "./pipeline/plan-output.js";
 export { previewReview, type ReviewPreview } from "./pipeline/preview.js";
 export { stableHash } from "./pipeline/provenance.js";
+export { reviewWithHooks } from "./pipeline/run.js";
 export { newRunId } from "./pipeline/run-id.js";
 export {
   type EvidenceInput,

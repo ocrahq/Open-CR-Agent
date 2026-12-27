@@ -49,6 +49,32 @@ export interface ExecuteStage {
   early?: EarlyCheck;
 }
 
+// Dispatch order alone changes. Keep the matrix and report order stable.
+async function dispatchOrder(cells: MatrixCell[], { options, plan, signal }: StageContext) {
+  if (
+    !options.firstPass ||
+    options.resume ||
+    plan.prior.review ||
+    signal.aborted ||
+    cells.length < 2
+  )
+    return cells;
+  const paths = [...new Set(cells.flatMap((c) => c.bundle.files.map((f) => f.newPath)))];
+  if (paths.length < 2) return cells;
+  try {
+    const { baseSha, headSha } = plan.changeRequest;
+    const focus = await options.firstPass({ baseSha, headSha, paths });
+    if (!focus || signal.aborted) return cells;
+    const index = cells.findIndex((c) => c.bundle.files.some((f) => f.newPath === focus.source));
+    const cell = cells[index];
+    if (!cell) return cells;
+    focus.scheduled(index + 1, cells.length);
+    return [cell, ...cells.slice(0, index), ...cells.slice(index + 1)];
+  } catch {
+    return cells;
+  }
+}
+
 // One agent task per (bundle, reviewer) cell of the matrix, within the task
 // limit, the run's signal and the review share of the spend limit.
 export async function executeStage(
@@ -97,11 +123,19 @@ export async function executeStage(
     return runJob(cell, plan, execute, prepared);
   };
   const early = earlyCheck(matrix.cells, verifyOptions(context), context);
-  const results = await mapWithConcurrency(matrix.cells, settings.concurrency, async (cell) => {
+  const queue = await dispatchOrder(matrix.cells, context);
+  const completed = await mapWithConcurrency(queue, settings.concurrency, async (cell) => {
     const result = await runCell(cell);
     early?.taskEnded(cell, result.findings);
     return result;
   });
+  const order = new Map(matrix.cells.map((c, i) => [c.taskId, i]));
+  const results =
+    queue === matrix.cells
+      ? completed
+      : completed.sort(
+          (a, b) => (order.get(a.outcome.taskId) ?? 0) - (order.get(b.outcome.taskId) ?? 0),
+        );
   if (unaffordable > 0) {
     warnings.push(
       `spend limit of $${settings.maxCostUsd} reached: ${unaffordable} review task(s) did not start; their files are reported as not reviewed`,

@@ -44,17 +44,43 @@ const suggestion = z
     );
   });
 
+// History alone, or an ambiguous source, must never move a task.
+export function structuralSource(item: z.output<typeof suggestion> | undefined) {
+  const source = item?.via?.at(-1) ?? item?.rule?.source;
+  if (
+    !source ||
+    (item?.rule && item.rule.source !== source) ||
+    (item?.history && item.history.source !== source)
+  )
+    return;
+  return source;
+}
+
+const focusChoiceSchema = z.strictObject({
+  index: z.number().int().min(0).max(2),
+  confirmations: count.min(2),
+});
+export const focusAnswerSchema = z.strictObject({ choice: focusChoiceSchema.nullable() });
+const schedule = focusChoiceSchema
+  .extend({
+    from: z.number().int().positive().max(1e6),
+    tasks: z.number().int().positive().max(1e6),
+  })
+  .refine((x) => x.from <= x.tasks);
+
 // Nested in pullRequest so that repository, number and head cannot be detached.
 // Only for explicit sharing with findings. Invalid evidence drops as a unit.
 export const sharedTestEvidenceSchema = z
   .strictObject({
     version: z.literal(1),
+    firstPass: schedule.optional(),
     baseSha: revision,
     historyDepth: count,
     suggestions: z.array(suggestion).min(1).max(3),
   })
   .refine(
-    ({ suggestions, historyDepth }) =>
+    ({ suggestions, historyDepth, firstPass }) =>
+      (!firstPass || !!structuralSource(suggestions[firstPass.index])) &&
       new Set(suggestions.map((s) => s.path)).size === suggestions.length &&
       suggestions.every(({ history: h }) => !h || h.commits + h.lastSharedAgo <= historyDepth),
   );

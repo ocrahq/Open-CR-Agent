@@ -10,10 +10,10 @@ import {
   type ResumedRun,
   type ReviewOptions,
   type ReviewReport,
-  review,
   type SarifLog,
 } from "@open-cr-agent/core";
-import { REVIEW_DEFAULTS, readResumedRun } from "@open-cr-agent/core/internal";
+import { REVIEW_DEFAULTS, readResumedRun, reviewWithHooks } from "@open-cr-agent/core/internal";
+import { firstPass } from "../../cloud/first-pass.js";
 import { LiveRelay } from "../../cloud/live.js";
 import { withCloudProviders } from "../../cloud/providers.js";
 import { type CloudReview, prepareCloudReview } from "../../cloud/review.js";
@@ -69,7 +69,21 @@ export async function executeRun(
   });
   const started = deps.now();
   try {
-    const report = await review({
+    const report = await reviewWithHooks({
+      ...(!args.noUpload &&
+      run.signedInCloud &&
+      cloudReview?.shareFindings &&
+      run.target.repository &&
+      run.target.changeRequestNumber &&
+      run.signedInCloud.env.OCRA_SHARE_TEST_EVIDENCE === "1" &&
+      run.signedInCloud.env.OCRA_FIRST_PASS === "1"
+        ? {
+            firstPass: firstPass(run.signedInCloud, cloudReview, run.target.changeRequestNumber, {
+              root: run.root,
+              exclude: run.config.exclude,
+            }),
+          }
+        : {}),
       ...prepareReview(run, args, sampling, sarif, cloudReview),
       ...(resume ? { resume } : {}),
       signal: interrupt.signal,

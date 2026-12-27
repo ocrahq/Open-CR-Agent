@@ -1,4 +1,4 @@
-import type { ReviewSource, ReviewUpload } from "@open-cr-agent/cloud-contract";
+import type { ReviewSource, ReviewUpload, SharedTestEvidence } from "@open-cr-agent/cloud-contract";
 import { errorMessage, type MemoryEntry, type ReviewReport } from "@open-cr-agent/core";
 import type { Output } from "../io/output.js";
 import { MachineSecretError } from "../io/private-file.js";
@@ -23,6 +23,7 @@ import { sharedWalkthrough } from "./walkthrough.js";
 // account remembers for the repository.
 
 export type CloudReview = {
+  schedule?: SharedTestEvidence;
   // The repository as hashed: `https://host/owner/repo` (repository-id.ts).
   repository: string;
   repoHash: string;
@@ -226,7 +227,17 @@ export async function sendToCloud(
     deps.env.OCRA_SHARE_TEST_EVIDENCE === "1"
   ) {
     const evidence = await sharedTests(report, cloud.repository, run.evidence);
-    if (evidence) upload.pullRequest.testEvidence = evidence;
+    if (evidence) {
+      const scheduled = cloud.schedule;
+      const receipt = scheduled?.firstPass;
+      const suggestion = receipt && scheduled.suggestions[receipt.index];
+      const index =
+        suggestion && evidence.baseSha === scheduled.baseSha
+          ? evidence.suggestions.findIndex((s) => JSON.stringify(s) === JSON.stringify(suggestion))
+          : -1;
+      upload.pullRequest.testEvidence =
+        receipt && index >= 0 ? { ...evidence, firstPass: { ...receipt, index } } : evidence;
+    }
   }
   const sent = await uploadReview(upload, deps, run.warn, shared?.findings);
   if (!sent) return;

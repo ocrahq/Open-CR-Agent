@@ -191,6 +191,17 @@ export type SharedRepo = z.input<typeof sharedRepoSchema>;
  * the first MAX_FINDINGS findings and the first MAX_REVIEWERS reviewers
  * under a REVIEWER_ID, and answers what it left out as `dropped`.
  */
+const pullIdentity = {
+  repository: z.string().regex(REPOSITORY_URL),
+  number: z.number().int().positive().lt(1e9),
+  headSha: revision,
+};
+export const focusRequestSchema = z.strictObject({
+  ...pullIdentity,
+  testEvidence: sharedTestEvidenceSchema.refine((e) => !e.firstPass),
+});
+export type FocusRequest = z.output<typeof focusRequestSchema>;
+
 export const reviewUploadSchema = z.object({
   runId: z.string().regex(/^[\w.-]{1,64}$/),
   repoHash: z.string().regex(REPO_HASH),
@@ -258,9 +269,7 @@ export const reviewUploadSchema = z.object({
   // verdict on it (ADR-0038).
   pullRequest: z
     .object({
-      repository: z.string().regex(REPOSITORY_URL),
-      number: z.number().int().positive().lt(1e9),
-      headSha: revision,
+      ...pullIdentity,
       testEvidence: sharedTestEvidenceSchema.optional().catch(undefined),
     })
     .optional()

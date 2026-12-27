@@ -651,6 +651,50 @@ export const fixResultSchema: z.ZodObject<{
     }, z.core.$strip>;
 }, z.core.$strip>;
 
+// @public (undocumented)
+export const focusAnswerSchema: z.ZodObject<{
+    choice: z.ZodNullable<z.ZodObject<{
+        index: z.ZodNumber;
+        confirmations: z.ZodNumber;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
+
+// @public (undocumented)
+export type FocusRequest = z.output<typeof focusRequestSchema>;
+
+// @public (undocumented)
+export const focusRequestSchema: z.ZodObject<{
+    repository: z.ZodString;
+    number: z.ZodNumber;
+    headSha: z.ZodString;
+    testEvidence: z.ZodObject<{
+        version: z.ZodLiteral<1>;
+        firstPass: z.ZodOptional<z.ZodObject<{
+            index: z.ZodNumber;
+            confirmations: z.ZodNumber;
+            from: z.ZodNumber;
+            tasks: z.ZodNumber;
+        }, z.core.$strict>>;
+        baseSha: z.ZodString;
+        historyDepth: z.ZodNumber;
+        suggestions: z.ZodArray<z.ZodObject<{
+            path: z.ZodString;
+            via: z.ZodOptional<z.ZodArray<z.ZodString>>;
+            history: z.ZodOptional<z.ZodObject<{
+                source: z.ZodString;
+                commits: z.ZodNumber;
+                lastSharedAgo: z.ZodNumber;
+            }, z.core.$strict>>;
+            rule: z.ZodOptional<z.ZodObject<{
+                source: z.ZodString;
+                kind: z.ZodLiteral<"line_limit">;
+                lines: z.ZodNumber;
+                limit: z.ZodNumber;
+            }, z.core.$strict>>;
+        }, z.core.$strict>>;
+    }, z.core.$strict>;
+}, z.core.$strict>;
+
 // @public
 export const GATEWAY_PATH: RegExp;
 
@@ -1922,7 +1966,7 @@ export const reviewSourceSchema: z.ZodEnum<{
 // @public (undocumented)
 export type ReviewUpload = z.input<typeof reviewUploadSchema>;
 
-// @public
+// @public (undocumented)
 export const reviewUploadSchema: z.ZodObject<{
     runId: z.ZodString;
     repoHash: z.ZodString;
@@ -2069,6 +2113,12 @@ export const reviewUploadSchema: z.ZodObject<{
         headSha: z.ZodString;
         testEvidence: z.ZodCatch<z.ZodOptional<z.ZodObject<{
             version: z.ZodLiteral<1>;
+            firstPass: z.ZodOptional<z.ZodObject<{
+                index: z.ZodNumber;
+                confirmations: z.ZodNumber;
+                from: z.ZodNumber;
+                tasks: z.ZodNumber;
+            }, z.core.$strict>>;
             baseSha: z.ZodString;
             historyDepth: z.ZodNumber;
             suggestions: z.ZodArray<z.ZodObject<{
@@ -2381,6 +2431,12 @@ export type SharedTestEvidence = z.output<typeof sharedTestEvidenceSchema>;
 // @public (undocumented)
 export const sharedTestEvidenceSchema: z.ZodObject<{
     version: z.ZodLiteral<1>;
+    firstPass: z.ZodOptional<z.ZodObject<{
+        index: z.ZodNumber;
+        confirmations: z.ZodNumber;
+        from: z.ZodNumber;
+        tasks: z.ZodNumber;
+    }, z.core.$strict>>;
     baseSha: z.ZodString;
     historyDepth: z.ZodNumber;
     suggestions: z.ZodArray<z.ZodObject<{
@@ -2570,6 +2626,26 @@ export const stageSchema: z.ZodEnum<{
     select: "select";
     verify: "verify";
 }>;
+
+// @public (undocumented)
+export function structuralSource(item: z.output<typeof suggestion> | undefined): string | undefined;
+
+// @public (undocumented)
+const suggestion: z.ZodObject<{
+    path: z.ZodString;
+    via: z.ZodOptional<z.ZodArray<z.ZodString>>;
+    history: z.ZodOptional<z.ZodObject<{
+        source: z.ZodString;
+        commits: z.ZodNumber;
+        lastSharedAgo: z.ZodNumber;
+    }, z.core.$strict>>;
+    rule: z.ZodOptional<z.ZodObject<{
+        source: z.ZodString;
+        kind: z.ZodLiteral<"line_limit">;
+        lines: z.ZodNumber;
+        limit: z.ZodNumber;
+    }, z.core.$strict>>;
+}, z.core.$strict>;
 
 // @public (undocumented)
 export const TASK_STATUSES: readonly ["completed", "failed", "timed_out", "cancelled"];

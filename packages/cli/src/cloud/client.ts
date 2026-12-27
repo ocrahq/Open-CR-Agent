@@ -4,6 +4,8 @@ import {
   accountSchema,
   type DeviceCode,
   deviceCodeSchema,
+  type FocusRequest,
+  focusAnswerSchema,
   GRAPH_COMMIT_HEADER,
   graphReposAnswerSchema,
   LIVE_EVENTS_PATH,
@@ -258,6 +260,14 @@ export class CloudClient {
   }
 
   /** Sends a review's counts (and shared findings); answers how many findings the server kept. */
+  reviewFocus(body: FocusRequest) {
+    return this.call("/api/reviews/tests/focus", focusAnswerSchema, {
+      method: "POST",
+      body,
+      timeoutMs: 2000,
+    });
+  }
+
   async uploadReview(
     upload: unknown,
   ): Promise<Exclude<CloudResult<{ findings: number }>, { kind: "malformed" }>> {
@@ -285,7 +295,7 @@ export class CloudClient {
   private async call<S extends z.ZodType>(
     path: string,
     schema: S,
-    init: { method?: string; body?: unknown } = {},
+    init: { method?: string; body?: unknown; timeoutMs?: number } = {},
   ): Promise<CloudResult<z.infer<S>>> {
     const sent = await this.authorized(path, init);
     if (sent.kind !== "answered") return sent;

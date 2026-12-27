@@ -1,5 +1,8 @@
 import { afterEach, expect, it } from "vitest";
 import { removeRepos, repos } from "../run.fakes.js";
+import { machine } from "./client.fakes.js";
+import { firstPass } from "./first-pass.js";
+import type { CloudReview } from "./review.js";
 import { sharedTests } from "./test-evidence.js";
 
 afterEach(removeRepos);
@@ -40,4 +43,31 @@ it("scopes test paths to the reviewed pair, excludes edits and never sends sourc
       scope,
     ),
   ).toBeUndefined();
+});
+
+it("accepts only an index backed by a current import and binds the queue position", async () => {
+  const repo = repos.create(),
+    repository = "https://github.com/acme/sample";
+  repo.git("remote", "add", "origin", repository);
+  repo.commit("base", { "a.ts": "export const a=1", "a.test.ts": 'import "./a.js"' });
+  const baseSha = repo.git("rev-parse", "HEAD");
+  repo.commit("pr", { "a.ts": "export const a=2" });
+  const headSha = repo.git("rev-parse", "HEAD");
+  const { deps } = machine(
+    {
+      "/api/reviews/tests/focus": [
+        Response.json({ choice: { index: 2, confirmations: 2 } }),
+        Response.json({ choice: { index: 0, confirmations: 2 } }),
+      ],
+    },
+    {},
+  );
+  const cloud: CloudReview = { repository, repoHash: "hash", shareFindings: true, memory: [] };
+  const select = firstPass(deps, cloud, 5, { root: repo.dir, exclude: [] });
+  const input = { baseSha, headSha, paths: ["a.ts"] };
+  expect(await select(input)).toBeUndefined();
+  const focus = await select(input);
+  expect(focus?.source).toBe("a.ts");
+  focus?.scheduled(2, 3);
+  expect(cloud.schedule?.firstPass).toEqual({ index: 0, confirmations: 2, from: 2, tasks: 3 });
 });
