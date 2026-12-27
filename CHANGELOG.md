@@ -6,6 +6,27 @@ Entries come from the changesets in `.changeset/`, one per pull request that cha
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-27
+
+You can now let two earlier PRs with matching, confirmed evidence put one planned task first. This is opt-in. The task limit stays fixed, and moving up the queue may leave the first batch unchanged when several tasks run together. The Action tag is `ocrahq/Open-CR-Agent@v0.33.0`.
+
+### Added
+
+- Set `OCRA_FIRST_PASS=1` alongside test evidence sharing to prioritize a confirmed import or engineering rule on an initial PR review. Co-edit history alone cannot move a task.
+- The shared record includes the original position, task count and number of parallel slots so you can tell whether a task entered the first batch.
+
+### Changed
+
+- `ocra init` writes a workflow that pins the Action to v0.32.1.
+- Stream local test evidence matches and avoid repeating scans that reached a fixed size limit during the same review. Timeouts and unavailable Git objects remain retryable.
+- Skip excluded files before sizing and scanning test evidence. Reuse the first-pass suggestions for upload when the reviewed files, revisions, origin and exclusions still match.
+
+### Fixed
+
+- Keep shallow checkout boundaries out of co-edit counts. Respect a Git search line limit even when a whole oversized line arrives in one chunk.
+- Keep tasks unstarted when a cancellation or the review spend limit takes effect during caller lookup or planning. Count any shared planning cost once.
+- Keep the planned order for reviews with sensitive paths, even when initial review priority is on. A spend limit or cancellation can leave only the first task reviewed.
+
 ## [0.32.1] - 2026-12-26
 
 A test can write a sample repository without its example rules counting as rules for your project. The Action tag is `ocrahq/Open-CR-Agent@v0.32.1`.
@@ -970,7 +991,8 @@ Known limitations: recall is the weak point (the [quality page](https://ocra.maj
 
 - Agents cannot write files, run commands or browse; likely secret files cannot be read; configuration comes from the base branch; text from the change is fenced off in every prompt.
 
-[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.32.1...HEAD
+[Unreleased]: https://github.com/jma49/Open-CR-Agent/compare/v0.33.0...HEAD
+[0.33.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.32.1...v0.33.0
 [0.32.1]: https://github.com/jma49/Open-CR-Agent/compare/v0.32.0...v0.32.1
 [0.32.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/jma49/Open-CR-Agent/compare/v0.30.0...v0.31.0
