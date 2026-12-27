@@ -36,12 +36,15 @@ export async function sharedTests(
     );
     key = JSON.stringify([root, repository, baseSha, headSha, exclude, [...reviewed].sort()]);
     if (cache?.projection?.key === key) return cache.projection.evidence;
-    const changes = await evidenceDiff(root, baseSha, headSha);
-    if (!changes) return;
+    const diff = await evidenceDiff(root, baseSha, headSha);
+    if (!diff) return;
+    const { changes } = diff;
     const excluded = exclusionMatcher(exclude);
     const selected = changes.filter((c) => reviewed.has(c.path) && !excluded(c.path));
     if (!selected.length) return;
-    const input = await evidenceSnapshot(root, baseSha, selected, excluded);
+    // Read the same tree the PR changed. Keep the platform's target SHA
+    // in the upload and cache key so a changed target invalidates both.
+    const input = await evidenceSnapshot(root, diff.base, selected, excluded);
     const ignored = changes
       .filter((c) => !reviewed.has(c.path) || excluded(c.path))
       .map((c) => c.path);

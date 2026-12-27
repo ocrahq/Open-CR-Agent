@@ -129,7 +129,12 @@ export function fakeGitHub(base: string, head: string, comments: unknown[] = [])
 }
 
 // GitLab's API for merge request 7 of project o/r, recording what ocra sends.
-export function fakeGitLab(base: string, head: string, api = "https://gitlab.com/api/v4") {
+export function fakeGitLab(
+  base: string,
+  head: string,
+  api = "https://gitlab.com/api/v4",
+  mergeBase = base,
+) {
   const calls: { method: string; url: string; body?: unknown }[] = [];
   const fetchImpl = (async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
@@ -164,7 +169,7 @@ export function fakeGitLab(base: string, head: string, api = "https://gitlab.com
         source_project_id: 1,
         target_project_id: 1,
         source_branch: "feature",
-        diff_refs: { base_sha: base, start_sha: base, head_sha: head },
+        diff_refs: { base_sha: mergeBase, start_sha: base, head_sha: head },
       });
     }
     if (method === "GET") return json([]);

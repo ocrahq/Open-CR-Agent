@@ -10,6 +10,7 @@ import { git, gitLines, hasBatchCommand } from "./git.js";
 // A missing object in a partial clone cannot turn an optional local scan
 // into a network request, including on Git versions before NO_LAZY_FETCH.
 const localOnly = { GIT_NO_LAZY_FETCH: "1", GIT_ALLOW_PROTOCOL: "" };
+const OBJECT_ID = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
 
 // Keep Git's C-locale whitespace except LF. A space class spanning lines
 // can restart a long match at every blank line before one import.
@@ -32,7 +33,7 @@ export async function evidenceSnapshot(
   changes: ReviewPreview["lineChanges"] = [],
   excluded?: (path: string) => boolean,
 ): Promise<EvidenceInput> {
-  if (!/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(base)) throw new Error("Expected a base object id");
+  if (!OBJECT_ID.test(base)) throw new Error("Expected a base object id");
   const until = Date.now() + 5000;
   let remaining = 8 * 1024 * 1024;
   function timeout() {
@@ -201,10 +202,25 @@ export async function evidenceSnapshot(
   return { files, lines, projected, history: history.reverse() };
 }
 
-// Both ends must be immutable, available locally and match the reviewed PR.
-// Disable renames so both names are excluded from the unchanged inventory.
-export async function evidenceDiff(root: string, base: string, head: string) {
-  if (![base, head].every((s) => /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(s))) return;
+// A platform review uses LocalGitAdapter's range, from the merge base to
+// the head. Comparing the tips can hide an edit made on both branches.
+// Without a single visible merge base the optional scan must not guess.
+export async function evidenceDiff(root: string, target: string, head: string) {
+  if (!OBJECT_ID.test(target) || !OBJECT_ID.test(head)) return;
+  const budget = 3000;
+  const until = Date.now() + budget;
+  const base = (
+    await git(["merge-base", "--all", target, head], {
+      cwd: root,
+      env: localOnly,
+      okExitCodes: [0, 1],
+      truncateAt: 256,
+      timeoutMs: budget,
+    })
+  ).trim();
+  const timeoutMs = until - Date.now();
+  if (!OBJECT_ID.test(base) || timeoutMs <= 0) return;
+  // Disable renames so both names are excluded from the unchanged inventory.
   const cap = 65536;
   const text = await git(
     [
@@ -219,7 +235,7 @@ export async function evidenceDiff(root: string, base: string, head: string) {
       head,
       "--",
     ],
-    { cwd: root, env: localOnly, truncateAt: cap, timeoutMs: 3000 },
+    { cwd: root, env: localOnly, truncateAt: cap, timeoutMs },
   );
   if (Buffer.byteLength(text) >= cap - 4) throw new EvidenceLimitError("Diff too large");
   if (!text.endsWith("\0")) return;
@@ -231,5 +247,5 @@ export async function evidenceDiff(root: string, base: string, head: string) {
     if (!path || rest.length || !a || !d || !/^\d+$/.test(a) || !/^\d+$/.test(d)) return;
     changes.push({ path, before: path, delta: Number(a) - Number(d) });
   }
-  return changes;
+  return { base, changes };
 }
