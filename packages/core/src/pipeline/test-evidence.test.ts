@@ -105,3 +105,39 @@ it("uses history to reach a second changed source", () => {
   const picks = testEvidence({ ...input, files, history }, [source, "other.ts"], []).picks;
   expect(picks[1]?.path).toBe("b.test.ts");
 });
+
+describe("rule evidence in fixture builders", () => {
+  const glob = 'import.meta.glob("./**/*.{ts,tsx}")';
+  function inspect(rows: string[]) {
+    const data = {
+      files: [source, "fixture.test.ts"],
+      lines: new Map([["fixture.test.ts", rows]]),
+      projected: new Map([[source, 490]]),
+      history: [],
+    };
+    return testEvidence(data, [source], []).picks;
+  }
+
+  it("does not allocate a slot to a quoted example, string argument or comment", () => {
+    for (const line of [
+      `  'const files=${glob};'`,
+      `write("limit.ts", '${glob}')`,
+      `// const files=${glob}`,
+      `/* ${glob} */`,
+      `\`${glob}\``,
+    ])
+      expect(inspect([line])).toEqual([]);
+    expect(inspect(["const example = 'join(root, \"src\")';", "readdirSync(dir)"])).toEqual([]);
+    expect(inspect(['const dir = join(root, "src");', "// readdirSync(dir)"])).toEqual([]);
+  });
+
+  it("ignores quoted thresholds without hiding a real source check", () => {
+    const rows = [
+      `const files = ${glob}`,
+      String.raw`// src.split("\n").length > 100`,
+      String.raw`  .filter(([, src]) => src.split("\n").length > 500)`,
+    ];
+    expect(inspect(rows)[0]?.pressure?.limit).toBe(500);
+    expect(inspect(['...readdirSync(join(root, "src"))'])[0]?.rule).toBe("src/");
+  });
+});

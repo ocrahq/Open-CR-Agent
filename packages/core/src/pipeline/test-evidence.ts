@@ -54,6 +54,14 @@ function dependencies(path: string, lines: string[], files: Set<string>) {
   return result;
 }
 
+// Snapshot lines are sparse. Only accept a rule token before the first quote
+// or comment on its line. Fixture strings can contain an entire fake test.
+function codeMatch(line: string, pattern: RegExp) {
+  const match = pattern.exec(line);
+  if (!match || /['"`/]|^\s*\*/.test(line.slice(0, match.index))) return;
+  return match;
+}
+
 // Deliberately narrow: never compile a pattern supplied by a repository.
 function watched(
   path: string,
@@ -62,7 +70,10 @@ function watched(
   projected: Map<string, number> | undefined,
 ): Pick<TestEvidence, "rule" | "pressure"> {
   for (const line of lines) {
-    const glob = /import\.meta\.glob(?:<[^>]+>)?\(["']\.\/\*\*\/\*\.\{([a-z,]+)\}["']/.exec(line);
+    const glob = codeMatch(
+      line,
+      /import\.meta\.glob(?:<[^>]+>)?\(["']\.\/\*\*\/\*\.\{([a-z,]+)\}["']/,
+    );
     if (glob?.[1]) {
       const extensions = glob[1].split(",");
       const dir = posix.dirname(path);
@@ -74,7 +85,7 @@ function watched(
       if (!matches.length) continue;
       const rule = `${dir}/**/*.{${glob[1]}}`;
       const cap = lines
-        .map((l) => /src\.split\("\\n"\)\.length\s*>\s*([1-9]\d{0,6})\b/.exec(l)?.[1])
+        .map((l) => codeMatch(l, /\bsrc\.split\("\\n"\)\.length\s*>\s*([1-9]\d{0,6})\b/)?.[1])
         .find(Boolean);
       if (cap && projected) {
         const limit = Number(cap);
@@ -85,11 +96,11 @@ function watched(
       }
       return { rule };
     }
-    const folder = /\bjoin\(root,\s*["']([.\w-]+)["']\)/.exec(line)?.[1];
+    const folder = codeMatch(line, /\bjoin\(root,\s*["']([.\w-]+)["']\)/)?.[1];
     if (
       folder &&
       changed.some((p) => p.startsWith(`${folder}/`)) &&
-      lines.some((l) => l.includes("readdirSync("))
+      lines.some((l) => codeMatch(l, /\breaddirSync\(/))
     )
       return { rule: `${folder}/` };
   }
