@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: ocrahq/Open-CR-Agent@043fca2b37293c9ec143dde80146edeac8745028 # v0.33.0
+      - uses: ocrahq/Open-CR-Agent@cd102c1b0921d1583baf21b008919e3189970a6a # v0.33.1
         with:
           args: --max-cost-usd 2
         env:

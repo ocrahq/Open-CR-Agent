@@ -63,6 +63,16 @@ Look for the original queue position and supporting test on the review. An absen
 
 The receipt includes how many tasks the scheduler can assign at once. Moving from position four to first enters the first group with two slots, but stays in the same group with four slots. Preparing context can still delay a task.
 
+### Follow a decision in Insights
+
+Open **Insights → Repository knowledge** and choose a repository. The period filters the reviews on screen. Older confirmations can still support them.
+
+1. Select **First batch changed**. The denominator includes only queue decisions with recorded concurrency. Expand a test to see where its task started in the queue. **Initial review decisions** also includes tasks that were already first or stayed in the same batch.
+2. Select **Preferred now** to see the current choice for each review. Expand a suggestion to see the two latest counted PRs and when each snapshot reaches 90 days. A late confirmation cannot extend that window. Repeated PRs and revisions cannot add a second vote. A changed import or negative feedback can still break continuity on a rerun.
+3. Use **Open test in review** to inspect the evidence. **Ask ocra** lets you choose whether to read that path first for one question. The server checks the current revisions and budget again. Feedback can change this choice while the initial queue record stays as it was.
+
+[Try two parallel tasks](https://app.ocracloud.com/demo?view=evidence&repo=hono&votes=2&mode=pair). Advance 91 days and undo the change. The two public Hono PRs are a change and its revert. The demo simulates the confirmations and the next queue.
+
 ## Learnings
 
 The Learnings page lists a repository's [learnings](./configuration#learnings) (`.ocra/learnings/*.md`) as a review reads them at its default branch, with the reason for any file a review would skip, and the open proposals from its `ocra/learnings-*` branches. Adding, editing or deleting one opens a pull request as you, or commits on the default branch where the platform lets you; a file changed since you opened it is refused, not overwritten.
