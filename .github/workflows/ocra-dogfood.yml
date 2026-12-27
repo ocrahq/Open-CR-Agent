@@ -157,7 +157,7 @@ jobs:
       # Advice only: a failed or incomplete review never fails the pull request.
       - id: review
         if: steps.guard.outputs.allowed == 'true' && env.SOURCE == 'vertex'
-        uses: ocrahq/Open-CR-Agent@cc5c245297fada057cd2d45a8d521555736df2e5 # v0.32.0
+        uses: ocrahq/Open-CR-Agent@3eb2a32cb41091f877bf5682ed39f124979117a0 # v0.32.1
         continue-on-error: true
         env:
           GOOGLE_VERTEX_PROJECT: ${{ secrets.GOOGLE_VERTEX_PROJECT }}
@@ -195,7 +195,7 @@ jobs:
       # Advice only, as above.
       - id: review-free
         if: steps.guard.outputs.allowed == 'true' && env.SOURCE == 'openrouter'
-        uses: ocrahq/Open-CR-Agent@cc5c245297fada057cd2d45a8d521555736df2e5 # v0.32.0
+        uses: ocrahq/Open-CR-Agent@3eb2a32cb41091f877bf5682ed39f124979117a0 # v0.32.1
         continue-on-error: true
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
