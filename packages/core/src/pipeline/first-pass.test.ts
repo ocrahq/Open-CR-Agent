@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { runtime, twoFiles, vcs } from "./run.fakes.js";
 import { reviewWithHooks } from "./run.js";
 
-async function run(source: string, maxTasks = 2) {
+async function run(source: string, maxTasks = 2, diff = twoFiles) {
   const rt = runtime(async function* (spec) {
     yield { type: "done", taskId: spec.taskId };
   });
@@ -12,7 +12,7 @@ async function run(source: string, maxTasks = 2) {
     return { source, scheduled };
   });
   const report = await reviewWithHooks({
-    vcs: vcs({}, twoFiles),
+    vcs: vcs({}, diff),
     runtime: rt,
     firstPass,
     bundling: { groupingMinFiles: 10, maxFilesPerBundle: 1, maxBundleChars: 100000 },
@@ -34,4 +34,16 @@ it("dispatches the trusted cell first without changing task membership or report
   expect(focused.report).toEqual(baseline.report);
   expect((await run("unknown")).order).toEqual(baseline.order);
   expect((await run("src/b.ts", 1)).firstPass).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["new", twoFiles.replaceAll("src/a.ts", "src/auth/validate.ts")],
+  ["old", twoFiles.replaceAll("a/src/a.ts", "a/src/auth/validate.ts")],
+])("protects the sensitive prefix for the %s path before asking for priority", async (_, diff) => {
+  const baseline = await run("offline", 2, diff);
+  const focused = await run("src/b.ts", 2, diff);
+  expect(focused.order).toHaveLength(2);
+  expect(focused.order).toEqual(baseline.order);
+  expect(focused.firstPass).not.toHaveBeenCalled();
+  expect(focused.scheduled).not.toHaveBeenCalled();
 });

@@ -53,6 +53,14 @@ Every review uploaded by a signed-in CLI, with its findings, its walkthrough and
 - **Rules.** A review uploaded with its findings by CLI 0.26.0 or later carries the text of each [rule](./rules) its findings name, through the same redaction and cut at 2,000 characters; a learning is named by its id alone. An account's rules take an `id` as those of `rules.json` do, and findings name them by it.
 - **Live.** A review run by CLI 0.11.0 or later relays its progress while it runs; the Live page shows the run, and you can let named people, or anyone signed in to the server, watch it and comment on findings. Nothing is shared until you say so.
 
+### Initial review priority
+
+Evidence can change which task starts first. With findings sharing enabled, turn on **Initial review priority** for a repository under Auto review → Actions. A personal CLI needs both `OCRA_SHARE_TEST_EVIDENCE=1` and `OCRA_FIRST_PASS=1`. Before scheduling, the CLI can share up to three test links, paths and revisions with the server. Use an updated runner and server together.
+
+A matching import or line-count rule confirmed on two different earlier PRs can put one already admitted task first. A co-edit alone cannot. Reviews with sensitive paths keep their planned order. The task limit and prompts stay the same. Parallel tasks can finish in any order, and a spend limit can still interrupt the run.
+
+Look for the original queue position and supporting test on the review. An absent record does not prove that a task moved. Mark a stale link **Outdated** to interrupt later reuse. Turning off findings sharing clears the repository switches. [Try the example](https://app.ocracloud.com/demo?view=evidence).
+
 ## Learnings
 
 The Learnings page lists a repository's [learnings](./configuration#learnings) (`.ocra/learnings/*.md`) as a review reads them at its default branch, with the reason for any file a review would skip, and the open proposals from its `ocra/learnings-*` branches. Adding, editing or deleting one opens a pull request as you, or commits on the default branch where the platform lets you; a file changed since you opened it is refused, not overwritten.

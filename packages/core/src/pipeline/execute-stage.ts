@@ -1,7 +1,7 @@
 import { mapWithConcurrency } from "../agent/pool.js";
 import { roleCall } from "../agent/settings.js";
 import type { SpendLimit } from "../agent/spend-limit.js";
-import { emptyUsage } from "../agent/usage.js";
+import { addUsage, emptyUsage } from "../agent/usage.js";
 import type { AnchorContext, RelocationRequest } from "../anchor/anchor.js";
 import { runtimeRelocator } from "../anchor/relocate.js";
 import type { Usage } from "../contracts.js";
@@ -14,9 +14,18 @@ import {
 import type { ReviewEvent, TaskOutcome } from "../report/report.js";
 import type { ReviewerDefinition } from "../review/reviewer.js";
 import { securityReviewed } from "../sarif/evidence.js";
+import { touchesSensitivePath } from "../triage.js";
 import type { VerifyOptions } from "../verify/verify.js";
 import { type EarlyCheck, earlyCheck } from "./early-check.js";
-import { type ExecuteOptions, type JobResult, prepareJob, reuseJob, runJob } from "./execute.js";
+import {
+  type ExecuteOptions,
+  type JobResult,
+  type PreparedPrompt,
+  prepareJob,
+  preparePrompt,
+  reuseJob,
+  runJob,
+} from "./execute.js";
 import {
   guidelinesShown,
   type ReviewHooks,
@@ -56,7 +65,10 @@ async function dispatchOrder(cells: MatrixCell[], { options, plan, signal }: Sta
     options.resume ||
     plan.prior.review ||
     signal.aborted ||
-    cells.length < 2
+    cells.length < 2 ||
+    // A cancellation or spend stop may leave only the first task reviewed.
+    // Preserve ADR-0049 even if a reviewer narrowed a sensitive bundle.
+    plan.bundles.some((bundle) => touchesSensitivePath(bundle.files))
   )
     return cells;
   const paths = [...new Set(cells.flatMap((c) => c.bundle.files.map((f) => f.newPath)))];
@@ -69,6 +81,7 @@ async function dispatchOrder(cells: MatrixCell[], { options, plan, signal }: Sta
     const cell = cells[index];
     if (!cell) return cells;
     focus.scheduled(index + 1, cells.length);
+    if (index === 0) return cells;
     return [cell, ...cells.slice(0, index), ...cells.slice(index + 1)];
   } catch {
     return cells;
@@ -106,21 +119,27 @@ export async function executeStage(
   if (resume) execute.reuse = { pool, runId: resume.runId };
   const notStarted = new Set<string>();
   let unaffordable = 0;
+  const skip = (cell: MatrixCell, prompt?: PreparedPrompt) => {
+    notStarted.add(cell.taskId);
+    const cancelled = context.signal.aborted;
+    if (!cancelled) unaffordable++;
+    const reason = cancelled
+      ? "run cancelled before this task started"
+      : `spend limit of $${settings.maxCostUsd} reached`;
+    return skipCell(cell, reason, emit, prompt);
+  };
+  const mayStart = () => !context.signal.aborted && context.spendLimit.mayStartReview();
   const runCell = async (cell: MatrixCell): Promise<JobResult> => {
-    // Once the run is cancelled or timed out, remaining cells are not started.
-    if (context.signal.aborted) {
-      notStarted.add(cell.taskId);
-      return skipCell(cell, "run cancelled before this task started", emit);
-    }
+    if (context.signal.aborted) return skip(cell);
     const prepared = prepareJob(cell, plan, execute);
     const reused = await reuseJob(cell, plan, execute, prepared.key);
     if (reused) return reused;
-    if (!context.spendLimit.mayStartReview()) {
-      notStarted.add(cell.taskId);
-      unaffordable += 1;
-      return skipCell(cell, `spend limit of $${settings.maxCostUsd} reached`, emit);
-    }
-    return runJob(cell, plan, execute, prepared);
+    if (!mayStart()) return skip(cell);
+    const prompt = await preparePrompt(cell, plan, execute, prepared);
+    // Caller lookup or a shared planning call can outlast the review budget.
+    // Check again before task_started, preserving any plan cost already charged.
+    if (!mayStart()) return skip(cell, prompt);
+    return runJob(cell, plan, execute, prepared, prompt);
   };
   const early = earlyCheck(matrix.cells, verifyOptions(context), context);
   const queue = await dispatchOrder(matrix.cells, context);
@@ -129,13 +148,11 @@ export async function executeStage(
     early?.taskEnded(cell, result.findings);
     return result;
   });
-  const order = new Map(matrix.cells.map((c, i) => [c.taskId, i]));
-  const results =
-    queue === matrix.cells
-      ? completed
-      : completed.sort(
-          (a, b) => (order.get(a.outcome.taskId) ?? 0) - (order.get(b.outcome.taskId) ?? 0),
-        );
+  const results = completed;
+  if (queue !== matrix.cells) {
+    const order = new Map(matrix.cells.map((c, i) => [c.taskId, i]));
+    results.sort((a, b) => (order.get(a.outcome.taskId) ?? 0) - (order.get(b.outcome.taskId) ?? 0));
+  }
   if (unaffordable > 0) {
     warnings.push(
       `spend limit of $${settings.maxCostUsd} reached: ${unaffordable} review task(s) did not start; their files are reported as not reviewed`,
@@ -234,7 +251,13 @@ function relocatorOf(
   );
 }
 
-function skipCell(cell: MatrixCell, reason: string, emit: (event: ReviewEvent) => void): JobResult {
+function skipCell(
+  cell: MatrixCell,
+  reason: string,
+  emit: (event: ReviewEvent) => void,
+  prompt?: PreparedPrompt,
+): JobResult {
+  const usage = (prompt?.usage ?? []).reduce(addUsage, emptyUsage());
   const outcome: TaskOutcome = {
     taskId: cell.taskId,
     reviewer: cell.reviewer.id,
@@ -244,8 +267,8 @@ function skipCell(cell: MatrixCell, reason: string, emit: (event: ReviewEvent) =
     error: reason,
     findings: 0,
     durationMs: 0,
-    usage: emptyUsage(),
+    usage,
   };
   emit({ type: "task_finished", outcome });
-  return { outcome, findings: [], usage: emptyUsage(), warnings: [] };
+  return { outcome, findings: [], usage, warnings: prompt?.warnings ?? [] };
 }

@@ -62,6 +62,7 @@ type PlannedBundle = Awaited<ReturnType<typeof planBundle>>;
 // A cell's prompt and the key of its inputs (taskKey), under which its
 // answer is reported and an earlier run's answer is reused.
 export interface PreparedJob {
+  call: AgentCallSettings;
   task: TaskPrompt;
   key: string;
 }
@@ -73,7 +74,7 @@ export function prepareJob(
 ): PreparedJob {
   const call = reviewerCall(job.reviewer, options.agents ?? {});
   const task = taskPrompt(job, plan, settingsOf(options));
-  return { task, key: taskKey(job, plan, task.prompt, call, options) };
+  return { call, task, key: taskKey(job, plan, task.prompt, call, options) };
 }
 
 function settingsOf(options: ExecuteOptions): TaskSettings {
@@ -90,12 +91,11 @@ export async function runJob(
   job: MatrixCell,
   plan: ReviewPlan,
   options: ExecuteOptions,
-  { task, key }: PreparedJob,
+  { call, task, key }: PreparedJob,
+  prepared: PreparedPrompt,
 ): Promise<JobResult> {
   const { emit } = options;
   const files = job.bundle.files.map((f) => f.newPath);
-  const call = reviewerCall(job.reviewer, options.agents ?? {});
-  const prepared = await preparePrompt(job, plan, options, call, task);
   emit({
     type: "task_started",
     taskId: job.taskId,
@@ -224,7 +224,7 @@ export async function reuseJob(
   return { outcome, findings: anchored.findings, usage: emptyUsage(), warnings: anchored.warnings };
 }
 
-interface PreparedPrompt {
+export interface PreparedPrompt {
   prompt: ReviewPrompt;
   // The plan phase's, for the sample that made the call.
   usage: Usage[];
@@ -233,15 +233,15 @@ interface PreparedPrompt {
 
 // The review prompt, with a plan phase and the callers of changed symbols
 // when the task gets them.
-async function preparePrompt(
+export async function preparePrompt(
   job: MatrixCell,
   plan: ReviewPlan,
   options: ExecuteOptions,
-  call: AgentCallSettings,
-  task: TaskPrompt,
+  { call, task }: PreparedJob,
 ): Promise<PreparedPrompt> {
   const { planCall } = task;
   const callers = task.callers ? await findCallers(job.bundle.files, plan.context, options) : [];
+  if (options.signal.aborted) return { prompt: task.prompt, usage: [], warnings: [] };
   if (!planCall) {
     const prompt = callers.length > 0 ? buildReviewPrompt({ ...task.input, callers }) : task.prompt;
     return { prompt, usage: [], warnings: [] };
