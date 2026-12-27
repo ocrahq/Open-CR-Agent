@@ -45,7 +45,7 @@ it.each(["cancel", "spend"])("does not dispatch after %s during caller lookup", 
       }
     },
   });
-  expect(scheduled).toHaveBeenCalledWith(2, 2);
+  expect(scheduled).toHaveBeenCalledWith(2, 2, 2);
   expect(usesOf).toHaveBeenCalledOnce();
   expect(started).toEqual(["correctness-1"]);
   expect(rt.specs.map((s) => s.taskId)).toEqual(started);

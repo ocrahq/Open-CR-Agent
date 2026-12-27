@@ -65,8 +65,9 @@ const schedule = focusChoiceSchema
   .extend({
     from: z.number().int().positive().max(1e6),
     tasks: z.number().int().positive().max(1e6),
+    slots: z.number().int().positive().optional(),
   })
-  .refine((x) => x.from <= x.tasks);
+  .refine((x) => x.from <= x.tasks && (x.slots === undefined || x.slots <= x.tasks));
 
 // Nested in pullRequest so that repository, number and head cannot be detached.
 // Only for explicit sharing with findings. Invalid evidence drops as a unit.

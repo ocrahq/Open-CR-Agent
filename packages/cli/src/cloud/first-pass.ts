@@ -44,8 +44,8 @@ export function firstPass(
     if (!source || !paths.includes(source)) return;
     return {
       source,
-      scheduled(from: number, tasks: number) {
-        cloud.schedule = { ...testEvidence, firstPass: { ...choice, from, tasks } };
+      scheduled(from: number, tasks: number, slots: number) {
+        cloud.schedule = { ...testEvidence, firstPass: { ...choice, from, tasks, slots } };
       },
     };
   };

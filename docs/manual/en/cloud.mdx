@@ -61,6 +61,8 @@ A matching import or line-count rule confirmed on two different earlier PRs can 
 
 Look for the original queue position and supporting test on the review. An absent record does not prove that a task moved. Mark a stale link **Outdated** to interrupt later reuse. Turning off findings sharing clears the repository switches. [Try the example](https://app.ocracloud.com/demo?view=evidence).
 
+The receipt includes how many tasks the scheduler can assign at once. Moving from position four to first enters the first group with two slots, but stays in the same group with four slots. Preparing context can still delay a task.
+
 ## Learnings
 
 The Learnings page lists a repository's [learnings](./configuration#learnings) (`.ocra/learnings/*.md`) as a review reads them at its default branch, with the reason for any file a review would skip, and the open proposals from its `ocra/learnings-*` branches. Adding, editing or deleting one opens a pull request as you, or commits on the default branch where the platform lets you; a file changed since you opened it is refused, not overwritten.

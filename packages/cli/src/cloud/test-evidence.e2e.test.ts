@@ -72,8 +72,14 @@ it("accepts only an index backed by a current import and binds the queue positio
   expect(await select(input)).toBeUndefined();
   const focus = await select(input);
   expect(focus?.source).toBe("a.ts");
-  focus?.scheduled(2, 3);
-  expect(cloud.schedule?.firstPass).toEqual({ index: 0, confirmations: 2, from: 2, tasks: 3 });
+  focus?.scheduled(2, 3, 1);
+  expect(cloud.schedule?.firstPass).toEqual({
+    index: 0,
+    confirmations: 2,
+    from: 2,
+    tasks: 3,
+    slots: 1,
+  });
 });
 
 it("reuses only the same run projection and rechecks the origin even on a hit", async () => {

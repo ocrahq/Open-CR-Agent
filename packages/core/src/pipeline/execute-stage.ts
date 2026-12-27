@@ -1,4 +1,4 @@
-import { mapWithConcurrency } from "../agent/pool.js";
+import { initialSlots, mapWithConcurrency } from "../agent/pool.js";
 import { roleCall } from "../agent/settings.js";
 import type { SpendLimit } from "../agent/spend-limit.js";
 import { addUsage, emptyUsage } from "../agent/usage.js";
@@ -59,7 +59,10 @@ export interface ExecuteStage {
 }
 
 // Dispatch order alone changes. Keep the matrix and report order stable.
-async function dispatchOrder(cells: MatrixCell[], { options, plan, signal }: StageContext) {
+async function dispatchOrder(
+  cells: MatrixCell[],
+  { options, plan, settings, signal }: StageContext,
+) {
   if (
     !options.firstPass ||
     options.resume ||
@@ -80,7 +83,7 @@ async function dispatchOrder(cells: MatrixCell[], { options, plan, signal }: Sta
     const index = cells.findIndex((c) => c.bundle.files.some((f) => f.newPath === focus.source));
     const cell = cells[index];
     if (!cell) return cells;
-    focus.scheduled(index + 1, cells.length);
+    focus.scheduled(index + 1, cells.length, initialSlots(cells.length, settings.concurrency));
     if (index === 0) return cells;
     return [cell, ...cells.slice(0, index), ...cells.slice(index + 1)];
   } catch {

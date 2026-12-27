@@ -11,7 +11,18 @@ it("only attaches a queue position to an unambiguous structural suggestion", () 
     suggestions: [{ path: "a.test.ts", via: ["a.ts"] }],
   };
   expect(sharedTestEvidenceSchema.safeParse(e).success).toBe(true);
-  for (const edit of [{ from: 3 }, { index: 1 }, { confirmations: 1 }])
+  for (const slots of [1, 2])
+    expect(
+      sharedTestEvidenceSchema.parse({ ...e, firstPass: { ...firstPass, slots } }).firstPass?.slots,
+    ).toBe(slots);
+  for (const edit of [
+    { slots: 0 },
+    { slots: 3 },
+    { slots: 1.5 },
+    { from: 3 },
+    { index: 1 },
+    { confirmations: 1 },
+  ])
     expect(
       sharedTestEvidenceSchema.safeParse({ ...e, firstPass: { ...firstPass, ...edit } }).success,
     ).toBe(false);

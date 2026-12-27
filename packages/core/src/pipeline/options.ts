@@ -171,7 +171,7 @@ export interface ReviewHooks {
   firstPass?: (input: { baseSha: string; headSha: string; paths: string[] }) => Promise<
     | {
         source: string;
-        scheduled: (from: number, tasks: number) => void;
+        scheduled: (from: number, tasks: number, slots: number) => void;
       }
     | undefined
   >;

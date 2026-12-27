@@ -674,6 +674,7 @@ export const focusRequestSchema: z.ZodObject<{
             confirmations: z.ZodNumber;
             from: z.ZodNumber;
             tasks: z.ZodNumber;
+            slots: z.ZodOptional<z.ZodNumber>;
         }, z.core.$strict>>;
         baseSha: z.ZodString;
         historyDepth: z.ZodNumber;
@@ -2118,6 +2119,7 @@ export const reviewUploadSchema: z.ZodObject<{
                 confirmations: z.ZodNumber;
                 from: z.ZodNumber;
                 tasks: z.ZodNumber;
+                slots: z.ZodOptional<z.ZodNumber>;
             }, z.core.$strict>>;
             baseSha: z.ZodString;
             historyDepth: z.ZodNumber;
@@ -2436,6 +2438,7 @@ export const sharedTestEvidenceSchema: z.ZodObject<{
         confirmations: z.ZodNumber;
         from: z.ZodNumber;
         tasks: z.ZodNumber;
+        slots: z.ZodOptional<z.ZodNumber>;
     }, z.core.$strict>>;
     baseSha: z.ZodString;
     historyDepth: z.ZodNumber;

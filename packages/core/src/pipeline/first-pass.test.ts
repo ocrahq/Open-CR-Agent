@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { runtime, twoFiles, vcs } from "./run.fakes.js";
 import { reviewWithHooks } from "./run.js";
 
-async function run(source: string, maxTasks = 2, diff = twoFiles) {
+async function run(source: string, maxTasks = 2, diff = twoFiles, concurrency = 1) {
   const rt = runtime(async function* (spec) {
     yield { type: "done", taskId: spec.taskId };
   });
@@ -16,7 +16,7 @@ async function run(source: string, maxTasks = 2, diff = twoFiles) {
     runtime: rt,
     firstPass,
     bundling: { groupingMinFiles: 10, maxFilesPerBundle: 1, maxBundleChars: 100000 },
-    limits: { concurrency: 1, maxTasks },
+    limits: { concurrency, maxTasks },
   });
   return {
     scheduled,
@@ -29,7 +29,12 @@ it("dispatches the trusted cell first without changing task membership or report
   const baseline = await run("offline");
   const focused = await run("src/b.ts");
   expect(focused.order).toHaveLength(2);
-  expect(focused.scheduled).toHaveBeenCalledWith(2, 2);
+  expect(focused.scheduled).toHaveBeenCalledWith(2, 2, 1);
+  const together = await run("src/b.ts", 2, twoFiles, 8);
+  expect(together.scheduled).toHaveBeenCalledWith(2, 2, 2);
+  const first = await run("src/a.ts", 2, twoFiles, 2);
+  expect(first.scheduled).toHaveBeenCalledWith(1, 2, 2);
+  expect(first.report).toEqual(baseline.report);
   expect(focused.order).toEqual([...baseline.order].reverse());
   expect(focused.report).toEqual(baseline.report);
   expect((await run("unknown")).order).toEqual(baseline.order);
