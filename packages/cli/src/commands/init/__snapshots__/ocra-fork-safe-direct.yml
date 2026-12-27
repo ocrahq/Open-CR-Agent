@@ -39,7 +39,7 @@ jobs:
           # In a private repository, remove this line: ocra fetches the
           # pull request's commits with the checkout's credentials.
           persist-credentials: false
-      - uses: ocrahq/Open-CR-Agent@3eb2a32cb41091f877bf5682ed39f124979117a0 # v0.32.1
+      - uses: ocrahq/Open-CR-Agent@043fca2b37293c9ec143dde80146edeac8745028 # v0.33.0
         with:
           opencode: false
           args: --max-cost-usd 2
