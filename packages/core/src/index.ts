@@ -186,6 +186,7 @@ export {
   exploredBy,
   MAX_AGENT_STEPS,
   RESUME_MESSAGE,
+  reviewTurnDecision,
   type TaskAttempt,
   type ToolUse,
   WRAP_UP_MESSAGE,

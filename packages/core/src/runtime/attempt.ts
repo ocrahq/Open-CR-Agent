@@ -43,6 +43,9 @@ export interface AttemptOutcome {
   steps: number;
   // Tool names as the review tools define them, without a runtime's prefix.
   toolCalls: string[];
+  // Every task_done in the trace was rejected. Omit if a later call was
+  // accepted. Runtimes that accept every done call need not set this.
+  rejectedDone?: true;
   text: string;
   // The agent stopped early and was told once to finish.
   resumed?: true;
@@ -92,6 +95,22 @@ export interface AttemptError {
   quota?: QuotaError;
 }
 
+// At the end of a review turn, the runtime knows whether it accepted the
+// done tool and which steps count against its limit. Direct counts the
+// whole attempt. OpenCode excludes steps before the current turn (ADR-0030).
+// A watchdog may already have observed the cap even if the session read
+// back fewer steps. The runtime keeps the conversation for a single resume.
+export function reviewTurnDecision(
+  outcome: AttemptOutcome,
+  options: { maxSteps: number; done: boolean; stepsBefore?: number },
+): "resume" | "step_cap" | "stop" {
+  if (outcome.error || options.done) return "stop";
+  const steps = outcome.steps - (options.stepsBefore ?? 0);
+  if (outcome.atStepCap || steps >= options.maxSteps) return "step_cap";
+  if (outcome.atContextWindow || outcome.resumed || outcome.text.trim()) return "stop";
+  return "resume";
+}
+
 // Which tools an attempt spent its steps on, and whether it finished: a
 // review that never called task_done was cut off, usually by the step cap.
 export function attemptSummary(model: string, outcome: AttemptOutcome): string {
@@ -128,7 +147,7 @@ export type AttemptEnding = "done" | IncompleteEnding | "error";
 
 export function attemptEnding(outcome: AttemptOutcome): AttemptEnding {
   if (outcome.error) return "error";
-  if (outcome.toolCalls.includes(REVIEW_TOOLS.taskDone)) return "done";
+  if (!outcome.rejectedDone && outcome.toolCalls.includes(REVIEW_TOOLS.taskDone)) return "done";
   if (outcome.atStepCap) return "step_cap";
   return outcome.atContextWindow ? "context_window" : "stopped_early";
 }

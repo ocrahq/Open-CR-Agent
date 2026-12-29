@@ -9,6 +9,7 @@ import { OpenCodeRuntime } from "./runtime.js";
 // The real OpenCode binary against the scripted endpoint, as
 // custom-provider.e2e.test.ts runs it.
 runtimeConformance("OpenCodeRuntime", {
+  stepCap: "turn",
   // OpenCode retries a rate-limited request itself before ocra hears of it.
   timeoutMs: 240_000,
   runtime: (baseUrl, chain) =>
