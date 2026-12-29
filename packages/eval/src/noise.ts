@@ -1,6 +1,6 @@
 import type { SavedSummary } from "./compare.js";
-import { mean } from "./stats.js";
-import { DEFAULT_VERDICT, recallVerdict, type VerdictOptions } from "./verdict.js";
+import { mean, sum } from "./stats.js";
+import { DEFAULT_VERDICT, recallVerdict, requiredFound, type VerdictOptions } from "./verdict.js";
 
 // The noise baseline (eval plan §4.4): k repeats of one setup, split into two
 // halves every way, each split judged by the merge verdict as if it were a
@@ -38,8 +38,7 @@ export function noiseBaseline(
       refused: `a noise baseline needs an even number of repeats from ${MIN_NOISE_RUNS} to ${MAX_NOISE_RUNS}, not ${runs.length}`,
     };
   }
-  const values = runs.map(recallOf);
-  if (values.some((v) => v === undefined)) {
+  if (!runs.every(hasRequiredClaims)) {
     return { refused: "some runs have no golden recall; rescore them" };
   }
   const verdicts = halves(runs.length).map(([a, b]) =>
@@ -57,7 +56,11 @@ export function noiseBaseline(
   const depths = judged.map((v) => Math.max(0, -v.lower)).sort((x, y) => x - y);
   const worst = depths.at(-1) ?? 0;
   const falseAlarms = judged.filter((v) => v.verdict === "worse").length;
-  const recall = values as number[];
+  // Every split includes all repeats, so its verdict uses the same common
+  // cases. Use those cases for each repeat's recall, too.
+  const recall = runs.map(
+    (run) => sum(first.cases.map(({ id }) => requiredFound(run, id))) / first.claims,
+  );
   return {
     runs: runs.length,
     cases: first.cases.length,
@@ -92,17 +95,9 @@ export function halves(k: number): Array<[number[], number[]]> {
   return out;
 }
 
-function recallOf(run: SavedSummary): number | undefined {
-  const cases = run.summary.golden?.cases;
-  if (!cases) return undefined;
-  let found = 0;
-  let expected = 0;
-  for (const c of Object.values(cases)) {
-    const required = c.claims.filter((claim) => !claim.optional);
-    expected += required.length;
-    found += required.filter((claim) => claim.found).length;
-  }
-  return expected === 0 ? undefined : found / expected;
+function hasRequiredClaims(run: SavedSummary): boolean {
+  const cases = run.summary.golden?.cases ?? {};
+  return Object.values(cases).some((c) => c.claims.some((claim) => !claim.optional));
 }
 
 function sampleSd(values: readonly number[]): number {
@@ -127,7 +122,7 @@ export function renderNoise(label: string, result: NoiseResult): string {
     "",
     `**A/A check ${result.passed ? "passed" : "failed"}**: ${result.falseAlarms} of ${result.splits} splits into ${half} runs against ${half} called worse.`,
     "",
-    `Golden recall over ${result.claims} required claim(s) in ${result.cases} case(s), per run: ${result.recall.values.map(pct).join(", ")}; mean ${pct(result.recall.mean)}, standard deviation ${pts(result.recall.sd)}.`,
+    `Golden recall over ${result.claims} required claim(s) in ${result.cases} case(s) common to every run, per run: ${result.recall.values.map(pct).join(", ")}; mean ${pct(result.recall.mean)}, standard deviation ${pts(result.recall.sd)}.`,
     "",
     `The verdict's lower bound on an unchanged change, ${half} runs a side: median −${pts(result.lowerBound.median)}, worst −${pts(result.lowerBound.worst)}. At a margin of ${pts(result.passesAt.margin)}, ${result.passesAt.splits} of ${result.splits} splits pass; every split passes from a margin of ${result.requiredMargin} points.`,
   ].join("\n")}\n`;

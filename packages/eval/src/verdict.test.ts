@@ -151,6 +151,35 @@ describe("recallVerdict", () => {
     expect(result.cases.map((c) => c.id)).toEqual(["a"]);
   });
 
+  it("pairs reordered required claims and ignores extra optional claims", () => {
+    const baseline = run({ a: [true, false], b: [false] });
+    const change = run({ a: [true, false] });
+    const score = change.summary.golden?.cases?.a;
+    if (!score) throw new Error("missing case a");
+    score.claims.reverse();
+    score.claims.push({ id: "extra", concern: "extra", optional: true, found: true });
+    expect(recallVerdict([baseline], [change])).toMatchObject({
+      claims: 2,
+      baselineRecall: 0.5,
+      runRecall: 0.5,
+      verdict: "pass",
+    });
+  });
+
+  it.each(["found", "optional"])("refuses a string %s flag in a saved score", (flag) => {
+    const baseline = run({ a: [true] });
+    const change = run({ a: [true] });
+    const score = change.summary.golden?.cases?.a;
+    if (!score) throw new Error("missing case a");
+    if (flag === "optional") {
+      score.claims.push({ id: "extra", concern: "extra", optional: true, found: false });
+    }
+    const claim = score.claims.at(-1);
+    if (!claim) throw new Error("missing claim");
+    Object.assign(claim, { [flag]: "false" });
+    expect(recallVerdict([baseline], [change])).toHaveProperty("refused");
+  });
+
   it("refuses runs scored against different cases or before claim ids", () => {
     const a = [run({ a: [true] })];
     expect(recallVerdict(a, [run({ a: [true] }, { casesHash: "h2" })])).toEqual({
@@ -216,6 +245,26 @@ describe("ocra-eval verdict", () => {
         )
       ).code,
     ).toBe(2);
+  });
+
+  it.each([
+    ["duplicate ids", ["claim-1", "claim-1"], 2],
+    ["different ids", ["claim-1", "claim-3"], 2],
+    ["blank id", ["claim-1", " "], 2],
+    ["missing required claim", ["claim-1"], 1],
+    ["extra required claim", ["claim-1", "claim-2", "claim-3"], 3],
+    ["wrong expected count", ["claim-1", "claim-2"], 1],
+  ] as const)("refuses %s even when the cases hash matches", async (_, ids, expected) => {
+    const baseline = run({ a: [true, true] });
+    const change = run({ a: ids.map(() => true) });
+    const score = change.summary.golden?.cases?.a;
+    if (!score) throw new Error("missing case a");
+    score.expected = expected;
+    score.claims = ids.map((id) => ({ id, concern: "claim", found: true }));
+    const result = await verdictOf(baseline, change);
+    expect(result.text).toContain("No verdict: inconsistent required claims in case a");
+    expect(result.text).toContain("rescore");
+    expect(result.code).toBe(2);
   });
 
   it("exits 3 when the bound misses a tighter margin", async () => {

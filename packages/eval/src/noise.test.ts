@@ -15,6 +15,7 @@ const run = (cases: Record<string, boolean[]>, casesHash = "h1"): SavedSummary =
     },
     summary: {
       costPerReviewedUsd: 1,
+      instances: { reviewed: Object.keys(cases).length },
       golden: {
         counts: { unadjudicated: 0 },
         casesHash,
@@ -82,6 +83,41 @@ describe("noiseBaseline", () => {
     expect(result.recall.mean).toBeCloseTo(0.75, 12);
   });
 
+  it("keeps differences on common claims when the full runs have equal recall", () => {
+    const hit = run({ a: [true], b: [false] });
+    const miss = run({ a: [false], c: [true] });
+    const result = noiseBaseline([hit, miss, miss, hit], options);
+    if ("refused" in result) throw new Error(result.refused);
+    expect(result.recall.values).toEqual([1, 0, 0, 1]);
+    expect(result.recall.sd).toBeCloseTo(Math.sqrt(1 / 3), 12);
+  });
+
+  it("ignores optional hits even when a saved case total includes them", () => {
+    const withOptional = (found: boolean) => {
+      const saved = run({ a: [false] });
+      const score = saved.summary.golden?.cases?.a;
+      if (!score) throw new Error("missing case a");
+      score.claims.push({ id: "extra", concern: "extra", optional: true, found });
+      if (found) score.found += 1;
+      return saved;
+    };
+    const hit = withOptional(true);
+    const miss = withOptional(false);
+    expect(noiseBaseline([hit, miss, hit, miss], options)).toMatchObject({
+      cases: 1,
+      claims: 1,
+      recall: { values: [0, 0, 0, 0], mean: 0, sd: 0 },
+    });
+  });
+
+  it("refuses a baseline when only clean cases are common to every run", () => {
+    const a = run({ a: [true], clean: [] });
+    const b = run({ b: [false], clean: [] });
+    expect(noiseBaseline([a, b, a, b], options)).toEqual({
+      refused: "no case with required claims is common to every run",
+    });
+  });
+
   it("finds the margin noisy runs need, larger than the spread of identical ones", () => {
     const flip = (k: number) =>
       run(cases(12, (i) => [(i + k) % 3 !== 0, (i * k) % 4 !== 1, i % 2 === 0]));
@@ -124,10 +160,11 @@ describe("ocra-eval noise", () => {
     dirs.push(dir);
     const runDir = join(dir, "smoke-baseline");
     const names = summaries.map((_, n) => `r${n + 1}`);
+    const ids = [...new Set(summaries.flatMap((s) => Object.keys(s.summary.golden?.cases ?? {})))];
     for (const [n, saved] of summaries.entries()) {
       mkdirSync(join(runDir, names[n] as string), { recursive: true });
       writeFileSync(join(runDir, names[n] as string, "summary.json"), JSON.stringify(saved));
-      writeFileSync(join(runDir, names[n] as string, "run.json"), JSON.stringify({ ids: ["x"] }));
+      writeFileSync(join(runDir, names[n] as string, "run.json"), JSON.stringify({ ids }));
     }
     writeFileSync(
       join(runDir, "repeats.json"),
@@ -164,6 +201,37 @@ describe("ocra-eval noise", () => {
       requiredMargin: 1,
       aaPassed: true,
     });
+  });
+
+  it("reports and registers recall only over cases reviewed in every repeat", async () => {
+    // The selection and number reviewed match, but different reviews failed.
+    const shared = { a: [true], b: [false, false, false] };
+    const first = run({ ...shared, c: [true] });
+    const second = run({ ...shared, d: [false] });
+    const { dir, runDir } = repeated([first, second, first, second]);
+    const registry = join(dir, "baselines.json");
+    const out = capture();
+    const err = capture();
+    expect(await main(["noise", runDir, "--register", registry], out, err), err.text()).toBe(0);
+    const [entry] = JSON.parse(readFileSync(registry, "utf8"));
+    expect(entry).toMatchObject({ cases: 2, claims: 4, recallMean: 0.25, recallSd: 0 });
+    expect(out.text()).toContain("25.0%, 25.0%, 25.0%, 25.0%");
+  });
+
+  it("leaves the registry untouched when a bad denominator would give 200% recall", async () => {
+    const bad = run({ a: [true, true] });
+    const score = bad.summary.golden?.cases?.a;
+    if (!score) throw new Error("missing case a");
+    score.expected = 1;
+    const { dir, runDir } = repeated([bad, bad, bad, bad]);
+    const registry = join(dir, "baselines.json");
+    const previous = '[{"label":"smoke-baseline","recallMean":0.5}]';
+    writeFileSync(registry, previous);
+    const out = capture();
+    const code = await main(["noise", runDir, "--register", registry], out, capture());
+    expect(out.text()).toContain("No baseline");
+    expect(code).toBe(2);
+    expect(readFileSync(registry, "utf8")).toBe(previous);
   });
 
   it("exits 2 without enough repeats", async () => {
