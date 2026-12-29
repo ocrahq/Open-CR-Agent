@@ -66,6 +66,27 @@ describe("ceiling gate", () => {
     );
   });
 
+  it("refuses unclassified cases even when the classified ones match the baseline", () => {
+    const partial = {
+      ...ceiling([{ instance: "a", claim: "stray-entry", reach: "reachable" }]),
+      unclassified: ["missing-clean"],
+    };
+    expect(() => baselineOf(partial)).toThrow("missing-clean");
+    expect(() => baselineOf(ceiling([]))).toThrow("no cases");
+  });
+
+  it("refuses duplicate keys instead of overwriting one required claim", () => {
+    const row = { instance: "a", claim: "stray-entry", reach: "reachable" };
+    expect(() => baselineOf(ceiling([row, row]))).toThrow("duplicate claim: a stray-entry");
+  });
+
+  it("checks the required total and reachable count against the actual rows", () => {
+    const measured = ceiling([{ instance: "a", claim: "stray-entry", reach: "reachable" }]);
+    expect(() => baselineOf({ ...measured, reaches: [] })).toThrow("does not match");
+    measured.summary.byReach.reachable = 0;
+    expect(() => baselineOf(measured)).toThrow("does not match");
+  });
+
   it("passes an unchanged measurement", () => {
     const result = compareCeiling(BASE, BASE);
     expect(result).toEqual({ changes: [], problems: [], improved: false });

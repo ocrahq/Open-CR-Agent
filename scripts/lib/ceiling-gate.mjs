@@ -7,6 +7,8 @@ export const DEFAULT_BASELINE = "evals/ceiling-baseline.json";
 /**
  * What `ocra-eval ceiling` writes (ceiling.json), as far as the gate reads it.
  * @typedef {object} Ceiling
+ * @property {string[]} [classified] Measured golden cases, including those with no reach rows.
+ * @property {string[]} [unclassified] Golden cases that failed or were unavailable.
  * @property {{ instances: number, references: number, byReach: { reachable: number } }} summary
  * @property {{ instance: string, claim?: string, optional?: boolean, reach: string }[]} reaches
  */
@@ -35,6 +37,12 @@ export const DEFAULT_BASELINE = "evals/ceiling-baseline.json";
  * @returns {Baseline}
  */
 export function baselineOf(ceiling) {
+  if (ceiling.unclassified?.length) {
+    throw new Error(`unclassified golden cases: ${ceiling.unclassified.join(", ")}`);
+  }
+  if (!Number.isSafeInteger(ceiling.summary.instances) || ceiling.summary.instances < 1) {
+    throw new Error("no cases classified");
+  }
   /** @type {Record<string, string>} */
   const reaches = {};
   for (const r of ceiling.reaches) {
@@ -44,7 +52,16 @@ export function baselineOf(ceiling) {
         `${r.instance}: a reach without a claim id; measure the golden cases with this ocra-eval (ceiling --dataset golden)`,
       );
     }
-    reaches[`${r.instance} ${r.claim}`] = r.reach;
+    const key = `${r.instance} ${r.claim}`;
+    if (Object.hasOwn(reaches, key)) throw new Error(`duplicate claim: ${key}`);
+    reaches[key] = r.reach;
+  }
+  const measured = Object.values(reaches);
+  if (
+    measured.length !== ceiling.summary.references ||
+    measured.filter((reach) => reach === "reachable").length !== ceiling.summary.byReach.reachable
+  ) {
+    throw new Error("the ceiling summary does not match its required claims");
   }
   return {
     instances: ceiling.summary.instances,

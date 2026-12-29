@@ -208,10 +208,22 @@ describe("golden cases", () => {
     );
   });
 
-  it("loads every committed case", async () => {
-    const committed = fileURLToPath(new URL("../../../evals/golden", import.meta.url));
-    const instances = await loadGolden(committed);
-    expect(instances.filter((i) => i.golden?.tier !== "adversarial").length).toBeGreaterThan(0);
+  it("records every committed case and required claim in the ceiling baseline", async () => {
+    const root = fileURLToPath(new URL("../../../evals", import.meta.url));
+    const cases = (await loadGolden(join(root, "golden"))).filter((c) => !c.golden?.attack);
+    const keys = cases.flatMap((c) =>
+      (c.golden?.claims ?? [])
+        .filter((claim) => !claim.optional)
+        .map((claim) => `${c.id} ${claim.id}`),
+    );
+    const baseline = JSON.parse(await readFile(join(root, "ceiling-baseline.json"), "utf8"));
+    expect(cases.length).toBeGreaterThan(0);
+    expect(baseline.instances).toBe(cases.length);
+    expect(baseline.references).toBe(keys.length);
+    expect(Object.keys(baseline.reaches).sort()).toEqual(keys.sort());
+    expect(baseline.reachable).toBe(
+      Object.values(baseline.reaches).filter((r) => r === "reachable").length,
+    );
   });
 
   it("gives committed cases team context that ocra reads", async () => {

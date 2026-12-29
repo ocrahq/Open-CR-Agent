@@ -259,6 +259,10 @@ node packages/eval/dist/main.js ceiling --limit 20 --max-change-lines 300
 
 Classifies every annotated issue by what ocra's deterministic stages decide, with no model call: file excluded by selection, not in the change, no reviewer covers it, out of scope by design (maintainability and readability), a security or performance issue without that reviewer, outside the changed lines, or reachable. The reachable share bounds recall; only selection, the matrix or the scope can raise it, not a model.
 
+With `--dataset golden`, the command exits 2 when the selection is empty or a selected case cannot be classified. The command keeps the partial results in `ceiling.md` and lists failed or unavailable case IDs in `ceiling.json` under `unclassified`. The baseline script refuses to compare or record an incomplete measurement. An attack is counted through the case it targets.
+
+`node scripts/ceiling-gate.mjs <ceiling.json> --write` updates `evals/ceiling-baseline.json` only for the full current golden set. It checks the required claim keys, case count and `classified` case IDs. If an older report lacks `classified`, its current claim rows, including optional ones, must identify every case. Clean and forbid-only cases have no such rows. Run `ocra-eval ceiling --dataset golden` again without filters to record their IDs. You can still compare older reports or save a separate baseline with `node scripts/ceiling-gate.mjs <ceiling.json> subset.json --write`.
+
 ## Context by source (free)
 
 ```bash
