@@ -28,7 +28,13 @@ function gitlab(listed: unknown[]) {
     const call: Call = { method: init?.method ?? "GET", path: url.replace(API, "") };
     if (init?.body) call.body = JSON.parse(init.body as string);
     calls.push(call);
-    const value = call.method === "GET" ? listed : request({ iid: 5, source_branch: "feat/b" });
+    const query = new URL(url).searchParams;
+    const size = Number(query.get("per_page") ?? 20);
+    const start = (Number(query.get("page") ?? 1) - 1) * size;
+    const value =
+      call.method === "GET"
+        ? listed.slice(start, start + size)
+        : request({ iid: 5, source_branch: "feat/b" });
     return new Response(JSON.stringify(value), {
       status: call.method === "POST" ? 201 : 200,
       headers: { "Content-Type": "application/json" },
@@ -54,6 +60,53 @@ describe("gitlabStackHost", () => {
       const host = await gitlabStackHost(options, () => {});
       expect((await host.find("feat/a"))?.number).toBe(expected);
     }
+  });
+
+  it("looks past a full page of forks and skips deleted forks on later pages", async () => {
+    const { calls, options } = gitlab([
+      ...Array.from({ length: 20 }, (_, i) => request({ iid: i + 10, source_project_id: i + 20 })),
+      request({ iid: 5, source_project_id: null }),
+      request({}),
+    ]);
+    const host = await gitlabStackHost(options, () => {});
+    expect((await host.find("feat/a"))?.number).toBe(4);
+    expect(calls.map((call) => call.path)).toEqual([
+      "/merge_requests?source_branch=feat%2Fa&per_page=20",
+      "/merge_requests?source_branch=feat%2Fa&per_page=20&page=2",
+    ]);
+  });
+
+  it("prefers an open request on a later page and stops there", async () => {
+    const { calls, options } = gitlab([
+      request({ iid: 9, state: "merged" }),
+      ...Array.from({ length: 38 }, (_, i) => request({ iid: i + 10, state: "closed" })),
+      request({}),
+    ]);
+    const host = await gitlabStackHost(options, () => {});
+    expect((await host.find("feat/a"))?.number).toBe(4);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("keeps the first merged request when no page has an open one", async () => {
+    const { calls, options } = gitlab([
+      request({ iid: 9, state: "merged" }),
+      ...Array.from({ length: 19 }, (_, i) => request({ iid: i + 10, state: "closed" })),
+      request({ state: "merged" }),
+    ]);
+    const host = await gitlabStackHost(options, () => {});
+    expect((await host.find("feat/a"))?.number).toBe(9);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("refuses to infer a merge from an incomplete branch history", async () => {
+    const { calls, options } = gitlab([
+      request({ state: "merged" }),
+      ...Array.from({ length: 199 }, (_, i) => request({ iid: i + 10, state: "closed" })),
+      request({ iid: 1 }),
+    ]);
+    const host = await gitlabStackHost(options, () => {});
+    await expect(host.find("feat/a")).rejects.toMatchObject({ code: "VCS_API_FAILED" });
+    expect(calls).toHaveLength(10);
   });
 
   it("finds the open merge request from a branch before a merged one", async () => {

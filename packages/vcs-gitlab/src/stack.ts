@@ -1,7 +1,11 @@
+import { OcraError } from "@open-cr-agent/core";
 import type { ProposeOptions, StackedChangeRequest, StackHost } from "@open-cr-agent/vcs-platform";
 import { pickStacked } from "@open-cr-agent/vcs-platform";
 import { z } from "zod";
 import { gitlabApi } from "./target.js";
+
+const PER_PAGE = 20;
+const MAX_PAGES = 10;
 
 const mergeRequestSchema = z.object({
   iid: z.number(),
@@ -38,12 +42,25 @@ export async function gitlabStackHost(
   const { api } = await gitlabApi({ ...options, warn }, options.repository, "ocra stack");
   return {
     async find(head) {
-      const query = new URLSearchParams({ source_branch: head, per_page: "20" });
-      const requests = z
-        .array(mergeRequestSchema)
-        .parse(await api.request("GET", `/merge_requests?${query}`));
-      return pickStacked(
-        requests.filter((mr) => mr.source_project_id === mr.target_project_id).map(stacked),
+      const query = new URLSearchParams({ source_branch: head, per_page: String(PER_PAGE) });
+      let merged: StackedChangeRequest | undefined;
+      // Forks can fill a whole page. An open request on any page takes
+      // precedence over the first merged one, which sync may act on.
+      for (let page = 1; page <= MAX_PAGES; page += 1) {
+        if (page > 1) query.set("page", String(page));
+        const requests = z
+          .array(mergeRequestSchema)
+          .parse(await api.request("GET", `/merge_requests?${query}`));
+        const found = pickStacked(
+          requests.filter((mr) => mr.source_project_id === mr.target_project_id).map(stacked),
+        );
+        if (found?.state === "open") return found;
+        merged ??= found;
+        if (requests.length < PER_PAGE) return merged;
+      }
+      throw new OcraError(
+        "VCS_API_FAILED",
+        `GitLab returned ${MAX_PAGES} full pages of merge requests for ${head} without an open match. Stopping the stack lookup because a later page may contain one.`,
       );
     },
     async open({ head, base, title, body, draft }) {
