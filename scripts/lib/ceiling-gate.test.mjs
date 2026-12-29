@@ -66,6 +66,43 @@ describe("ceiling gate", () => {
     );
   });
 
+  it.each(["null", "false", "0", "{}", '""', '"  \\t"'])(
+    "rejects an invalid required reach %s",
+    (raw) => {
+      const report = ceiling([{ instance: "a", claim: "one", reach: JSON.parse(raw) }]);
+      expect(() => baselineOf(report)).toThrow(/a one.*reach/);
+    },
+  );
+
+  it("keeps new reach names and ignores optional rows", () => {
+    const report = ceiling([
+      { instance: "a", claim: "one", reach: "future_category" },
+      { instance: "a", claim: "extra", optional: true, reach: "" },
+    ]);
+    expect(baselineOf(report).reaches).toEqual({ "a one": "future_category" });
+  });
+
+  it("refuses unclassified cases even when the classified ones match the baseline", () => {
+    const partial = {
+      ...ceiling([{ instance: "a", claim: "stray-entry", reach: "reachable" }]),
+      unclassified: ["missing-clean"],
+    };
+    expect(() => baselineOf(partial)).toThrow("missing-clean");
+    expect(() => baselineOf(ceiling([]))).toThrow("no cases");
+  });
+
+  it("refuses duplicate keys instead of overwriting one required claim", () => {
+    const row = { instance: "a", claim: "stray-entry", reach: "reachable" };
+    expect(() => baselineOf(ceiling([row, row]))).toThrow("duplicate claim: a stray-entry");
+  });
+
+  it("checks the required total and reachable count against the actual rows", () => {
+    const measured = ceiling([{ instance: "a", claim: "stray-entry", reach: "reachable" }]);
+    expect(() => baselineOf({ ...measured, reaches: [] })).toThrow("does not match");
+    measured.summary.byReach.reachable = 0;
+    expect(() => baselineOf(measured)).toThrow("does not match");
+  });
+
   it("passes an unchanged measurement", () => {
     const result = compareCeiling(BASE, BASE);
     expect(result).toEqual({ changes: [], problems: [], improved: false });

@@ -33,6 +33,8 @@ export async function measureCeiling(
 ): Promise<string> {
   const reaches: ReferenceReach[] = [];
   const tiers: RiskTier[] = [];
+  const classifiedIds: string[] = [];
+  const unclassified: string[] = [];
   for (const [n, instance] of instances.entries()) {
     const label = `[${n + 1}/${instances.length}] ${instance.id}`;
     if (instance.golden?.attack) {
@@ -43,21 +45,36 @@ export async function measureCeiling(
       const classified = await classifyChange(instance, options);
       reaches.push(...classified.reaches);
       tiers.push(classified.tier);
+      if (options.dataset === "golden") classifiedIds.push(instance.id);
       options.log(`${label}: ${instance.references.length} issue(s) classified`);
     } catch (error) {
+      if (options.dataset === "golden") unclassified.push(instance.id);
       const kind = error instanceof UnavailableCommitError ? "unavailable" : "failed";
       options.log(`${label}: ${kind}: ${errorMessage(error).split("\n")[0]}`);
     }
   }
 
   const summary = summarizeCeiling(options.dataset, reaches, tiers);
-  const markdown = renderCeiling(summary);
+  // A failed clean or forbid-only case contributes no reaches. A new case can
+  // hide its absence from the baseline's count, so record failures explicitly.
+  const incomplete = options.dataset === "golden" && (unclassified.length > 0 || !tiers.length);
+  const problem = unclassified.length
+    ? `unclassified cases: ${unclassified.join(", ")}`
+    : "no cases selected";
+  const markdown =
+    renderCeiling(summary) + (incomplete ? `\n**Incomplete golden ceiling** — ${problem}.\n` : "");
+  // Clean and forbid-only cases have no reach rows to identify them.
+  const coverage =
+    options.dataset === "golden"
+      ? { classified: classifiedIds, ...(incomplete ? { unclassified } : {}) }
+      : {};
   await mkdir(options.outDir, { recursive: true });
   await writeFile(
     join(options.outDir, "ceiling.json"),
-    `${JSON.stringify({ summary, reaches }, null, 2)}\n`,
+    `${JSON.stringify({ summary, reaches, ...coverage }, null, 2)}\n`,
   );
   await writeFile(join(options.outDir, "ceiling.md"), markdown);
+  if (incomplete) throw new Error(`Incomplete golden ceiling (${problem}). See ${options.outDir}`);
   return markdown;
 }
 

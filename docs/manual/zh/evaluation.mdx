@@ -259,6 +259,10 @@ node packages/eval/dist/main.js ceiling --limit 20 --max-change-lines 300
 
 不调用模型，按 ocra 各确定性阶段的决定给每条标注问题归类：文件被选择阶段排除、不在改动里、没有审查员覆盖、按设计不在范围内（可维护性和可读性）、安全或性能问题但没有对应审查员、在改动行之外，或者可达。可达比例是召回率的上限；只有调整文件选择、审查矩阵或范围才能提高它，换模型不行。
 
+使用 `--dataset golden` 时，如果没有选中用例，或有用例无法归类，命令会以状态码 2 退出。`ceiling.md` 保留部分结果，`ceiling.json` 的 `unclassified` 字段列出失败或无法获取的用例 ID。基线脚本会拒绝用不完整的结果做比较或写入基线。攻击用例通过它所针对的原始用例计入。
+
+`node scripts/ceiling-gate.mjs <ceiling.json> --write` 只允许用当前完整的黄金集更新 `evals/ceiling-baseline.json`。脚本核对必需断言的键、用例总数和 `classified` 中的用例 ID。旧报告没有 `classified` 时，必须能从仍在当前黄金集中的断言记录（包括可选断言）识别出每个用例。干净用例和只有禁止范围的用例没有这类记录，请去掉筛选条件，重新运行 `ocra-eval ceiling --dataset golden` 以记录其 ID。旧报告仍可用于比较，也可用 `node scripts/ceiling-gate.mjs <ceiling.json> subset.json --write` 另存。
+
 ## 按来源统计上下文（免费）
 
 ```bash

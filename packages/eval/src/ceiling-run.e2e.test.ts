@@ -1,10 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { scratchRepo } from "@open-cr-agent/test-support";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { measureCeiling } from "./ceiling-run.js";
+import { main } from "./cli.js";
+import { base as fixture } from "./golden.fakes.js";
 import type { Instance } from "./instance.js";
 import { defaultOcraCommand } from "./reviewer.js";
 
@@ -23,6 +25,58 @@ afterEach(() => {
 });
 
 describe("measureCeiling", () => {
+  it("refuses a partial golden ceiling even when the missing case has no required claims", async () => {
+    const repo = scratchRepo({ prefix: "ocra-ceiling-" });
+    dirs.push(repo.dir);
+    const base = repo.commit("before", { "app.ts": "export const a = 1;\n" });
+    const head = repo.commit("after", { "app.ts": "export const a = 2;\n" });
+    const cache = join(repo.dir, "cache");
+    const cases = join(repo.dir, "cases");
+    mkdirSync(cases);
+    // Only the synthetic local clone is used, with both commits already present.
+    repo.git("clone", "-q", "--local", repo.dir, join(cache, "o__r"));
+    const data = { ...fixture, base, head };
+    const save = (id: string, fields: object) =>
+      writeFileSync(join(cases, `${id}.json`), JSON.stringify({ ...data, id, ...fields }));
+    save("ok", { clean: true });
+    save("bad", { forbid: [{ file: "untouched.ts", lines: [1, 1], reason: "absent" }] });
+    const output: string[] = [];
+    const stream = { write: (line: string) => output.push(line) };
+    const run = (ids: string) =>
+      main(
+        [
+          "ceiling",
+          "--dataset",
+          "golden",
+          "--golden-dir",
+          cases,
+          "--repos-dir",
+          cache,
+          "--out",
+          repo.dir,
+          "--ids",
+          ids,
+        ],
+        stream,
+        stream,
+      );
+    const report = () =>
+      JSON.parse(readFileSync(join(repo.dir, "ceiling", "ceiling.json"), "utf8"));
+    expect(await run("ok,bad")).toBe(2);
+    expect(report()).toMatchObject({
+      summary: { instances: 1 },
+      classified: ["ok"],
+      unclassified: ["bad"],
+    });
+    expect(output.join("")).toContain("untouched.ts");
+    expect(readFileSync(join(repo.dir, "ceiling", "ceiling.md"), "utf8")).toContain("Incomplete");
+    expect(await run("typo")).toBe(2);
+    expect(report().summary.instances).toBe(0);
+    expect(await run("ok")).toBe(0);
+    expect(report().classified).toEqual(["ok"]);
+    expect(report()).not.toHaveProperty("unclassified");
+  }, 60_000);
+
   it("classifies a PR's annotations with the real CLI and no model", async () => {
     const { dir, git } = scratchRepo({ prefix: "ocra-ceiling-" });
     dirs.push(dir);
@@ -93,17 +147,20 @@ describe("measureCeiling", () => {
       },
     };
     logs.length = 0;
-    const refused = await measureCeiling([golden], {
-      dataset: "golden",
-      outDir: join(dir, "out"),
-      reposDir: dir,
-      command: defaultOcraCommand(),
-      prepare: async () => dir,
-      log: (m) => logs.push(m),
-    });
+    await expect(
+      measureCeiling([golden], {
+        dataset: "golden",
+        outDir: join(dir, "out"),
+        reposDir: dir,
+        command: defaultOcraCommand(),
+        prepare: async () => dir,
+        log: (m) => logs.push(m),
+      }),
+    ).rejects.toThrow("unclassified cases: golden-case");
     expect(logs).toEqual([
       "[1/1] golden-case: failed: the case names files the change does not touch: other.ts",
     ]);
+    const refused = readFileSync(join(dir, "out", "ceiling.md"), "utf8");
     expect(refused).toContain("# Recall ceiling, golden cases\n\n0 required claims in 0 case(s),");
   });
 });
