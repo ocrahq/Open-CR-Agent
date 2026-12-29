@@ -1,5 +1,5 @@
-// "@open-cr-agent/vcs-platform/internal": what the platform adapters' tests
-// check against. Not a contract: any release may change it.
+// Helpers shared by ocra's platform adapters and their tests.
+// The internal entry may change in any release.
 
 export { type CheckOutcome, checkOutcome, runningOutcome, stoppedOutcome } from "./check.js";
 export { LOG_TAIL_BYTES } from "./checks.js";
@@ -7,6 +7,7 @@ export { declinesFinding } from "./declined.js";
 export {
   type PlatformApi,
   pageInfoSchema,
+  sendRepeatableGraphql,
   sendWithRetry,
 } from "./http.js";
 export { safeMarkdown } from "./neutralize.js";

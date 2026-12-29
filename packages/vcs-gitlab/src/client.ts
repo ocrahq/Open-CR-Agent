@@ -2,6 +2,7 @@ import { OcraError } from "@open-cr-agent/core";
 import {
   type PlatformApi,
   pageInfoSchema,
+  sendRepeatableGraphql,
   sendWithRetry,
 } from "@open-cr-agent/vcs-platform/internal";
 import { z } from "zod";
@@ -303,32 +304,11 @@ export class GitLabApi {
     return items;
   }
 
-  private async graphql(query: string, variables: Record<string, unknown>): Promise<unknown> {
+  private graphql(query: string, variables: Record<string, unknown>): Promise<unknown> {
     const url = this.baseUrl.endsWith("/api/v4")
       ? `${this.baseUrl.slice(0, -"/v4".length)}/graphql`
       : `${this.baseUrl}/graphql`;
-    const result = z
-      .object({
-        data: z.unknown().optional(),
-        errors: z.array(z.object({ message: z.string() })).optional(),
-      })
-      .parse(
-        await sendWithRetry(this.api, {
-          method: "POST",
-          url,
-          path: "/graphql",
-          body: { query, variables },
-          // GraphQL queries are safe to repeat, although they are POSTs.
-          idempotent: true,
-        }),
-      );
-    if (result.errors?.length) {
-      throw new GitLabApiError(
-        200,
-        `GitLab GraphQL failed: ${result.errors.map((e) => e.message).join("; ")}`,
-      );
-    }
-    return result.data;
+    return sendRepeatableGraphql(this.api, { url, query, variables });
   }
 
   // The end of a text answer, a job's log.

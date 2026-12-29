@@ -1,9 +1,8 @@
-import { setTimeout as wait } from "node:timers/promises";
 import { OcraError } from "@open-cr-agent/core";
-import { MAX_ATTEMPTS } from "@open-cr-agent/vcs-platform";
 import {
   type PlatformApi,
   pageInfoSchema,
+  sendRepeatableGraphql,
   sendWithRetry,
 } from "@open-cr-agent/vcs-platform/internal";
 import { z } from "zod";
@@ -125,12 +124,6 @@ const REVIEW_THREADS_QUERY = `query($owner: String!, $repo: String!, $number: In
   }
 }`;
 
-const graphqlResultSchema = z.object({
-  data: z.unknown().optional(),
-  errors: z.array(z.object({ message: z.string(), type: z.string().optional() })).optional(),
-});
-type GraphqlResult = z.infer<typeof graphqlResultSchema>;
-
 const threadCommentsSchema = z.object({
   nodes: z.array(
     z.object({
@@ -177,11 +170,9 @@ export class GitHubApi {
   private readonly api: PlatformApi;
 
   private readonly repository: { owner: string; repo: string };
-  private readonly options: GitHubApiOptions;
 
   constructor(repository: { owner: string; repo: string }, options: GitHubApiOptions) {
     this.repository = repository;
-    this.options = options;
     this.baseUrl = (options.baseUrl ?? "https://api.github.com").replace(/\/$/, "");
     this.api = {
       platform: "GitHub",
@@ -358,39 +349,13 @@ export class GitHubApi {
     });
   }
 
-  // GraphQL reports its rate limit as an error in a 200 response, which the
-  // HTTP retry does not see; it is retried here the same bounded way.
-  async graphql(query: string, variables: Record<string, unknown>): Promise<unknown> {
-    const { signal } = this.options;
-    const sleep = this.options.sleep ?? ((ms: number) => wait(ms, undefined, { signal }));
-    let result: GraphqlResult;
-    for (let attempt = 1; ; attempt += 1) {
-      result = graphqlResultSchema.parse(
-        await sendWithRetry(this.api, {
-          method: "POST",
-          url: this.graphqlUrl(),
-          path: "/graphql",
-          body: { query, variables },
-          // GraphQL queries and resolving a thread are safe to repeat,
-          // although they are POSTs.
-          idempotent: true,
-        }),
-      );
-      const limited = result.errors?.some((e) => e.type === "RATE_LIMITED");
-      if (!limited || attempt >= MAX_ATTEMPTS) break;
-      try {
-        await sleep(1_000 * 2 ** attempt);
-      } finally {
-        signal?.throwIfAborted();
-      }
-    }
-    if (result.errors?.length) {
-      throw new GitHubApiError(
-        200,
-        `GitHub GraphQL failed: ${result.errors.map((e) => e.message).join("; ")}`,
-      );
-    }
-    return result.data;
+  graphql(query: string, variables: Record<string, unknown>): Promise<unknown> {
+    return sendRepeatableGraphql(this.api, {
+      url: this.graphqlUrl(),
+      query,
+      variables,
+      rateLimitType: "RATE_LIMITED",
+    });
   }
 
   // github.com serves GraphQL at /graphql; GitHub Enterprise at /api/graphql
