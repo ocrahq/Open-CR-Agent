@@ -108,6 +108,36 @@ describe("GitHubApi GraphQL", () => {
     expect(calls).toHaveLength(2);
   });
 
+  it("bounds GraphQL retries separately from HTTP retries and refuses partial data", async () => {
+    const limited = () =>
+      Response.json({
+        data: { repository: null },
+        errors: [{ message: "partial" }, { type: "RATE_LIMITED", message: "slow down" }],
+      });
+    const { client, calls, waits } = api([
+      status(502),
+      limited(),
+      limited(),
+      limited(),
+      threads([]),
+    ]);
+    const listed = client.listReviewThreads(7);
+    await expect(listed).rejects.toBeInstanceOf(GitHubApiError);
+    await expect(listed).rejects.toMatchObject({
+      code: "VCS_API_FAILED",
+      status: 200,
+      message: "GitHub GraphQL failed: partial; slow down",
+    });
+    expect(calls).toEqual(["POST", "POST", "POST", "POST"]);
+    expect(waits).toEqual([2_000, 2_000, 4_000]);
+  });
+
+  it("validates GitHub's GraphQL error type before deciding to retry", async () => {
+    const { client, waits } = api([Response.json({ errors: [{ type: null, message: "bad" }] })]);
+    await expect(client.listReviewThreads(7)).rejects.toMatchObject({ name: "ZodError" });
+    expect(waits).toEqual([]);
+  });
+
   it("stops waiting out a GraphQL rate limit once the caller aborts", async () => {
     const limited = new Response(
       JSON.stringify({ errors: [{ type: "RATE_LIMITED", message: "API rate limit exceeded" }] }),

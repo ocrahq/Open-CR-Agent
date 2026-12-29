@@ -112,6 +112,29 @@ describe("GitLabApi", () => {
     expect(await client.accessLevel(3)).toBe(0);
   });
 
+  it("retries the GraphQL read on an outage but ignores GitHub-specific error types", async () => {
+    const { client, methods, waits } = api([
+      json({ path_with_namespace: "group/sub/project" }),
+      json({}, 503),
+      json({
+        data: { project: null },
+        errors: [
+          { type: "RATE_LIMITED", message: "slow down" },
+          { type: null, message: "busy" },
+        ],
+      }),
+    ]);
+    const editors = client.noteEditors(7);
+    await expect(editors).rejects.toBeInstanceOf(GitLabApiError);
+    await expect(editors).rejects.toMatchObject({
+      code: "VCS_API_FAILED",
+      status: 200,
+      message: "GitLab GraphQL failed: slow down; busy",
+    });
+    expect(methods).toEqual(["GET", "POST", "POST"]);
+    expect(waits).toEqual([2_000]);
+  });
+
   it("waits out a rate limit, and never repeats a POST GitLab may have acted on", async () => {
     const limited = api([json({}, 429, { "retry-after": "3" }), json({ id: 1, username: "bot" })]);
     expect(await limited.client.currentUser()).toEqual({ id: 1, username: "bot" });

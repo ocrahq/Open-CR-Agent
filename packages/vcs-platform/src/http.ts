@@ -1,6 +1,6 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { z } from "zod";
-import { retryDecision } from "./retry.js";
+import { MAX_ATTEMPTS, retryDecision } from "./retry.js";
 
 const USER_AGENT = "open-cr-agent";
 // How much of a refused request's answer an error quotes, and how much of
@@ -39,6 +39,15 @@ export interface PlatformCall {
   tailBytes?: number;
 }
 
+async function waitForRetry(api: PlatformApi, ms: number): Promise<void> {
+  const { signal } = api;
+  try {
+    await (api.sleep ? api.sleep(ms) : wait(ms, undefined, signal ? { signal } : {}));
+  } finally {
+    signal?.throwIfAborted();
+  }
+}
+
 // Sends a JSON request to a platform's API, retrying rate limits, outages
 // and lost connections a bounded number of times; resolves to the parsed
 // answer, undefined for a 204, or the end of a text answer for `tailBytes`.
@@ -46,13 +55,6 @@ export async function sendWithRetry(api: PlatformApi, call: PlatformCall): Promi
   const { method, url, path, body } = call;
   const { signal } = api;
   const idempotent = call.idempotent ?? method !== "POST";
-  const sleep = async (ms: number) => {
-    try {
-      await (api.sleep ? api.sleep(ms) : wait(ms, undefined, signal ? { signal } : {}));
-    } finally {
-      signal?.throwIfAborted();
-    }
-  };
   for (let attempt = 1; ; attempt += 1) {
     signal?.throwIfAborted();
     const timeout = AbortSignal.timeout(api.timeoutMs(method, path));
@@ -73,7 +75,7 @@ export async function sendWithRetry(api: PlatformApi, call: PlatformCall): Promi
       signal?.throwIfAborted();
       const next = retryDecision(method, idempotent, "network_error", attempt);
       if (!next.retry) throw error;
-      await sleep(next.waitMs);
+      await waitForRetry(api, next.waitMs);
       continue;
     }
     if (response.ok) {
@@ -92,7 +94,7 @@ export async function sendWithRetry(api: PlatformApi, call: PlatformCall): Promi
       const where = `${api.platform} ${method} ${path.split("?")[0]}`;
       throw api.toError(response.status, `${where} failed with ${response.status}: ${detail}`);
     }
-    await sleep(next.waitMs);
+    await waitForRetry(api, next.waitMs);
   }
 }
 
@@ -142,6 +144,51 @@ async function readTail(response: Response, keepBytes: number): Promise<string> 
   }
   const bytes = Buffer.concat(kept);
   return new TextDecoder().decode(bytes.subarray(Math.max(0, bytes.byteLength - keepBytes)));
+}
+
+// Only a platform that uses error types to signal rate limits requires a
+// string here. Other platforms may include arbitrary extensions.
+function graphqlEnvelope(type: z.ZodType) {
+  return z.object({
+    data: z.unknown().optional(),
+    errors: z.array(z.object({ message: z.string(), type: type.optional() })).optional(),
+  });
+}
+const typedEnvelope = graphqlEnvelope(z.string());
+const untypedEnvelope = graphqlEnvelope(z.unknown());
+
+// For queries and mutations that are safe to repeat after a lost response.
+// A rate limit in a 200 answer has its own budget, separate from HTTP retries.
+export async function sendRepeatableGraphql(
+  api: PlatformApi,
+  call: { url: string; query: string; variables: Record<string, unknown>; rateLimitType?: string },
+): Promise<unknown> {
+  const { url, query, variables, rateLimitType } = call;
+  const schema = rateLimitType === undefined ? untypedEnvelope : typedEnvelope;
+  for (let attempt = 1; ; attempt += 1) {
+    const { data, errors } = schema.parse(
+      await sendWithRetry(api, {
+        method: "POST",
+        url,
+        path: "/graphql",
+        body: { query, variables },
+        idempotent: true,
+      }),
+    );
+    if (!errors?.length) return data;
+    if (
+      attempt < MAX_ATTEMPTS &&
+      rateLimitType !== undefined &&
+      errors.some((error) => error.type === rateLimitType)
+    ) {
+      await waitForRetry(api, 1_000 * 2 ** attempt);
+      continue;
+    }
+    throw api.toError(
+      200,
+      `${api.platform} GraphQL failed: ${errors.map((e) => e.message).join("; ")}`,
+    );
+  }
 }
 
 // Both platforms' GraphQL APIs page connections the same way.
