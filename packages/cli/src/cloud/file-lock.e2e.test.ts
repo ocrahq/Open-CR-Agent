@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { withFileLock } from "./file-lock.js";
 
 const lockPath = () => join(mkdtempSync(join(tmpdir(), "ocra-lock-")), "x.lock");
@@ -82,6 +82,38 @@ describe("withFileLock", () => {
     );
     expect(told).toBe(1);
   });
+
+  it.each([
+    [50, ["notice", "run"]],
+    [200, ["run"]],
+    [250, ["run"]],
+  ] as const)(
+    "honors a %i ms notice when a busy waiter misses the deadline",
+    async (noticeMs, expected) => {
+      const path = lockPath();
+      const started = Date.now();
+      const held = JSON.stringify({ token: "other", at: started });
+      writeFileSync(path, held);
+      const events: string[] = [];
+      const clock = vi.spyOn(Date, "now").mockReturnValue(started);
+      try {
+        const pending = withFileLock(
+          path,
+          async () => events.push("run"),
+          { ...QUICK, noticeMs },
+          () => events.push("notice"),
+        );
+        // The exclusive create is in flight. Its rejection reaches the waiter
+        // only after both the notice threshold and the 200 ms wait have passed.
+        clock.mockReturnValue(started + 260);
+        await pending;
+      } finally {
+        clock.mockRestore();
+      }
+      expect(events).toEqual(expected);
+      expect(readFileSync(path, "utf8")).toBe(held);
+    },
+  );
 
   it("breaks at once the lock of a process that has exited", async () => {
     const path = lockPath();

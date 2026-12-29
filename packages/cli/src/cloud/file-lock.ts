@@ -75,11 +75,13 @@ async function acquire(
       if (isStale(held, timing) && (await removeLock(path, held.key, timing))) continue;
     }
     const waited = Date.now() - started;
-    if (waited >= timing.waitMs) return undefined;
-    if (!told && waited >= timing.noticeMs) {
+    // A delayed poll can cross both thresholds. Deliver a notice that was
+    // due before the deadline even when this is the last check.
+    if (!told && timing.noticeMs < timing.waitMs && waited >= timing.noticeMs) {
       told = true;
       onLongWait?.();
     }
+    if (waited >= timing.waitMs) return undefined;
     await sleep(timing.pollMs);
   }
 }
