@@ -63,11 +63,13 @@ Commands:
                        smallest margin every split passes at. --register adds
                        the baseline to a registry file. Exit 0 the A/A check
                        passed, 1 it failed, 2 no baseline
-  trend <runs-dir> [--series <a,b>]
+  trend <runs-dir> [--series <a,b>] [--smoke-candidates]
                        Golden runs over time, per series (label without its
                        trailing -<n>): recall, precision and wrap-up turns per
                        run, mean and spread, and each expected finding's hit
                        rate, on the cases common to the runs compared
+                       --smoke-candidates lists required claims found in 30%
+                       to 70% of one series' comparable runs (offline)
   golden-import --from aacr
                        Write unverified golden case candidates from AACR-Bench
                        PRs: the first 3 in-scope comments written by people

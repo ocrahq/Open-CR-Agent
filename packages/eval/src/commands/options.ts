@@ -65,8 +65,13 @@ const OPTIONS = {
   multiplier: { type: "string" },
 } as const;
 
-export function parse(argv: string[]) {
-  return parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: true });
+export function parse(argv: string[], command?: "trend") {
+  // Do not silently accept an offline shortlist request on a paid run.
+  const options = {
+    ...OPTIONS,
+    ...(command === "trend" ? { "smoke-candidates": { type: "boolean" as const } } : {}),
+  };
+  return parseArgs({ args: argv, options, allowPositionals: true, strict: true });
 }
 
 export function selection(values: ReturnType<typeof parse>["values"]): SelectionOptions {

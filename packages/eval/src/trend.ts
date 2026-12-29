@@ -85,9 +85,17 @@ export function seriesOf(runId: string): string {
   return runId.replace(/\/r\d+$/, "").replace(/-\d+$/, "");
 }
 
-export function buildTrend(all: readonly TrendRun[], only?: readonly string[]): Trend {
+export function buildTrend(
+  all: readonly TrendRun[],
+  only?: readonly string[],
+  // A downloaded copy can be counted once without compromising a baseline.
+  // Callers that need comparable runs can report these notices separately.
+  onDuplicate?: (note: string) => void,
+): Trend {
   const warnings: string[] = [];
-  const runs = dedupe(all, warnings).filter((r) => !only || only.includes(seriesOf(r.runId)));
+  const runs = dedupe(all, onDuplicate ?? ((note) => warnings.push(note))).filter(
+    (r) => !only || only.includes(seriesOf(r.runId)),
+  );
   const names = [...new Set(runs.map((r) => seriesOf(r.runId)))].sort();
   const series = names.map((name) => {
     const members = runs
@@ -163,7 +171,7 @@ function hasCases(run: TrendRun): run is TrendRun & { cases: Record<string, Gold
 
 // The same run read twice (a cycle downloaded from two workflow runs): the
 // copy with the most cases counts, then the newer one.
-function dedupe(runs: readonly TrendRun[], warnings: string[]): TrendRun[] {
+function dedupe(runs: readonly TrendRun[], warn: (note: string) => void): TrendRun[] {
   const kept = new Map<string, TrendRun>();
   const size = (r: TrendRun) => Object.keys(r.cases ?? {}).length;
   for (const run of runs) {
@@ -178,7 +186,7 @@ function dedupe(runs: readonly TrendRun[], warnings: string[]): TrendRun[] {
         : (run.createdAt ?? "") > (other.createdAt ?? "");
     const [keep, drop] = better ? [run, other] : [other, run];
     kept.set(run.runId, keep);
-    warnings.push(`${run.runId} was found twice; ${keep.dir} counts, not ${drop.dir}`);
+    warn(`${run.runId} was found twice; ${keep.dir} counts, not ${drop.dir}`);
   }
   return [...kept.values()];
 }
