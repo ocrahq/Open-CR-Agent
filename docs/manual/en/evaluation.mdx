@@ -224,6 +224,8 @@ It also prints the cost per reviewed PR as a ratio to the baseline's; above 1.25
 
 ## Trends across runs
 
+A rerun can leave an older score behind if scoring stops. `trend` skips a run with a warning when `run.json` and `summary.json` disagree on the run ID or creation time, or when the summary scores a case outside the selection. It checks the fields available in older files. Partial runs and rescoring with another judge are supported.
+
 ```bash
 node packages/eval/dist/main.js trend .ocra/eval
 node packages/eval/dist/main.js trend .ocra/eval --series main-smoke,change-smoke
