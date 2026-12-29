@@ -80,9 +80,11 @@ export async function goldenImport(
 
   await mkdir(outDir, { recursive: true });
   for (const { case: c } of imported) {
-    await writeFile(join(outDir, `${c.id}.json`), `${JSON.stringify(c, null, 2)}\n`);
+    await writeFile(join(outDir, `${c.id}.json`), `${JSON.stringify(c, null, 2)}\n`, {
+      flag: "wx",
+    });
   }
-  await writeFile(join(outDir, "forbid-seeds.json"), renderForbidSeeds(imported));
+  await writeFile(join(outDir, "forbid-seeds.json"), renderForbidSeeds(imported), { flag: "wx" });
   const summary = renderImportSummary(imported);
   await writeFile(join(outDir, "summary.md"), summary);
   out.write(summary);

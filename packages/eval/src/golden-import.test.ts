@@ -38,6 +38,19 @@ describe("importCandidates", () => {
     expect(candidateFor(11, rows).issues).toHaveLength(9);
   });
 
+  it("preserves the head and row tag when long repository names share a prefix", () => {
+    const rows = parseRecords(
+      [11, 12].map((pr) =>
+        record(pr, {
+          pr_url: `https://github.com/acme/${"a".repeat(90)}${pr}/pull/${pr}`,
+          pr_target_commit: "b".repeat(40),
+        }),
+      ),
+    );
+    const ids = importCandidates(rows, options).map((c) => toGoldenCase(c, facts).id);
+    expect(ids).toEqual([`aacr-${"a".repeat(87)}-bbbbbbb`, `aacr-${"a".repeat(82)}-bbbbbbb-row1`]);
+  });
+
   it("leaves out a comment on removed lines instead of the pull request", () => {
     const rows = parseRecords([record(13), record(13, { side: "left", from_line: 50 })]);
     const candidate = candidateFor(13, rows);

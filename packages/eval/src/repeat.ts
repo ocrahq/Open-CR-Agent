@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { isNotFound } from "@open-cr-agent/core/internal";
+import { z } from "zod";
 import { formatInterval, formatValue, METRICS, type SavedSummary } from "./compare.js";
 import { readJson } from "./golden.js";
 import { confidenceInterval, type Interval } from "./interval.js";
@@ -78,19 +79,35 @@ export function renderRepeats(label: string, summary: RepeatSummary, first?: Sav
   ].join("\n");
 }
 
-export async function readRepeats(runDir: string): Promise<RepeatSummary | undefined> {
+// Read only the index. Older files may omit the count or the metrics.
+const repeatIndex = z.object({
+  repeat: z.int().positive().optional(),
+  runs: z.array(z.string()).min(1),
+});
+
+export async function readRepeats(runDir: string): Promise<{ runs: string[] } | undefined> {
+  const path = join(runDir, REPEATS_FILE);
+  let data: unknown;
   try {
-    return (await readJson(join(runDir, REPEATS_FILE))) as RepeatSummary;
+    data = await readJson(path);
   } catch (error) {
     if (isNotFound(error)) return undefined;
     throw error;
   }
+  const index = repeatIndex.safeParse(data);
+  if (!index.success)
+    throw new Error(`${path} needs a nonempty run list and a positive count if specified`);
+  const { runs, repeat } = index.data;
+  if (repeat !== undefined && repeat !== runs.length)
+    throw new Error(`${path} lists ${runs.length} runs but declares ${repeat}`);
+  if (new Set(runs).size !== runs.length) throw new Error(`${path} lists a run more than once`);
+  return { runs: runs.map(safeName) };
 }
 
 // A run directory's summaries: one, or one per repetition.
 export async function loadRuns(dir: string): Promise<{ summaries: SavedSummary[]; ids: string[] }> {
   const repeats = await readRepeats(dir);
-  const dirs = repeats ? repeats.runs.map((name) => join(dir, safeName(name))) : [dir];
+  const dirs = repeats ? repeats.runs.map((name) => join(dir, name)) : [dir];
   const summaries: SavedSummary[] = [];
   let ids: string[] = [];
   for (const [n, runDir] of dirs.entries()) {

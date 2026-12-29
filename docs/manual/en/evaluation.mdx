@@ -42,6 +42,8 @@ node packages/eval/dist/main.js score .ocra/eval/baseline                       
 | `--mock-judge` | Offline word-overlap judge for pipeline checks (not comparable) |
 | `--dry-run` | Print the PRs the run would review, the number of reviews (PRs × repeats), the spend bound (`--pr-max-cost-usd` times the reviews, under `--max-cost-usd`) and the models and judge from the environment, then stop: no review, no judge, nothing written |
 
+Use `list` to copy the IDs for `--ids`. If multiple AACR-Bench pull requests would share a result filename, each gets a stable suffix. The old short ID is ambiguous, so start a new label for those pull requests. `score` stops if `run.json` repeats an ID or names a case missing from the dataset. Restore the original case files before rescoring a run that used them.
+
 When the provider refuses for money or a spent quota (Anthropic's "credit balance is too low" or a spend limit, OpenAI's spent credit, a free tier's daily limit), the run stops starting PRs, logs the provider's answer, and marks the rest `skipped_quota`; rerun the same command once the credit or quota is back to resume. A rate limit, or a provider out of capacity (HTTP 429 or 529), that outlasts ocra's own waits fails only the PR that lost tasks to it: the run goes on with the next PR, and `--retry-failed` reviews the failed one again.
 
 Each PR's result (`instances/<id>.json`) says what cut its review short in `cutShortBy`: `spend_cap` (`--pr-max-cost-usd`), `timeout` (the PR's, or ocra's run or task timeout), `rate_limit` or `quota`. A review cut short by the spend cap or ocra's timeouts, or with tasks that ended at the step cap, is scored as it is, as a user would get it; the summary's "Cut short" line gives the share of reviewed PRs that were incomplete (exit code 3) and of their tasks that ended at the step cap, at the spend cap or on a timeout. A PR stopped by `--timeout-minutes` failed and is not scored.
@@ -85,6 +87,8 @@ It takes pull requests with comments in ocra's scope (`Code Defect`, `Security V
 
 - `summary.md`: counts by language and category (people's and models' claims apart), producer, licence and reason left out, and the order to vet the cases in: cases with required claims written by people first.
 - `forbid-seeds.json`: the comments AACR-Bench labels incorrect (label 0) on the imported pull requests, with the case, row, file, side, lines, category and producer, to vet into `forbid` ranges. No case includes them.
+
+When several pull request URLs yield the same case id, the first candidate in dataset order keeps the short id. Later candidates get a suffix such as `-row42` from their first in-scope comment with lines on the new side. The importer assigns ids before sampling, so changing `--seed` keeps each file, summary entry and forbid seed tied to the same pull request.
 
 A candidate restates review comments, not confirmed bugs, and most of AACR-Bench's comments were written by AI models (its `is_ai_comment`): each claim's `origin` and `producer` say whose it was (`human-review` and `human`, or `ai-reference-vetted` and the model), and a model's comment, like a person's past the first three, is optional until vetting makes it required. `source.ref` names the dataset rows, says how the licence was read and that the case is not hand-checked; `source.date` is the head commit's date; every `minSeverity` is `suggestion`, and there is no `forbid`. `source.licence` is what the repository's root files say at `head` (licence texts such as `LICENSE` or `COPYING`, and the licence field of `package.json`, `composer.json`, `Cargo.toml` or `pyproject.toml`) when they agree on one licence on the allowlist. Anything else stays `NOASSERTION`, which no case loads with: no licence file, a text it does not recognise, a choice of licences, a GNU text that does not say `-only` or `-or-later`, or a licence off the allowlist (named in `source.ref`). Check the case against the code at `head` as `evals/golden/README.md` says, set severities, add `forbid` ranges, confirm the licence, rename it, and only then move it to `evals/golden/`.
 
@@ -173,6 +177,8 @@ node packages/eval/dist/main.js run --dataset golden --tier smoke --label baseli
 ```
 
 `--repeat k` reviews the selection `k` times in turn, into `r1/` … `rk/`, each an ordinary run with its own `summary.md`; rerunning the label resumes them. `--max-cost-usd` bounds them together: each gets what the earlier ones left. The run directory's `repeats.json` and `summary.md` give, for precision and recall (golden ones too), each run's value, the mean and a 95% confidence interval of the mean. `ocra-eval score <run-dir>` re-scores every repetition; label golden findings per repetition (`ocra-eval adjudicate <run-dir>/r1`).
+
+`score` follows the run names and order in `repeats.json`. It checks all listed selections and saved instance results before scoring any repetition. Each name must appear once and the count must match the list. A result must belong to the case named by its file. A case the run never reached may still have no result.
 
 The interval is a Student t interval, mean ± t(0.975, k−1) · s / √k, with s the standard deviation of the k values, assuming roughly normal variation. With three runs t is 4.3, so intervals are wide unless the runs agree. Use at least three runs per side.
 

@@ -74,6 +74,27 @@ export function toInstances(records: readonly DatasetRecord[]): Instance[] {
     }
     if (r.label === 1) instance.references.push(toReference(r));
   }
+  // A result is resumed by filename. Retire a shared short id for every
+  // member of its group so none inherits an ambiguous cached result. Use
+  // the PR itself for the suffix, independent of row order and selection.
+  const counts = new Map<string, number>();
+  for (const instance of byPr.values()) {
+    const key = instance.id.toLowerCase();
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const used = new Set<string>();
+  for (const instance of byPr.values()) {
+    if (counts.get(instance.id.toLowerCase()) !== 1) {
+      const suffix = createHash("sha256")
+        .update(JSON.stringify([instance.prUrl, instance.baseCommit, instance.headCommit]))
+        .digest("hex")
+        .slice(0, 12);
+      instance.id += `-${suffix}`;
+    }
+    const key = instance.id.toLowerCase();
+    if (used.has(key)) throw new Error(`duplicate AACR instance id: ${instance.id}`);
+    used.add(key);
+  }
   return [...byPr.values()].sort((a, b) => compareText(a.id, b.id));
 }
 

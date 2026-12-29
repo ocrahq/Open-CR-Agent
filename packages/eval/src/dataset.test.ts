@@ -41,6 +41,33 @@ afterEach(() => {
 });
 
 describe("toInstances", () => {
+  it("gives colliding PRs distinct, stable filenames and retires the ambiguous id", () => {
+    const rows = parseRecords([
+      record(),
+      record({ note: "another reference on the same PR" }),
+      record({ pr_url: "https://github.com/acme/api/pull/8" }),
+      record({
+        pr_url: "https://github.com/ACME/api/pull/9",
+        pr_target_commit: `bbbbbbb${"a".repeat(33)}`,
+      }),
+      record({ pr_url: "https://github.com/acme/other/pull/7" }),
+    ]);
+    const instances = toInstances(rows);
+    expect(instances).toHaveLength(4);
+    const ids = instances.map((i) => i.id);
+    expect(new Set(ids.map((id) => id.toLowerCase())).size).toBe(4);
+    expect(ids).toContain("acme__other@bbbbbbb");
+    expect(ids.map((id) => id.toLowerCase())).not.toContain("acme__api@bbbbbbb");
+    expect(instances.find((i) => i.prUrl.endsWith("api/pull/7"))?.references).toHaveLength(2);
+    for (const i of instances) {
+      expect(i.id).toMatch(/^[\w.@-]+$/);
+      expect(selectInstances(instances, { seed: 1, ids: [i.id] })).toEqual([i]);
+    }
+    expect(toInstances(rows.toReversed()).map((i) => [i.id, i.prUrl])).toEqual(
+      instances.map((i) => [i.id, i.prUrl]),
+    );
+  });
+
   it("groups comments per PR and keeps only correct ones as references", () => {
     const [instance, ...rest] = toInstances(
       parseRecords([

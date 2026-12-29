@@ -34,7 +34,11 @@ const linesSchema = z
   .refine(([from, to]) => from <= to, "must be [from, to] with from <= to");
 // Commit ids reach git as arguments; anything else could be read as an option.
 const commitSchema = z.string().regex(/^[0-9a-f]{7,64}$/);
-const idSchema = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,99}$/);
+export const MAX_CASE_ID_LENGTH = 100;
+const idSchema = z
+  .string()
+  .max(MAX_CASE_ID_LENGTH)
+  .regex(/^[a-z0-9][a-z0-9._-]*$/);
 
 // ADR-0036: a case stores ids, paths, line ranges and ocra's own sentence,
 // so any OSI licence will do, copyleft included. Source-available licences
