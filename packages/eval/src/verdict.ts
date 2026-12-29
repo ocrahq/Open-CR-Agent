@@ -1,5 +1,5 @@
 import type { SavedSummary } from "./compare.js";
-import { lacksClaimIds } from "./golden-score.js";
+import { type GoldenCaseScore, lacksClaimIds } from "./golden-score.js";
 import { mean, sum } from "./stats.js";
 
 // The merge verdict on golden recall (eval plan §2, to become ADR-0035).
@@ -27,7 +27,7 @@ export const DEFAULT_VERDICT: VerdictOptions = {
 
 export interface CaseRecall {
   id: string;
-  // Required claims: the same on both sides, since both share casesHash.
+  // Number of required claim ids shared by every run for this case.
   expected: number;
   // Mean claims found per run.
   baseline: number;
@@ -61,6 +61,7 @@ export function recallVerdict(
   const refused = refusal(baselines, runs);
   if (refused) return { refused };
   const cases = caseRecalls(baselines, runs);
+  if ("refused" in cases) return cases;
   if (cases.length === 0) return { refused: "no case with required claims is common to every run" };
   const claims = sum(cases.map((c) => c.expected));
   const baselineRecall = sum(cases.map((c) => c.baseline)) / claims;
@@ -126,24 +127,50 @@ function refusal(
   return undefined;
 }
 
+export function requiredFound(run: SavedSummary, id: string): number {
+  return run.summary.golden?.cases?.[id]?.claims.filter((c) => c.found && !c.optional).length ?? 0;
+}
+
+// casesHash covers the source cases, not the saved scores. Check the
+// denominator and the identities of the claims before pooling any hits.
+export function sharedRequiredCount(scores: readonly GoldenCaseScore[]): number | undefined {
+  let reference: Set<string> | undefined;
+  for (const { claims, expected } of scores) {
+    const ids = new Set<string>();
+    for (const { id, optional, found } of claims) {
+      if (optional !== undefined && typeof optional !== "boolean") return undefined;
+      if (optional) continue;
+      if (typeof found !== "boolean") return undefined;
+      if (typeof id !== "string" || !id.trim() || ids.has(id)) return undefined;
+      if (reference && !reference.has(id)) return undefined;
+      ids.add(id);
+    }
+    if (ids.size !== expected || (reference && ids.size !== reference.size)) return undefined;
+    reference ??= ids;
+  }
+  return reference?.size;
+}
+
 function caseRecalls(
   baselines: readonly SavedSummary[],
   runs: readonly SavedSummary[],
-): CaseRecall[] {
-  const all = [...baselines, ...runs];
-  const ids = Object.keys(all[0]?.summary.golden?.cases ?? {})
-    .filter((id) => all.every((s) => s.summary.golden?.cases?.[id] !== undefined))
-    .sort();
-  const found = (s: SavedSummary, id: string) =>
-    s.summary.golden?.cases?.[id]?.claims.filter((c) => c.found && !c.optional).length ?? 0;
+): CaseRecall[] | { refused: string } {
+  const all = [...baselines, ...runs].map((s) => s.summary.golden?.cases ?? {});
   const meanFound = (side: readonly SavedSummary[], id: string) =>
-    sum(side.map((s) => found(s, id))) / side.length;
-  return ids.flatMap((id) => {
-    const expected = all[0]?.summary.golden?.cases?.[id]?.expected ?? 0;
-    return expected > 0
-      ? [{ id, expected, baseline: meanFound(baselines, id), run: meanFound(runs, id) }]
-      : [];
-  });
+    sum(side.map((s) => requiredFound(s, id))) / side.length;
+  const cases: CaseRecall[] = [];
+  for (const id of Object.keys(all[0] ?? {}).sort()) {
+    const scores = all.map((c) => (Object.hasOwn(c, id) ? c[id] : undefined));
+    if (!scores.every((score) => score !== undefined)) continue;
+    const expected = sharedRequiredCount(scores);
+    if (expected === undefined) {
+      return { refused: `inconsistent required claims in case ${id}; rescore the runs` };
+    }
+    if (expected > 0) {
+      cases.push({ id, expected, baseline: meanFound(baselines, id), run: meanFound(runs, id) });
+    }
+  }
+  return cases;
 }
 
 // Percentile bounds of the pooled recall difference over case resamples.

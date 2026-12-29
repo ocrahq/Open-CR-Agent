@@ -1,6 +1,7 @@
 import type { SavedSummary } from "./compare.js";
 import { type GoldenCaseScore, lacksClaimIds } from "./golden-score.js";
 import { concernCell } from "./trend.js";
+import { sharedRequiredCount } from "./verdict.js";
 
 // A golden comparison claim by claim. Recall moves by whole expected
 // findings, so on a small tier the per-run numbers are coarse; pairing each
@@ -37,11 +38,14 @@ export interface ClaimComparison {
   refused?: string;
 }
 
+const NO_COMMON = "no case with required claims is common to every run";
+
 // Undefined unless every run on both sides has per-case golden scores.
 export function compareClaims(
   baselines: readonly SavedSummary[],
   runs: readonly SavedSummary[],
 ): ClaimComparison | undefined {
+  if (baselines.length === 0 || runs.length === 0) return undefined;
   const all = [...baselines, ...runs];
   const cases = all.map((s) => s.summary.golden?.cases);
   if (cases.some((c) => c === undefined || Object.keys(c).length === 0)) return undefined;
@@ -58,30 +62,32 @@ export function compareClaims(
         : undefined;
   if (refused) return { differing: [], claims: 0, refused };
   const scored = cases as Record<string, GoldenCaseScore>[];
-  const common = Object.keys(scored[0] ?? {})
-    .filter((id) => scored.every((c) => id in c))
-    .sort();
   // By claim id (ADR-0036); optional claims never count for recall.
   const side = (summaries: readonly SavedSummary[], id: string, claim: string): ClaimHits => ({
     hits: summaries.filter((s) =>
-      s.summary.golden?.cases?.[id]?.claims.some((c) => c.id === claim && c.found),
+      s.summary.golden?.cases?.[id]?.claims.some((c) => !c.optional && c.id === claim && c.found),
     ).length,
     runs: summaries.length,
   });
-  const rows: ClaimRow[] = common.flatMap((id) =>
-    (scored[0]?.[id]?.claims ?? []).flatMap((claim) =>
-      claim.id === undefined || claim.optional
-        ? []
-        : [
-            {
-              id: `${id}#${claim.id}`,
-              concern: claim.concern,
-              baseline: side(baselines, id, claim.id),
-              run: side(runs, id, claim.id),
-            },
-          ],
-    ),
-  );
+  const rows: ClaimRow[] = [];
+  for (const id of Object.keys(scored[0] ?? {}).sort()) {
+    const scores = scored.map((cases) => (Object.hasOwn(cases, id) ? cases[id] : undefined));
+    if (!scores.every((score) => score !== undefined)) continue;
+    // A missing claim in one repeat is not evidence that the review missed it.
+    if (sharedRequiredCount(scores) === undefined) {
+      return { differing: [], claims: 0, refused: `inconsistent required claims in case ${id}` };
+    }
+    for (const claim of scores[0]?.claims ?? []) {
+      if (claim.id === undefined || claim.optional) continue;
+      rows.push({
+        id: `${id}#${claim.id}`,
+        concern: claim.concern,
+        baseline: side(baselines, id, claim.id),
+        run: side(runs, id, claim.id),
+      });
+    }
+  }
+  if (rows.length === 0) return { differing: [], claims: 0, refused: NO_COMMON };
   const rate = (h: ClaimHits) => h.hits / h.runs;
   const differing = rows.filter((r) => rate(r.run) !== rate(r.baseline));
   const better = differing.filter((r) => rate(r.run) > rate(r.baseline)).length;
@@ -118,7 +124,9 @@ export function signTestP(better: number, worse: number): number {
 export function renderClaimComparison(comparison: ClaimComparison): string {
   const lines = ["", "## Expected findings, paired", ""];
   if (comparison.refused) {
-    lines.push(`No paired test: ${comparison.refused}; rescore both sides.`, "");
+    const advice =
+      comparison.refused === NO_COMMON ? "compare runs with shared cases" : "rescore both sides";
+    lines.push(`No paired test: ${comparison.refused}; ${advice}.`, "");
     return lines.join("\n");
   }
   const t = comparison.test;

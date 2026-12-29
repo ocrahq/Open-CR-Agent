@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SavedSummary } from "./compare.js";
-import { compareClaims, signTestP } from "./compare-claims.js";
+import { compareClaims, renderClaimComparison, signTestP } from "./compare-claims.js";
 
 // A golden run of one case whose claims were found as `found`; the ids
 // follow `order`, so a run can list the same claims in another order.
@@ -85,6 +85,71 @@ describe("compareClaims", () => {
       return saved;
     });
     expect(compareClaims(baseline, withOptional)?.claims).toBe(2);
+  });
+
+  it("refuses six false losses when required ids differ despite the same hash", () => {
+    const six = (id: string) => {
+      const saved = run([true], "h1", 1);
+      const cases = saved.summary.golden?.cases;
+      const score = cases?.c;
+      if (!cases || !score) throw new Error("missing fixture case");
+      delete cases.c;
+      for (let i = 1; i <= 6; i++) {
+        cases[`case-${i}`] = { ...score, claims: [{ id, concern: "same issue", found: true }] };
+      }
+      return saved;
+    };
+    const result = compareClaims([six("x"), six("x")], [six("y"), six("y")]);
+    expect(result).toEqual({
+      claims: 0,
+      differing: [],
+      refused: "inconsistent required claims in case case-1",
+    });
+    expect(result && renderClaimComparison(result)).not.toContain("Sign test");
+  });
+
+  it("checks every repeat for duplicate ids and mismatched denominators", () => {
+    const side = [run([true, false]), run([false, true])];
+    const badTotal = run([true, false]);
+    const score = badTotal.summary.golden?.cases?.c;
+    if (!score) throw new Error("missing fixture case");
+    score.expected = 1;
+    for (const bad of [badTotal, run([true, false], "h1", 0, [0, 0]), run([true])]) {
+      expect(compareClaims(side, [run([true, false]), bad])?.refused).toMatch(
+        /inconsistent required claims/,
+      );
+      expect(compareClaims([run([true, false]), bad], side)?.refused).toMatch(
+        /inconsistent required claims/,
+      );
+    }
+  });
+
+  it("does not credit an optional hit with a required claim's id", () => {
+    const change = run([false]);
+    change.summary.golden?.cases?.c?.claims.push({
+      id: "claim-1",
+      concern: "extra",
+      optional: true,
+      found: true,
+    });
+    const result = compareClaims([run([true])], [change]);
+    expect(result?.differing[0]?.run).toEqual({ hits: 0, runs: 1 });
+    expect(result?.test?.worse).toBe(1);
+  });
+
+  it("withholds the sign test on disjoint, inherited or empty samples", () => {
+    const other = run([true]);
+    const cases = other.summary.golden?.cases;
+    if (!cases?.c) throw new Error("missing fixture case");
+    cases.d = cases.c;
+    delete cases.c;
+    const none = () => compareClaims([run([true])], [other]);
+    expect(none()?.refused).toMatch(/no case with required claims/);
+    Object.setPrototypeOf(cases, { c: cases.d });
+    expect(none()?.refused).toMatch(/no case with required claims/);
+    expect(compareClaims([run([])], [run([])])?.refused).toMatch(/no case with required claims/);
+    expect(compareClaims([], [run([true])])?.test).toBeUndefined();
+    expect(compareClaims([run([true])], [])?.test).toBeUndefined();
   });
 
   it("refuses to pair runs scored against different cases", () => {

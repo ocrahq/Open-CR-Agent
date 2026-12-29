@@ -205,6 +205,8 @@ node packages/eval/dist/main.js noise .ocra/eval/smoke-baseline --register .ocra
 - a split called `worse` is a false alarm, and the **A/A check** passes when there is none (exit 0; 1 when it fails, 2 when there is no baseline);
 - the **required margin** is the smallest whole number of points at which every split passes: a `--margin` below it leaves even an unchanged change `inconclusive` with k/2 runs a side.
 
+Like `verdict`, `noise` counts only required claims in cases reviewed in every repeat. If a review fails in one repeat, both the report and the registry exclude that case from every repeat's recall. If no shared case has required claims, `noise` exits with code 2.
+
 It also prints each run's golden recall, their mean and standard deviation, the median and worst lower bound over the splits, and how many pass at `--margin` (default 0.1). `--register <file>` adds the baseline to a registry, a JSON list with one entry per run label: cases hash, ocra commit, judge, runs, cases, claims, recall mean and standard deviation, required margin, and whether the A/A check passed. A baseline with warnings (different judges, unlabelled findings, mixed provenance) is not registered. Splits of one baseline share their runs, so the false alarms are a check, not a rate.
 
 ## Merge verdict on golden recall
@@ -221,6 +223,8 @@ node packages/eval/dist/main.js verdict .ocra/eval/baseline .ocra/eval/change --
 - `inconclusive`: neither; run more repeats on both sides.
 
 It also prints the cost per reviewed PR as a ratio to the baseline's; above 1.25× a pass says the pull request must name the trade-off, and the table of cases whose found count moved. Exit codes: 0 pass, 1 worse, 3 inconclusive, 2 no verdict (runs scored against different cases or labels, or before claims had ids, or no common case with required claims). Like `compare`, it refuses a side that is not one setup unless `--allow-mixed`, and prints the same warnings.
+
+For each common case, every saved score must list the same unique required claim ids in any order. Its `expected` count must match the number of those ids. Each required claim's `found` flag and any explicit `optional` flag must be booleans. If a check fails, `verdict` and `noise` exit with code 2 even when the `casesHash` values match. `noise --register` leaves the registry untouched. Rescore the affected runs before comparing them again.
 
 ## Trends across runs
 
