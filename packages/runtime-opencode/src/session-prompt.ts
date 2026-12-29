@@ -7,6 +7,7 @@ import {
   parseModel,
   parseQuotaError,
   type QuotaError,
+  reviewTurnDecision,
   type TaskAttempt,
   type Usage,
 } from "@open-cr-agent/core";
@@ -83,32 +84,6 @@ interface Turn {
   message: string;
 }
 
-// About one review attempt in twelve on Gemini ended after a step or two
-// with no text, no done tool and steps to spare (2026-09-28), and the task
-// counted as completed with its files unread. Continuing the same session
-// keeps what it read and is cheaper than starting over.
-function stoppedEarly(outcome: AttemptOutcome, resume: ResumeOptions, maxSteps: number): boolean {
-  return (
-    !outcome.atStepCap &&
-    !outcome.toolCalls.includes(resume.doneTool) &&
-    outcome.steps < maxSteps &&
-    outcome.text.trim() === ""
-  );
-}
-
-// OpenCode caps each prompt's steps, so the cap ended an attempt when its
-// last turn alone used them all.
-function capped(
-  outcome: AttemptOutcome,
-  lastTurnSteps: number,
-  resume: ResumeOptions,
-  maxSteps: number,
-) {
-  const atCap =
-    !outcome.error && !outcome.toolCalls.includes(resume.doneTool) && lastTurnSteps >= maxSteps;
-  return atCap ? { ...outcome, atStepCap: true as const } : outcome;
-}
-
 type SessionApi = Pick<
   OpencodeClient["session"],
   "create" | "prompt" | "messages" | "abort" | "status"
@@ -145,17 +120,22 @@ export async function promptSession(
     maxSteps,
   };
   let outcome = await turn({ ...review, message: input.user }, 0);
-  let lastTurnFrom = 0;
-  if (!outcome.error && input.resume && stoppedEarly(outcome, input.resume, maxSteps)) {
-    lastTurnFrom = outcome.steps;
-    // Both turns are in the session: their findings and their spend.
-    outcome = {
-      ...(await turn({ ...review, message: input.resume.message }, lastTurnFrom)),
-      resumed: true,
-    };
-  }
   if (input.resume) {
-    outcome = capped(outcome, outcome.steps - lastTurnFrom, input.resume, maxSteps);
+    const { doneTool, message } = input.resume;
+    const decide = (stepsBefore: number) =>
+      reviewTurnDecision(outcome, {
+        maxSteps,
+        stepsBefore,
+        done: outcome.toolCalls.includes(doneTool),
+      });
+    let decision = decide(0);
+    if (decision === "resume") {
+      // Both turns are in the session. Only the second counts toward its cap.
+      const stepsBefore = outcome.steps;
+      outcome = { ...(await turn({ ...review, message }, stepsBefore)), resumed: true };
+      decision = decide(stepsBefore);
+    }
+    if (decision === "step_cap") outcome.atStepCap = true;
   }
   const { wrapUp } = input;
   if (!wrapUp) return outcome;

@@ -1,5 +1,50 @@
 import { describe, expect, it } from "vitest";
-import { attemptRecord, attemptSummary, exploredBy, withoutSecrets } from "./attempt.js";
+import { emptyUsage } from "../agent/usage.js";
+import {
+  type AttemptOutcome,
+  attemptRecord,
+  attemptSummary,
+  exploredBy,
+  reviewTurnDecision,
+  withoutSecrets,
+} from "./attempt.js";
+
+describe("reviewTurnDecision", () => {
+  const silent: AttemptOutcome = {
+    steps: 2,
+    text: " \n",
+    toolCalls: [],
+    findings: [],
+    usage: emptyUsage(),
+  };
+  const limit = { maxSteps: 5, done: false };
+
+  it("resumes a silent review only once, with steps and context left", () => {
+    expect(reviewTurnDecision(silent, limit)).toBe("resume");
+    expect(reviewTurnDecision({ ...silent, resumed: true }, limit)).toBe("stop");
+    expect(reviewTurnDecision({ ...silent, text: "Reviewed." }, limit)).toBe("stop");
+    expect(reviewTurnDecision({ ...silent, atContextWindow: true }, limit)).toBe("stop");
+    expect(reviewTurnDecision({ ...silent, atStepCap: true }, limit)).toBe("step_cap");
+  });
+
+  it("counts only the steps charged to the runtime's limit", () => {
+    const resumed = { ...silent, steps: 5, resumed: true as const };
+    expect(reviewTurnDecision(resumed, limit)).toBe("step_cap");
+    const turn = { ...limit, stepsBefore: 2 };
+    expect(reviewTurnDecision(resumed, turn)).toBe("stop");
+    expect(reviewTurnDecision({ ...resumed, steps: 7 }, turn)).toBe("step_cap");
+  });
+
+  it("gives accepted completion and errors precedence over a spent limit", () => {
+    const last = { ...silent, steps: 5, toolCalls: ["task_done"] };
+    expect(reviewTurnDecision(last, { ...limit, done: true })).toBe("stop");
+    // A runtime may reject task_done sent with an invalid finding.
+    expect(reviewTurnDecision(last, limit)).toBe("step_cap");
+    const error = { message: "interrupted", retryable: true };
+    expect(reviewTurnDecision({ ...last, error }, limit)).toBe("stop");
+    expect(reviewTurnDecision({ ...silent, error }, limit)).toBe("stop");
+  });
+});
 
 describe("withoutSecrets", () => {
   it("replaces every secret wherever it appears, and nothing else", () => {

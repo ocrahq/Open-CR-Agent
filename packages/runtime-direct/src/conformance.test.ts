@@ -7,6 +7,7 @@ import {
 import { DirectRuntime } from "./runtime.js";
 
 runtimeConformance("DirectRuntime", {
+  stepCap: "attempt",
   runtime: (baseUrl, chain) =>
     new DirectRuntime({
       models: { standard: chain, light: chain },

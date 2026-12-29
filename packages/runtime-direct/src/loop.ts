@@ -9,6 +9,7 @@ import {
   type RateLimits,
   REVIEW_TOOLS,
   type ReviewContext,
+  reviewTurnDecision,
   type TaskAttempt,
   type ToolDefinition,
   type ToolUse,
@@ -172,16 +173,7 @@ class Conversation {
 
       // A completion's tools are only there to match a task's request.
       if (input.oneRequest) break;
-      if (response.calls.length === 0) {
-        const stoppedEarly = resume && !outcome.resumed && texts.join("").trim() === "";
-        if (stoppedEarly && outcome.steps < maxSteps) {
-          outcome.resumed = true;
-          dialogue.say(resume);
-          gauge.said(resume);
-          continue;
-        }
-        break;
-      }
+      if (response.calls.length === 0) break;
       // Together, as OpenCode runs a step's calls, so its searches share one
       // grep; each call is recorded as it starts, in the order given.
       const outputs = await Promise.all(
@@ -206,16 +198,27 @@ class Conversation {
       if (this.refusals.length > 0) outcome.refusedFindings = this.refusals.map((r) => r.fields);
       else delete outcome.refusedFindings;
       done =
-        outputs.some(({ call }) => call.name === REVIEW_TOOLS.taskDone) && refused.length === 0;
+        refused.length === 0 &&
+        outputs.some(
+          ({ call, refused }) => call.name === REVIEW_TOOLS.taskDone && refused === undefined,
+        );
       if (done) break;
     }
     outcome.text = texts.join("\n").trim();
-    const unfinished = !done && !outcome.error;
-    if (unfinished && outcome.steps >= maxSteps) outcome.atStepCap = true;
-    else delete outcome.atStepCap;
-    if (unfinished && windowFull) outcome.atContextWindow = true;
-    else delete outcome.atContextWindow;
-    return { ...snapshot(outcome), ...exploredBy(uses) };
+    // Limits describe this turn only. A later wrap-up starts with fresh
+    // limits but keeps the attempt's dialogue, usage and findings.
+    const result = snapshot(outcome);
+    // Keep rejected calls in the trace. A corrected finding alone cannot
+    // accept an earlier task_done. Only a fresh done call ends the review.
+    if (!done && result.toolCalls.includes(REVIEW_TOOLS.taskDone)) result.rejectedDone = true;
+    if (windowFull && !done && !outcome.error) result.atContextWindow = true;
+    const decision = reviewTurnDecision(result, { maxSteps, done });
+    if (decision === "resume" && resume && !input.oneRequest) {
+      outcome.resumed = true;
+      return this.turn({ text: resume }, offered, maxSteps, { headroom });
+    }
+    if (decision === "step_cap") result.atStepCap = true;
+    return { ...result, ...exploredBy(uses) };
   }
 
   // The first request would not fit: another model of the chain may hold it.

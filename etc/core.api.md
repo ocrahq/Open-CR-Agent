@@ -189,6 +189,8 @@ export interface AttemptOutcome {
     // (undocumented)
     refusedFindings?: string[];
     // (undocumented)
+    rejectedDone?: true;
+    // (undocumented)
     resumed?: true;
     // (undocumented)
     searched?: string[];
@@ -2214,6 +2216,13 @@ export interface ReviewTrace {
     // (undocumented)
     tasks: TraceTask[];
 }
+
+// @public (undocumented)
+export function reviewTurnDecision(outcome: AttemptOutcome, options: {
+    maxSteps: number;
+    done: boolean;
+    stepsBefore?: number;
+}): "resume" | "step_cap" | "stop";
 
 // @public (undocumented)
 export type RiskTier = z.infer<typeof riskTierSchema>;

@@ -226,6 +226,44 @@ describe("runLoop", () => {
     readDiff: () => undefined,
     searchCode: async () => [],
   };
+
+  it("resumes after a refused report, sharing the review limit but keeping wrap-up separate", async () => {
+    const server = await scriptedEndpoint([
+      {
+        toolCalls: [
+          { name: "report_finding", args: {} },
+          { name: "task_done", args: {} },
+        ],
+      },
+      { content: "" },
+      { toolCalls: [{ name: "read_file", args: { path: "src/a.ts" } }] },
+      { toolCalls: [{ name: "task_done", args: {} }] },
+    ]);
+    endpoints.push(server);
+    const attempt = await runLoop({
+      wire: openaiWire(),
+      endpoint: { baseUrl: server.url },
+      model: "m1",
+      price: { input: 1, output: 1 },
+      system: "system",
+      user: "user",
+      tools: reviewTools,
+      context: quiet,
+      maxSteps: 3,
+      resume: "Continue.",
+      wrapUp: { message: "Report.", tools: ["report_finding", "task_done"], steps: 2 },
+      timeoutMs: 10_000,
+      signal: new AbortController().signal,
+    });
+    expect(server.seen).toHaveLength(3);
+    expect(server.seen[2]?.messages.at(-1)?.content).toBe("Continue.");
+    expect(attempt).toMatchObject({ resumed: true, atStepCap: true, steps: 3 });
+    const wrapped = await attempt.wrapUp?.();
+    expect(wrapped).toMatchObject({ resumed: true, steps: 4, read: ["src/a.ts"] });
+    expect(wrapped?.atStepCap).toBeUndefined();
+    expect(attempt.atStepCap).toBe(true);
+  });
+
   const windowed = (url: string, user: string) =>
     runLoop({
       wire: openaiWire(),

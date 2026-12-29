@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { AgentEvent, AgentRuntime, AgentTaskSpec, ReviewContext } from "../contracts.js";
-import { MAX_AGENT_STEPS, WRAP_UP_MESSAGE } from "./attempt.js";
+import { MAX_AGENT_STEPS, RESUME_MESSAGE, WRAP_UP_MESSAGE } from "./attempt.js";
 import {
   type FakeEndpoint,
   type Reply,
@@ -26,6 +26,9 @@ export interface RuntimeFixture {
   // "local" declared at `baseUrl` (LOCAL_MODELS, LOCAL_KEY_ENV) and the key in
   // its environment.
   runtime(baseUrl: string, chain: readonly string[]): AgentRuntime;
+  // Current behavior after a silent stop. Unifying the two limits needs
+  // a decision and an evaluation of the effect on coverage (#569, ADR-0030).
+  stepCap: "attempt" | "turn";
   // How long one scenario may take; a runtime that starts a process needs more.
   timeoutMs?: number;
 }
@@ -78,6 +81,9 @@ export async function collect(events: AsyncIterable<AgentEvent>): Promise<AgentE
 
 const costOf = (events: readonly AgentEvent[]) =>
   events.reduce((sum, e) => sum + (e.type === "usage" ? e.costUsd : 0), 0);
+
+const attemptsOf = (events: readonly AgentEvent[]) =>
+  events.flatMap((e) => (e.type === "progress" && e.attempt ? [e.attempt] : []));
 
 export function runtimeConformance(name: string, fixture: RuntimeFixture): void {
   const timeout = fixture.timeoutMs ?? 10_000;
@@ -161,6 +167,53 @@ export function runtimeConformance(name: string, fixture: RuntimeFixture): void 
         );
         expect(events.at(-1)).toMatchObject({ type: "done", taskId: "t1", ended: "step_cap" });
         expect(endpoint.seen.length).toBeGreaterThanOrEqual(MAX_AGENT_STEPS);
+      },
+      timeout,
+    );
+
+    it.each([
+      { lastStep: "silent", turnEnding: "stopped_early" },
+      { lastStep: "reading", turnEnding: "done" },
+    ])(
+      "resumes once and accounts for both turns when the reviewer is $lastStep at the combined step limit",
+      async ({ lastStep, turnEnding }) => {
+        const read = { toolCalls: [{ name: "read_file", args: { path: FILE } }] };
+        const { endpoint, runtime } = await start([
+          { toolCalls: [{ name: "report_finding", args: FINDING }] },
+          { content: "" },
+          ...Array.from({ length: MAX_AGENT_STEPS - 3 }, () => read),
+          lastStep === "silent" ? { content: "" } : read,
+          { toolCalls: [{ name: "task_done", args: {} }] },
+        ]);
+        const events = await collect(
+          runtime.runTask(taskSpec(fakeContext()), new AbortController().signal),
+        );
+
+        // Direct has spent the attempt's steps. OpenCode still has two
+        // steps in the resumed turn and can finish if it kept reading.
+        const ended = fixture.stepCap === "attempt" ? "step_cap" : turnEnding;
+        const steps = MAX_AGENT_STEPS + 1;
+        expect(endpoint.seen).toHaveLength(steps);
+        expect(JSON.stringify(endpoint.seen[2]?.messages)).toContain(RESUME_MESSAGE);
+        const final = endpoint.seen.at(-1);
+        const resumes = final?.messages.filter((m) => JSON.stringify(m).includes(RESUME_MESSAGE));
+        expect(resumes).toHaveLength(1);
+        expect(JSON.stringify(final?.messages).includes(WRAP_UP_MESSAGE)).toBe(ended !== "done");
+        expect(final?.tools?.some((t) => t.function.name.endsWith("read_file"))).toBe(
+          ended === "done",
+        );
+        expect(events.filter((e) => e.type === "finding")).toEqual([
+          { type: "finding", taskId: "t1", finding: FINDING, model: "local/m1" },
+        ]);
+        expect(attemptsOf(events)).toMatchObject([
+          { ending: ended, steps, usage: { inputTokens: steps * 100, outputTokens: steps * 10 } },
+        ]);
+        expect(costOf(events)).toBeCloseTo(steps * (100 * 3e-6 + 10 * 15e-6), 10);
+        expect(events.at(-1)).toEqual({
+          type: "done",
+          taskId: "t1",
+          ...(ended === "done" ? {} : { ended, wrapUp: { findings: 0 } }),
+        });
       },
       timeout,
     );
@@ -253,10 +306,7 @@ export function runtimeConformance(name: string, fixture: RuntimeFixture): void 
         const events = await collect(
           runtime.runTask(taskSpec(fakeContext()), new AbortController().signal),
         );
-        const summaries = events.flatMap((e) =>
-          e.type === "progress" && e.attempt ? [e.attempt] : [],
-        );
-        expect(summaries).toEqual([
+        expect(attemptsOf(events)).toEqual([
           expect.objectContaining({
             model: "local/m1",
             read: [FILE],
