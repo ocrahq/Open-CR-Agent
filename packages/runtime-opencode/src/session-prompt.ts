@@ -13,8 +13,8 @@ import {
 import type { OpencodeClient } from "@opencode-ai/sdk/v2";
 import {
   parseSessionMessages,
-  readSession,
   type SessionMessage,
+  sessionReader,
   sessionSteps,
   sessionUsage,
 } from "./session-outcome.js";
@@ -132,7 +132,7 @@ export async function promptSession(
     session,
     sessionID: created.data.id,
     input,
-    reportTool,
+    read: sessionReader(reportTool, input.toolPrefix, activity.offlinePricing),
     signal,
     activity,
   };
@@ -170,7 +170,7 @@ interface OpenSession {
   session: SessionApi;
   sessionID: string;
   input: PromptInput;
-  reportTool: string;
+  read(data: unknown): AttemptOutcome;
   signal: AbortSignal;
   activity: ActivityOptions;
 }
@@ -178,13 +178,13 @@ interface OpenSession {
 // Sends one turn and returns what the whole session has come to, every
 // earlier turn included. stepsBefore: the session's steps when it starts.
 async function runTurn(
-  { session, sessionID, input, reportTool, signal, activity }: OpenSession,
+  opened: OpenSession,
   turn: Turn,
   stepsBefore: number,
 ): Promise<AttemptOutcome> {
+  const { session, sessionID, input, signal, activity, read } = opened;
   const stop = () => void session.abort({ sessionID }).catch(() => {});
-  const harvestOutcome = () =>
-    harvest(session, sessionID, reportTool, input.toolPrefix, activity.offlinePricing);
+  const harvestOutcome = () => harvest(opened);
   if (signal.aborted) {
     return {
       ...(await harvestOutcome()),
@@ -228,7 +228,7 @@ async function runTurn(
     }
     try {
       const messages = await session.messages({ sessionID }, { signal: attempt });
-      return readSession(messages.data, reportTool, input.toolPrefix, activity.offlinePricing);
+      return read(messages.data);
     } catch (error) {
       // The session finished; running it again on the next model would pay
       // twice. Keep what one more read gets, and do not retry.
@@ -364,24 +364,14 @@ function activitySignature(messages: readonly SessionMessage[]): string {
     .join("|");
 }
 
-async function harvest(
-  session: SessionApi,
-  sessionID: string,
-  reportTool: string,
-  toolPrefix?: string,
-  offlinePricing?: boolean,
-): Promise<AttemptOutcome> {
+async function harvest({ session, sessionID, read }: OpenSession): Promise<AttemptOutcome> {
   try {
     const messages = await session.messages(
       { sessionID },
       { signal: AbortSignal.timeout(HARVEST_TIMEOUT_MS) },
     );
-    return readSession(messages.data, reportTool, toolPrefix, offlinePricing);
+    return read(messages.data);
   } catch {
-    return emptyOutcome();
+    return read(undefined);
   }
-}
-
-function emptyOutcome(): AttemptOutcome {
-  return { findings: [], steps: 0, toolCalls: [], text: "", usage: emptyUsage() };
 }
