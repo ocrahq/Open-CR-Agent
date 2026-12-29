@@ -224,6 +224,8 @@ node packages/eval/dist/main.js verdict .ocra/eval/baseline .ocra/eval/change --
 
 ## 多次运行的趋势
 
+重新运行时，如果评分中断，目录里可能留下上次的分数。当 `run.json` 和 `summary.json` 中的运行 ID 或创建时间不一致，或摘要中出现未选中的用例时，`trend` 会跳过这次运行并提示原因。旧文件只核对已有字段。部分完成的运行和换用其他 judge 重新评分的结果仍可使用。
+
 ```bash
 node packages/eval/dist/main.js trend .ocra/eval
 node packages/eval/dist/main.js trend .ocra/eval --series main-smoke,change-smoke

@@ -185,6 +185,48 @@ describe("trend", () => {
     );
   });
 
+  it("omits a stale summary after a rerun while keeping partial and rescored runs", async () => {
+    const root = await mkdtemp(join(tmpdir(), "ocra-trend-"));
+    for (const stale of [false, true]) {
+      const runId = stale ? "nightly-2" : "nightly-1";
+      const dir = join(root, runId);
+      await writeRun(dir, {
+        runId,
+        createdAt: stale ? "2026-10-04T00:00:00Z" : "2026-10-05T00:00:00Z",
+        cases: { a: kase([!stale, !stale], 2, stale ? 0 : 2) },
+      });
+      // Scoring can change the judge. A partial run need not score every selected case.
+      const info = { runId, createdAt: "2026-10-05T00:00:00Z", judge: "original" };
+      await writeFile(join(dir, "run.json"), JSON.stringify({ version: 1, info, ids: ["a", "b"] }));
+    }
+    const out: string[] = [];
+    const err: string[] = [];
+    const code = await main(
+      ["trend", root],
+      { write: (s: string) => out.push(s) },
+      { write: (s: string) => err.push(s) },
+    );
+    expect(code).toBe(0);
+    expect(err.join("")).toContain(
+      "skipped nightly-2: summary.json and run.json disagree on createdAt",
+    );
+    expect(out.join("")).toContain("Golden recall: 100.0% (one run)");
+    expect(out.join("")).not.toContain("nightly-2");
+  });
+
+  it.each([
+    [{ info: { runId: "other" }, ids: ["a"] }, "disagree on runId"],
+    [{ ids: ["b"] }, "case a is missing from run.json"],
+    [{ version: 2, ids: ["a"] }, "run.json has format version 2"],
+  ] as const)("skips incompatible run metadata %j", async (manifest, reason) => {
+    const root = await mkdtemp(join(tmpdir(), "ocra-trend-"));
+    await writeRun(root, { runId: "nightly-1", cases: { a: kase([true, false], 1, 1) } });
+    await writeFile(join(root, "run.json"), JSON.stringify(manifest));
+    const { runs, notes } = await loadTrendRuns(root);
+    expect(runs).toEqual([]);
+    expect(notes[0]).toContain(reason);
+  });
+
   it("prints the trend as Markdown", async () => {
     const out: string[] = [];
     const err: string[] = [];

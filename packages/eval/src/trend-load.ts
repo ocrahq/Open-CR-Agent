@@ -34,6 +34,10 @@ const caseScoreSchema = z.object({
     }),
   ),
 });
+const runSchema = z.object({
+  info: z.object({ runId: z.string().optional(), createdAt: z.string().optional() }).optional(),
+  ids: z.array(z.string()).optional(),
+});
 const summarySchema = z.object({
   info: z.object({
     runId: z.string(),
@@ -98,11 +102,27 @@ async function loadRun(dir: string): Promise<TrendRun | string> {
   checkRunFile(join(dir, "summary.json"), data);
   const { info, summary } = summarySchema.parse(data);
   if (!summary.golden) return "not a golden run";
+  // A rerun writes run.json before scoring. If scoring stops, a previous
+  // summary may still be beside it. Rescoring preserves the run identity
+  // but may change the judge or the location of the golden cases.
+  const path = join(dir, "run.json");
+  const manifest: unknown = JSON.parse(await readFile(path, "utf8"));
+  checkRunFile(path, manifest);
+  const run = runSchema.parse(manifest);
+  for (const key of ["runId", "createdAt"] as const) {
+    const value = run.info?.[key];
+    if (value !== undefined && info[key] !== undefined && value !== info[key]) {
+      return `summary.json and run.json disagree on ${key}`;
+    }
+  }
+  // The budget may have stopped the run before it reviewed every case.
+  const selected = run.ids && new Set(run.ids);
   const cases = summary.golden.cases;
   const wrapUps: Record<string, WrapUps> = {};
   for (const id of Object.keys(cases ?? {})) {
     // Case ids become paths: the same rule as run.json's (score.ts).
     if (!/^[\w.@-]+$/.test(id) || id.startsWith(".")) throw new Error(`invalid case id "${id}"`);
+    if (selected && !selected.has(id)) return `summary.json case ${id} is missing from run.json`;
     const wrapUp = await readWrapUps(join(dir, "reports", `${id}.json`));
     if (wrapUp) wrapUps[id] = wrapUp;
   }
