@@ -59,6 +59,8 @@ describe("LocalGitAdapter.readFile at a commit", () => {
   it("reads them all through one git process", async () => {
     const { r, adapter } = committed();
     const trace = join(r.dir, "..", `${process.pid}-blobs.log`);
+    // Resolve the commit before tracing it; the count below is the reads'.
+    await adapter.getChangeRequest();
     process.env.GIT_TRACE = trace;
     await Promise.all(Object.keys(FILES).map((p) => adapter.readFile(p)));
     for (const p of Object.keys(FILES)) await adapter.readFile(p);

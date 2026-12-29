@@ -208,7 +208,7 @@ export class LocalGitAdapter implements VcsAdapter {
     }
 
     const head = await verifyCommit(root, target.commit);
-    const base = (await tryVerifyCommit(root, `${head}^`)) ?? (await emptyTree(root));
+    const base = await commitBase(root, head);
     const message = (await git(["log", "-1", "--format=%B", head], { cwd: root })).trim();
     const [title = "", ...body] = message.split("\n");
     return {
@@ -250,6 +250,42 @@ async function workspaceDiff(root: string, base: string): Promise<string> {
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+}
+
+// git applies the shallow file to revision resolution, so a commit at the
+// shallow cut-off looks like a root there even though its object names a
+// parent. Read the object itself before treating that as a root commit.
+async function commitBase(root: string, head: string): Promise<string> {
+  const parent = await tryVerifyCommit(root, `${head}^`);
+  if (parent !== undefined) return parent;
+  if ((await rawFirstParent(root, head)) === undefined) return emptyTree(root);
+  const short = head.slice(0, 7);
+  if (await isShallow(root)) {
+    throw new OcraError(
+      "VCS_GIT_FAILED",
+      `Cannot find the parent of commit ${short}: ${SHALLOW_HINT}`,
+    );
+  }
+  throw new OcraError(
+    "VCS_GIT_FAILED",
+    `Cannot find the parent of commit ${short} in this repository`,
+  );
+}
+
+// The first parent line is in the first hundred bytes of a commit object;
+// the cap only keeps an enormous commit message out of memory.
+const COMMIT_HEADER_BYTES = 4_096;
+
+async function rawFirstParent(root: string, commit: string): Promise<string | undefined> {
+  const object = await git(["cat-file", "commit", "--end-of-options", commit], {
+    cwd: root,
+    truncateAt: COMMIT_HEADER_BYTES,
+  });
+  const header = object.split("\n\n", 1)[0] ?? "";
+  return header
+    .split("\n")
+    .find((line) => line.startsWith("parent "))
+    ?.slice("parent ".length);
 }
 
 async function mergeBase(root: string, from: string, to: string): Promise<string> {
