@@ -54,6 +54,9 @@ export function baselineOf(ceiling) {
     }
     const key = `${r.instance} ${r.claim}`;
     if (Object.hasOwn(reaches, key)) throw new Error(`duplicate claim: ${key}`);
+    if (typeof r.reach !== "string" || !r.reach.trim()) {
+      throw new Error(`${key}: expected a nonempty reach for this required claim`);
+    }
     reaches[key] = r.reach;
   }
   const measured = Object.values(reaches);

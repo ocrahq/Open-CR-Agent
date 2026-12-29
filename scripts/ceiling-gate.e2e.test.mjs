@@ -120,9 +120,20 @@ it("requires all current golden cases and claims only when replacing the reposit
       reachable: 1,
       reaches: { "a one": "reachable" },
     });
+    // A missing reach counts as a row in memory but its key vanishes on JSON output.
+    const saved = readFileSync(baseline, "utf8");
+    const broken = JSON.parse(readFileSync(file, "utf8"));
+    delete broken.reaches[0].reach;
+    broken.summary.byReach.reachable = 0;
+    writeFileSync(file, JSON.stringify(broken));
+    const missing = write();
+    expect(missing.status).toBe(2);
+    expect(missing.stderr).toContain("a one");
+    expect(readFileSync(baseline, "utf8")).toBe(saved);
+
     // Without classified, replacing either zero-claim case leaves the
     // same counts and rows. Even an identical output cannot prove coverage.
-    const saved = readFileSync(baseline, "utf8");
+    save(["forbid", "a", "clean"]);
     const legacy = JSON.parse(readFileSync(file, "utf8"));
     delete legacy.classified;
     writeFileSync(file, JSON.stringify(legacy));

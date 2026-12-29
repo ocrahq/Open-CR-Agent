@@ -66,6 +66,22 @@ describe("ceiling gate", () => {
     );
   });
 
+  it.each(["null", "false", "0", "{}", '""', '"  \\t"'])(
+    "rejects an invalid required reach %s",
+    (raw) => {
+      const report = ceiling([{ instance: "a", claim: "one", reach: JSON.parse(raw) }]);
+      expect(() => baselineOf(report)).toThrow(/a one.*reach/);
+    },
+  );
+
+  it("keeps new reach names and ignores optional rows", () => {
+    const report = ceiling([
+      { instance: "a", claim: "one", reach: "future_category" },
+      { instance: "a", claim: "extra", optional: true, reach: "" },
+    ]);
+    expect(baselineOf(report).reaches).toEqual({ "a one": "future_category" });
+  });
+
   it("refuses unclassified cases even when the classified ones match the baseline", () => {
     const partial = {
       ...ceiling([{ instance: "a", claim: "stray-entry", reach: "reachable" }]),
