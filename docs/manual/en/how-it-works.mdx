@@ -127,6 +127,7 @@ Whole lines are matched first. Part of a line counts only when it is at least 12
 
 When a model returns JSON surrounded by bracketed prose, ocra looks for the longest complete object or array. It reuses bracket matches even if the surrounding text is incomplete.
 
+- If OpenCode cannot read any assistant messages after a continuation or wrap-up, ocra keeps the findings and usage from the last readable turn. Work done since that turn may be missing.
 - A per-task and a whole-run timeout, enforced even if a model stops responding. A task with no progress for five minutes (no new step, text or tool call) is stopped earlier and handed to the next model in the chain.
 - A failed task never fails the run; its files are reported as `failed`.
 - Model failback chains per tier, with a circuit breaker per model (open after repeated failures, half-open probe after a cooldown).

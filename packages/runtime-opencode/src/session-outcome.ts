@@ -62,17 +62,25 @@ export function parseSessionMessages(data: unknown): {
   return { messages, unread };
 }
 
-// The attempt as the session's messages tell it, with the count of those
-// that could not be read.
-export function readSession(
-  data: unknown,
+// Each read covers the whole session, including earlier turns. A failed
+// resume or wrap-up may leave no readable assistant messages. Keep the
+// last snapshot in that case, and replace it on a successful read so
+// findings and usage are never counted twice.
+export function sessionReader(
   reportTool: string,
   toolPrefix = "",
   offlinePricing = false,
-): AttemptOutcome {
-  const { messages, unread } = parseSessionMessages(data);
-  const outcome = summarizeSession(messages, reportTool, toolPrefix, offlinePricing);
-  return unread > 0 ? { ...outcome, unreadMessages: unread } : outcome;
+): (data: unknown) => AttemptOutcome {
+  let latest: AttemptOutcome | undefined;
+  return (data) => {
+    const { messages, unread } = parseSessionMessages(data);
+    if (!latest || messages.some((m) => m.info.role === "assistant")) {
+      latest = summarizeSession(messages, reportTool, toolPrefix, offlinePricing);
+    }
+    if (unread > 0) latest.unreadMessages = unread;
+    // Turn-specific flags such as atStepCap belong to the caller.
+    return { ...latest };
+  };
 }
 
 // Model requests the session made, one per agent step.
