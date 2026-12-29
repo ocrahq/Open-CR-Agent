@@ -16,6 +16,8 @@ const request = (over: Record<string, unknown>) => ({
   description: null,
   web_url: "https://gitlab.example.com/g/p/-/merge_requests/4",
   source_branch: "feat/a",
+  source_project_id: 10,
+  target_project_id: 10,
   target_branch: "main",
   ...over,
 });
@@ -42,6 +44,18 @@ function gitlab(listed: unknown[]) {
 }
 
 describe("gitlabStackHost", () => {
+  it("ignores a fork merge request with the same source branch", async () => {
+    const fork = request({ iid: 9, source_project_id: 11 });
+    for (const [listed, expected] of [
+      [[fork, request({})], 4],
+      [[fork], undefined],
+    ] as const) {
+      const { options } = gitlab([...listed]);
+      const host = await gitlabStackHost(options, () => {});
+      expect((await host.find("feat/a"))?.number).toBe(expected);
+    }
+  });
+
   it("finds the open merge request from a branch before a merged one", async () => {
     const { calls, options } = gitlab([request({ iid: 2, state: "merged" }), request({})]);
     const found = await (await gitlabStackHost(options, () => {})).find("feat/a");

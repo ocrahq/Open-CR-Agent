@@ -11,6 +11,8 @@ const mergeRequestSchema = z.object({
   web_url: z.string(),
   source_branch: z.string(),
   sha: z.string().nullish(),
+  source_project_id: z.number().nullable(),
+  target_project_id: z.number(),
   target_branch: z.string(),
 });
 
@@ -40,7 +42,9 @@ export async function gitlabStackHost(
       const requests = z
         .array(mergeRequestSchema)
         .parse(await api.request("GET", `/merge_requests?${query}`));
-      return pickStacked(requests.map(stacked));
+      return pickStacked(
+        requests.filter((mr) => mr.source_project_id === mr.target_project_id).map(stacked),
+      );
     },
     async open({ head, base, title, body, draft }) {
       return stacked(
