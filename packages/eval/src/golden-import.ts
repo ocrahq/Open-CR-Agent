@@ -5,6 +5,7 @@ import { isOutOfScope, type ReferenceReach } from "./ceiling.js";
 import { type DatasetRecord, prInstance, toReference } from "./dataset.js";
 import {
   type GoldenCase,
+  MAX_CASE_ID_LENGTH,
   MAX_OPTIONAL_CLAIMS,
   MAX_REQUIRED_CLAIMS,
   parseCandidate,
@@ -48,6 +49,8 @@ interface LeftOut {
 }
 
 export interface ImportCandidate {
+  // Assigned before sampling so the case and its forbid seeds always agree.
+  caseId: string;
   // References are the issues, in their order, so a classification of the
   // instance lines up with them.
   instance: Instance;
@@ -98,13 +101,17 @@ export function importCandidates(
     byPr.set(record.pr_url, pr);
   }
   const candidates: ImportCandidate[] = [];
+  const caseIds = new Set<string>();
   for (const { first, inScope: all, incorrect } of byPr.values()) {
     if (first.pr_change_line_count > options.maxChangeLines) continue;
     if (options.exclude.has(first.pr_target_commit)) continue;
     const placed = (i: AacrIssue) => i.record.side === "right" && lineRange(i.record) !== null;
     const issues = all.filter(placed);
-    if (issues.length === 0) continue;
+    const firstIssue = issues[0];
+    if (!firstIssue) continue;
     const instance = prInstance(first);
+    const caseId = candidateId(instance, firstIssue.row, caseIds);
+    caseIds.add(caseId);
     instance.references = issues.map((i) => toReference(i.record));
     const leftOut = all
       .filter((i) => !placed(i))
@@ -113,9 +120,22 @@ export function importCandidates(
         path: i.record.path,
         reason: i.record.side === "right" ? "without lines" : "on removed lines",
       }));
-    candidates.push({ instance, issues, leftOut, incorrect });
+    candidates.push({ caseId, instance, issues, leftOut, incorrect });
   }
   return candidates.sort((a, b) => compareText(a.instance.id, b.instance.id));
+}
+
+// AACR groups by PR URL. Different PRs can share a head, or just the
+// repository slug and seven-digit prefix. Keep the first short name and
+// distinguish later ones by a dataset row unique to that PR. A plain id
+// always ends in a hexadecimal commit prefix, never in a row tag.
+function candidateId(instance: Instance, row: number, used: ReadonlySet<string>): string {
+  const prefix = `aacr-${slug(instance.repo.split("/")[1] ?? instance.repo)}`;
+  const head = instance.headCommit.slice(0, 7);
+  const withSuffix = (suffix: string) =>
+    `${prefix.slice(0, MAX_CASE_ID_LENGTH - suffix.length)}${suffix}`;
+  const id = withSuffix(`-${head}`);
+  return used.has(id) ? withSuffix(`-${head}-row${row}`) : id;
 }
 
 // A case requires at most three claims (ADR-0036 point 7): the first three
@@ -263,9 +283,8 @@ export function toGoldenCase(candidate: ImportCandidate, facts: CandidateFacts):
   const { instance, issues } = candidate;
   const required = requiredRows(issues);
   const rows = issues.map((i) => i.row).join(", ");
-  const name = instance.repo.split("/")[1] ?? instance.repo;
   const data = {
-    id: `aacr-${slug(name)}-${instance.headCommit.slice(0, 7)}`,
+    id: candidate.caseId,
     repo: instance.repo,
     base: facts.base,
     head: instance.headCommit,

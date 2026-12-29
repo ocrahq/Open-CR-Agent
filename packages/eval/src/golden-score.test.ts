@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { OutputFinding } from "@open-cr-agent/core";
@@ -276,6 +276,27 @@ describe("rescoring", () => {
     models: {},
     judge: "mock",
   };
+
+  it.each([
+    { ids: ["login", "login"], reason: "duplicate id" },
+    { ids: ["retired"], reason: "not in the dataset" },
+  ])("leaves the summary alone for a stale selection: $reason", async ({ ids, reason }) => {
+    const dir = await mkdtemp(join(tmpdir(), "ocra-rescore-"));
+    const cases = join(dir, "cases");
+    await mkdir(cases);
+    await writeFile(
+      join(cases, "login.json"),
+      JSON.stringify({ ...base, id: "login", expect: [expectLogin] }),
+    );
+    const saved = { ...info, selection: { dataset: "golden", goldenDir: cases } };
+    await writeFile(join(dir, "run.json"), JSON.stringify({ info: saved, ids }));
+    await writeFile(join(dir, "summary.json"), "previous summary");
+    let text = "";
+    const out = { write: (chunk: string) => (text += chunk) };
+    expect(await main(["score", dir, "--mock-judge"], out, out)).toBe(2);
+    expect(text).toContain(reason);
+    expect(await readFile(join(dir, "summary.json"), "utf8")).toBe("previous summary");
+  });
 
   it("refuses a run.json whose ids would leave the run directory", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ocra-rescore-"));

@@ -42,6 +42,8 @@ node packages/eval/dist/main.js score .ocra/eval/baseline                       
 | `--mock-judge` | 离线的词重叠判定，只用来检查流程是否跑通（结果不可比） |
 | `--dry-run` | 列出这次运行会审查的 PR、审查次数（PR 数 × 重复次数）、花费上限（`--pr-max-cost-usd` 乘以审查次数，不超过 `--max-cost-usd`）以及环境变量里的模型和判定模型，然后停下：不审查、不调用判定模型、不写任何文件 |
 
+用 `list` 查看 `--ids` 可选的 ID。若多个 AACR-Bench PR 对应同一个结果文件名，每个 ID 都会加上稳定的后缀。原来的短 ID 无法区分它们，请换一个 `--label` 重新运行这些 PR。如果 `run.json` 里有重复的 ID，或数据集中已找不到某个 ID，`score` 会停止。重新评分时，请先恢复该次运行使用的用例文件。
+
 供应商因为钱或额度用尽而拒绝时（Anthropic 的 "credit balance is too low" 或花费上限、OpenAI 的余额用尽、免费档的每日上限），运行不再开始新的 PR，在日志里写出供应商的原话，把剩下的标为 `skipped_quota`；余额或额度恢复后重新运行同一条命令即可接着跑。限流或供应商容量不足（HTTP 429 或 529）若在 ocra 自己的等待之后仍未解除，只让丢了任务的那个 PR 失败：运行继续下一个 PR，`--retry-failed` 会重新审查失败的那个。
 
 每个 PR 的结果（`instances/<id>.json`）在 `cutShortBy` 里写明审查被什么截断：`spend_cap`（`--pr-max-cost-usd`）、`timeout`（PR 的超时，或 ocra 的运行、任务超时）、`rate_limit` 或 `quota`。被花费上限或 ocra 的超时截断、或有任务用完步数上限的审查照常计分，和用户实际拿到的一样；汇总里的 "Cut short" 一行给出不完整（退出码 3）的已审查 PR 所占比例，以及其中任务停在步数上限、花费上限或超时的比例。被 `--timeout-minutes` 停下的 PR 算失败，不计分。
@@ -85,6 +87,8 @@ node packages/eval/dist/main.js golden-import --from aacr --limit 50   # 免费
 
 - `summary.md`：按语言和类别（人写与模型写的断言分开）、作者、许可证和略去原因的计数，以及核查顺序（有由人写的必需断言的用例在前）。
 - `forbid-seeds.json`：已导入拉取请求上被 AACR-Bench 标为错误（label 0）的评论，含用例、行号、文件、侧、行范围、类别和作者，供核查后转为 `forbid` 范围。它们不进入任何用例。
+
+不同拉取请求的 URL 如果生成了同一个用例 ID，按数据集顺序排在第一位的候选保留原 ID。其余候选会加上 `-row42` 这样的后缀，数字取自该拉取请求在评审范围内、位于新版代码且有行号的第一条评论在数据集中的行号。导入器在抽样前分配 ID，因此更换 `--seed` 后，用例文件、摘要和 `forbid` 候选仍对应同一个拉取请求。
 
 候选只是复述评审评论，不是已确认的缺陷，而且 AACR-Bench 的评论大多由 AI 模型写成（见其 `is_ai_comment` 字段）：每条断言的 `origin` 和 `producer` 写明评论出自谁（`human-review` 与 `human`，或 `ai-reference-vetted` 与模型名），模型写的评论，以及由人写但排在前三条之后的评论，在核查把它改为必需之前都是可选的。`source.ref` 写明数据集行号、许可证是如何读出的，并注明未经人工核对；`source.date` 是 head 提交的日期；每个 `minSeverity` 都是 `suggestion`，没有 `forbid`。`source.licence` 取自仓库在 `head` 处根目录的文件（`LICENSE`、`COPYING` 等许可证文本，以及 `package.json`、`composer.json`、`Cargo.toml` 或 `pyproject.toml` 的 license 字段），前提是它们一致指向允许清单上的同一个许可证。其他情况一律保留 `NOASSERTION`，带着它的用例无法加载：没有许可证文件、无法识别的文本、多个许可证可选、未写明 `-only` 或 `-or-later` 的 GNU 文本，或不在允许清单上的许可证（名称写在 `source.ref` 中）。请按 `evals/golden/README.md` 对照 `head` 处的代码核对用例，设置严重级别，补充 `forbid` 范围，确认许可证，重新命名，再移入 `evals/golden/`。
 
@@ -173,6 +177,8 @@ node packages/eval/dist/main.js run --dataset golden --tier smoke --label baseli
 ```
 
 `--repeat k` 把选中的 PR 依次审查 `k` 遍，放在 `r1/` … `rk/`，每一遍都是有自己 `summary.md` 的普通运行；用同一个名称再次运行会接着跑。`--max-cost-usd` 约束所有遍的总花费：每一遍拿到前面剩下的额度。运行目录里的 `repeats.json` 和 `summary.md` 列出精确率和召回率（包括黄金集的）每一遍的值、均值和均值的 95% 置信区间。`ocra-eval score <run-dir>` 重新评分每一遍；黄金集的问题按遍标注（`ocra-eval adjudicate <run-dir>/r1`）。
+
+`score` 按 `repeats.json` 中的名称和顺序处理各次运行。它先检查所有列出的用例选择和已保存的结果，再开始评分。每个运行名称只能出现一次，声明的次数应与列表长度一致。文件中的结果必须属于文件名指定的用例。尚未审查的用例可以没有结果文件。
 
 区间是 Student t 区间：均值 ± t(0.975, k−1) · s / √k，s 是 k 遍数值的标准差，假定大致服从正态分布。三遍时 t 为 4.3，除非各遍结果接近，否则区间很宽。每一边至少跑三遍。
 

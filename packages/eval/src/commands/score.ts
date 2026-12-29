@@ -1,11 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { z } from "zod";
-import type { SavedSummary } from "../compare.js";
 import type { Instance } from "../instance.js";
-import { createJudge, type JudgeSetup } from "../judges.js";
-import { type Repetition, readRepeats, repetitionDir } from "../repeat.js";
-import { runInfoSchema } from "../report.js";
+import { createJudge } from "../judges.js";
+import { type Repetition, readRepeats } from "../repeat.js";
+import { type RunInfo, runInfoSchema } from "../report.js";
 import { type InstanceResult, readResult } from "../results.js";
 import { checkRunFile, RUN_FILES_VERSION } from "../run-files.js";
 import { dataset, loadInstances, type Output, parse } from "./options.js";
@@ -22,18 +21,29 @@ export async function rescore(
   if (!runDir) throw new Error("score needs a run directory");
   const judge = createJudge(values["mock-judge"] === true, env);
   const repeats = await readRepeats(runDir);
+  const score = (input: ScoreInput) =>
+    writeSummary(
+      input.dir,
+      { ...input.info, judge: judge.description },
+      input.instances,
+      input.results,
+      judge,
+      runDir,
+    );
   if (!repeats) {
-    const { markdown } = await rescoreOne(runDir, runDir, values["golden-dir"], judge);
+    const { markdown } = await score(await readScoreInput(runDir, values["golden-dir"]));
     out.write(`${markdown}\nWritten to ${runDir}\n`);
     return 0;
   }
+  // Check every saved selection and result before judging or replacing
+  // summaries. A stale case in r2 must not leave r1 scored on its own.
+  const pending = [];
+  for (const name of repeats.runs) {
+    pending.push({ name, input: await readScoreInput(join(runDir, name), values["golden-dir"]) });
+  }
   const runs: Repetition[] = [];
-  for (const [n] of repeats.runs.entries()) {
-    const dir = repetitionDir(runDir, n + 1);
-    runs.push({
-      name: `r${n + 1}`,
-      saved: (await rescoreOne(dir, runDir, values["golden-dir"], judge)).saved,
-    });
+  for (const { name, input } of pending) {
+    runs.push({ name, saved: (await score(input)).saved });
   }
   return writeRepeats(runDir, basename(resolve(runDir)), runs, out);
 }
@@ -45,12 +55,17 @@ const savedRunSchema = z.strictObject({
   ids: z.array(z.string()),
 });
 
-async function rescoreOne(
+interface ScoreInput {
+  dir: string;
+  info: RunInfo;
+  instances: Instance[];
+  results: InstanceResult[];
+}
+
+async function readScoreInput(
   runDir: string,
-  cacheDir: string,
   goldenDirFlag: string | undefined,
-  judge: JudgeSetup,
-): Promise<{ markdown: string; saved: SavedSummary }> {
+): Promise<ScoreInput> {
   const path = join(runDir, "run.json");
   const data: unknown = JSON.parse(await readFile(path, "utf8"));
   checkRunFile(path, data);
@@ -58,6 +73,11 @@ async function rescoreOne(
   // run.json is a file on disk like any other: its ids become paths below.
   const bad = saved.ids.find((id) => !/^[\w.@-]+$/.test(id) || id.startsWith("."));
   if (bad !== undefined) throw new Error(`run.json lists an invalid id "${bad}"`);
+  if (new Set(saved.ids).size !== saved.ids.length) {
+    throw new Error(
+      `${path} lists a duplicate id. Select distinct ids with ocra-eval list and run under a new label.`,
+    );
+  }
   const savedDir = saved.info.selection.goldenDir;
   const goldenDir = goldenDirFlag
     ? resolve(goldenDirFlag)
@@ -71,26 +91,35 @@ async function rescoreOne(
       "golden-dir": goldenDir,
     },
   );
-  const instances = saved.ids
-    .map((id) => all.find((i) => i.id === id))
-    .filter((i): i is Instance => !!i);
+  const byId = new Map(all.map((instance) => [instance.id, instance]));
+  const instances = saved.ids.map((id) => {
+    const instance = byId.get(id);
+    if (!instance) {
+      throw new Error(
+        `${path} lists "${id}", which is not in the dataset. Restore the original cases or select current ids with ocra-eval list and run under a new label.`,
+      );
+    }
+    return instance;
+  });
   const results: InstanceResult[] = [];
   for (const id of saved.ids) {
     // A PR the run never reached has no result.
-    const result = await readResult(join(runDir, "instances", `${id}.json`));
-    if (result) results.push(result);
+    const resultPath = join(runDir, "instances", `${id}.json`);
+    const result = await readResult(resultPath);
+    if (!result) continue;
+    if (result.id !== id) {
+      throw new Error(`${resultPath} holds the result for "${result.id}", expected "${id}"`);
+    }
+    results.push(result);
   }
-  return writeSummary(
-    runDir,
-    {
+  return {
+    dir: runDir,
+    info: {
       ...saved.info,
       // adjudicate writes labels where the cases were read from.
       selection: { ...saved.info.selection, ...(goldenDir ? { goldenDir } : {}) },
-      judge: judge.description,
     },
     instances,
     results,
-    judge,
-    cacheDir,
-  );
+  };
 }

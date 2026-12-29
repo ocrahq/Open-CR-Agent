@@ -94,6 +94,57 @@ describe("ocra-eval golden-import", () => {
     expect(golden.rationale).toContain("forbid-seeds.json lists 1 comment(s)");
   });
 
+  it("keeps each PR and its forbid seeds when short case names collide", async () => {
+    const head = `abc1234${"a".repeat(33)}`;
+    const rows = parseRecords(
+      [
+        record(11, { pr_target_commit: head }),
+        record(12, { pr_target_commit: head, ...model() }),
+        record(13, {
+          pr_url: "https://github.com/other/api/pull/11",
+          pr_target_commit: `abc1234${"b".repeat(33)}`,
+        }),
+        record(14),
+      ].flatMap((row) => [row, { ...row, label: 0 }]),
+    );
+    const { out, stdout } = await run(["--seed", "7"], depsFor(rows));
+    const cases = readdirSync(out).filter((f) => f.startsWith("aacr-"));
+    expect(cases).toHaveLength(4);
+    expect(cases).toContain("aacr-api-0000014.json");
+    expect(stdout).toContain("on 4 of these pull requests");
+    const { seeds } = JSON.parse(readFileSync(join(out, "forbid-seeds.json"), "utf8"));
+    expect(seeds).toHaveLength(4);
+    for (const { case: id, row } of seeds) {
+      const file = `${id}.json`;
+      const c = parseCandidate(JSON.parse(readFileSync(join(out, file), "utf8")), file);
+      expect(c.id).toBe(id);
+      expect(c.source.ref).toContain(`${rows[row]?.pr_url};`);
+      expect(c.expect.map((e) => e.id)).toEqual([`row-${row - 1}`]);
+      expect(stdout).toContain(`| ${id} |`);
+    }
+    const again = await run(["--seed", "100000"], depsFor(rows));
+    expect(files(again.out)["forbid-seeds.json"]).toBe(files(out)["forbid-seeds.json"]);
+  });
+
+  it.each(["aacr-api-0000011.json", "forbid-seeds.json"])(
+    "does not overwrite %s created while selecting PRs",
+    async (name) => {
+      const out = tmp();
+      const path = join(out, name);
+      const argv = ["--from", "aacr", "--out", out, "--golden-dir", tmp()];
+      const records = async () => {
+        writeFileSync(path, "existing");
+        return parseRecords([record(11)]);
+      };
+      await expect(
+        goldenImport(argv, buffer(), buffer(), { ...deps, records }),
+      ).rejects.toMatchObject({
+        code: "EEXIST",
+      });
+      expect(readFileSync(path, "utf8")).toBe("existing");
+    },
+  );
+
   it("writes the same bytes twice from the same dataset and seed", async () => {
     const rows = parseRecords([
       ...fixture.map((r) => ({ ...r })),
