@@ -40,7 +40,7 @@ node packages/eval/dist/main.js score .ocra/eval/baseline                       
 | `--model-seed` | 透传给 `ocra review --seed`；默认 `1`（`--seed` 是抽样用的） |
 | `--repeat <k>` | 把选中的 PR 审查 `k` 遍，报告精确率和召回率的均值与 95% 置信区间；见[重复运行](#重复运行) |
 | `--mock-judge` | 离线的词重叠判定，只用来检查流程是否跑通（结果不可比） |
-| `--dry-run` | 列出这次运行会审查的 PR、审查次数（PR 数 × 重复次数）、花费上限（`--pr-max-cost-usd` 乘以审查次数，不超过 `--max-cost-usd`）以及环境变量里的模型和判定模型，然后停下：不审查、不调用判定模型、不写任何文件 |
+| `--dry-run` | 预览选中的 PR、重复次数、费用上限及模型名，不执行审查或调用判定模型。数据集会先加载，AACR-Bench 可能下载并缓存文件。该步骤不会验证审查员设置或模型服务配置。 |
 
 供应商因为钱或额度用尽而拒绝时（Anthropic 的 "credit balance is too low" 或花费上限、OpenAI 的余额用尽、免费档的每日上限），运行不再开始新的 PR，在日志里写出供应商的原话，把剩下的标为 `skipped_quota`；余额或额度恢复后重新运行同一条命令即可接着跑。限流或供应商容量不足（HTTP 429 或 529）若在 ocra 自己的等待之后仍未解除，只让丢了任务的那个 PR 失败：运行继续下一个 PR，`--retry-failed` 会重新审查失败的那个。
 

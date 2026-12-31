@@ -40,7 +40,7 @@ node packages/eval/dist/main.js score .ocra/eval/baseline                       
 | `--model-seed` | Passed to `ocra review --seed`; default `1` (`--seed` is the selection's) |
 | `--repeat <k>` | Review the selection `k` times and report the mean and a 95% confidence interval of precision and recall; see [Repeated runs](#repeated-runs) |
 | `--mock-judge` | Offline word-overlap judge for pipeline checks (not comparable) |
-| `--dry-run` | Print the PRs the run would review, the number of reviews (PRs × repeats), the spend bound (`--pr-max-cost-usd` times the reviews, under `--max-cost-usd`) and the models and judge from the environment, then stop: no review, no judge, nothing written |
+| `--dry-run` | Preview the selection, repeat count, spend bound and model names without running reviews or a judge. Dataset loading happens first. AACR-Bench can download and cache its file. Reviewer setup and provider settings are not validated. |
 
 When the provider refuses for money or a spent quota (Anthropic's "credit balance is too low" or a spend limit, OpenAI's spent credit, a free tier's daily limit), the run stops starting PRs, logs the provider's answer, and marks the rest `skipped_quota`; rerun the same command once the credit or quota is back to resume. A rate limit, or a provider out of capacity (HTTP 429 or 529), that outlasts ocra's own waits fails only the PR that lost tasks to it: the run goes on with the next PR, and `--retry-failed` reviews the failed one again.
 

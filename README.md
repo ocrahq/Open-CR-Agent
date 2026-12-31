@@ -273,9 +273,9 @@ Assume the reviewed code is hostile; ocra does.
 
 ## Quality and evaluation
 
-Only measured numbers are published, with their limits. Today: one run on 8 golden cases (16 expected issues) on Gemini and two runs of the 10-case smoke tier on a free OpenRouter model, recall the weak point in all. Two identical runs on ten benchmark pull requests differ by 20 points of precision, so prompts stay frozen until the sample can decide changes. [Measured quality](docs/manual/en/quality.mdx).
+The current golden set has 65 cases and 57 required issues. The [published results](docs/manual/en/quality.mdx) used earlier cases and labels. The September 2026 reference run found 7 of 16 issues in eight changes. We have no comparable score for the current full tier. See the [frozen comparison plan](docs/evaluation/2027-01-v1.md) for the controls and offline inventory check.
 
-`ocra-eval` replays [AACR-Bench](https://github.com/alibaba/aacr-bench) (200 real pull requests, 1,505 expert-verified comments) and ocra's golden set, reporting precision, recall, F1, cost and latency; `--repeat k` adds 95% confidence intervals, `compare` calls a change better only when they separate, and `noise` measures a setup's run-to-run noise (an A/A check) and the smallest margin the merge verdict can use on it. [Evaluation guide](docs/manual/en/evaluation.mdx).
+`ocra-eval` replays [AACR-Bench](https://github.com/alibaba/aacr-bench) and ocra's golden set. It reports precision, recall, F1, cost and latency. Use `--repeat k` for 95% confidence intervals, `compare` to test differences between repeated runs and `noise` to measure variation within a setup. [Evaluation guide](docs/manual/en/evaluation.mdx).
 
 ## Where it is going
 
