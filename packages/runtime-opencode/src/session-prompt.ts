@@ -227,7 +227,12 @@ async function runTurn(
       };
     }
     try {
-      const messages = await session.messages({ sessionID }, { signal: attempt });
+      // The SDK returns HTTP and transport failures as values by default.
+      // A failed final read must never prompt the same session again.
+      const messages = await session.messages(
+        { sessionID },
+        { signal: attempt, throwOnError: true },
+      );
       return readSession(messages.data, reportTool, input.toolPrefix, activity.offlinePricing);
     } catch (error) {
       // The session finished; running it again on the next model would pay
