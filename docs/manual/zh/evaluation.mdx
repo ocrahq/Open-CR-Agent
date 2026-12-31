@@ -40,7 +40,7 @@ node packages/eval/dist/main.js score .ocra/eval/baseline                       
 | `--model-seed` | 透传给 `ocra review --seed`；默认 `1`（`--seed` 是抽样用的） |
 | `--repeat <k>` | 把选中的 PR 审查 `k` 遍，报告精确率和召回率的均值与 95% 置信区间；见[重复运行](#重复运行) |
 | `--mock-judge` | 离线的词重叠判定，只用来检查流程是否跑通（结果不可比） |
-| `--dry-run` | 列出这次运行会审查的 PR、审查次数（PR 数 × 重复次数）、花费上限（`--pr-max-cost-usd` 乘以审查次数，不超过 `--max-cost-usd`）以及环境变量里的模型和判定模型，然后停下：不审查、不调用判定模型、不写任何文件 |
+| `--dry-run` | 预览选中的 PR、重复次数、费用上限及模型名，不执行审查或调用判定模型。数据集会先加载，AACR-Bench 可能下载并缓存文件。该步骤不会验证审查员设置或模型服务配置。 |
 
 供应商因为钱或额度用尽而拒绝时（Anthropic 的 "credit balance is too low" 或花费上限、OpenAI 的余额用尽、免费档的每日上限），运行不再开始新的 PR，在日志里写出供应商的原话，把剩下的标为 `skipped_quota`；余额或额度恢复后重新运行同一条命令即可接着跑。限流或供应商容量不足（HTTP 429 或 529）若在 ocra 自己的等待之后仍未解除，只让丢了任务的那个 PR 失败：运行继续下一个 PR，`--retry-failed` 会重新审查失败的那个。
 
@@ -183,7 +183,7 @@ node packages/eval/dist/main.js compare .ocra/eval/baseline-a .ocra/eval/change 
 node packages/eval/dist/main.js compare .ocra/eval/baseline .ocra/eval/change      # 两次重复运行
 ```
 
-逐项列出两次运行的指标和差值。两边都是重复运行时，精确率和召回率用两样本 t 检验比较（合并标准差，双侧，α = 0.05）：只有差值显著才判为 `better` 或 `worse`，并列出两边的 95% 区间和均值。否则结论写作 `no change within noise (detectable ≥ X)`，X 是这些运行五次里能测出四次的最小真实差值（功效 0.8）：(t(0.975, df) + t(0.8, df)) · s_pooled · √(1/k₁ + 1/k₂)。所以 “no change” 是“没有大于 X 的变化”，不是“完全相同”：smoke 层级上每边三遍，能测出约 10 个百分点的召回率差异，即 18 个预期问题里的 2 个。多跑几遍或预期问题更多，X 就更小。
+逐项列出两次运行的指标和差值。两边都是重复运行时，精确率和召回率用两样本 t 检验比较（合并标准差，双侧，α = 0.05）：只有差值显著才判为 `better` 或 `worse`，并列出两边的 95% 区间和均值。否则结论写作 `no change within noise (detectable ≥ X)`，X 是这些运行五次里能测出四次的最小真实差值（功效 0.8）：(t(0.975, df) + t(0.8, df)) · s_pooled · √(1/k₁ + 1/k₂)。`no change within noise` 仍可能包含较小的变化。请以本次比较输出的 X 为准，它取决于实测波动和重复次数。当前 smoke 层级的必需问题数量与[已发布的测量结果](./quality)不同。
 
 用同一套用例和标注评分的黄金集运行还有一节配对比较：对所有运行都审查过的用例中的每条必需断言（按 id 配对），列出两边找到它的运行比例，列出比例不同的那些，再做符号检验（找到得更多、更少的各有几个，以及双侧精确二项 p 值；低于 0.05 判为 `better` 或 `worse`）。它用上每个问题的每一遍，能看出召回率数字掩盖的变化。用例或标注不同的运行，或断言还没有 id 时评分的运行，不做配对检验；请把两边重新评分。
 

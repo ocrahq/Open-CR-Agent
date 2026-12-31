@@ -272,9 +272,9 @@ ocra 首先是一个库：`@open-cr-agent/core` 的 `review()` 在你自己的�
 
 ## 质量与评测
 
-只公开实际测过的数字，并附上局限。目前：8 个黄金用例（16 个预期问题）在 Gemini 上跑了一次，10 个用例的 smoke 档在一个 OpenRouter 免费模型上跑了两次，召回率每次都是短板。在十个基准 PR 上做两次完全相同的运行，精确率相差 20 个百分点，所以在样本能判定改动好坏之前，提示词保持冻结。[质量实测](docs/manual/zh/quality.mdx)。
+当前黄金集有 65 个用例、57 个必需问题。[已公布的结果](docs/manual/zh/quality.mdx)使用了较早的用例和标签。2026 年 9 月的参考配置在 8 个改动中找到了 16 个问题里的 7 个。当前完整档还没有可比成绩。对照组和离线清单核验方法见[固定版评测方案](docs/evaluation/2027-01-v1.md)。
 
-`ocra-eval` 回放 [AACR-Bench](https://github.com/alibaba/aacr-bench)（200 个真实 PR，1,505 条经专家核实的评论）和 ocra 自己的黄金用例，报告精确率、召回率、F1、成本和延迟；`--repeat k` 给出 95% 置信区间，`compare` 只在区间分开时才判定改动更好，`noise` 衡量配置的运行间波动（A/A 检查）。[评测指南](docs/manual/zh/evaluation.mdx)。
+`ocra-eval` 回放 [AACR-Bench](https://github.com/alibaba/aacr-bench) 和 ocra 的黄金用例，报告精确率、召回率、F1、成本和延迟。`--repeat k` 给出 95% 置信区间，`compare` 检验重复运行之间的差异，`noise` 衡量同一配置下的波动。详见[评测指南](docs/manual/zh/evaluation.mdx)。
 
 ## 未来方向
 

@@ -13,7 +13,7 @@ In 0.33.1, `review --plan --test-evidence` suggests unchanged tests from imports
 **What peers have that ocra lacks**, largest first:
 
 1. **Platforms.** PR-Agent and Kodus support five or more (GitHub, GitLab, Bitbucket, Azure DevOps, Gitea); ocra supports GitHub and GitLab.
-2. **Published quality numbers at scale.** Alibaba reports SEM-F1 25.1% on AACR-Bench (recall 12–20%); Kodus published how it raised recall from 53% to 62%. ocra publishes one run on 8 golden cases (16 expected issues), too few to decide changes.
+2. **Published quality numbers at scale.** The historical eight-case reference run cannot measure today's 65-case full tier. The [January comparison plan](evaluation/2027-01-v1.md) freezes the current sample and specifies the single-agent and correctness-only controls. AACR-Bench is reported separately because 51 golden cases draw on it.
 3. **Beyond one-shot review.** Learning from corrections in the conversation, IDE plugins. ocra now answers `@ocra-cloud` questions in the thread (0.10.0) and keeps a code graph (0.9.0).
 4. **Production mileage.** Cloudflare runs 130k reviews a month at $1.19 each; ocra reviews its own pull requests and one other repository's, and has no external user.
 
@@ -73,7 +73,7 @@ The roadmap sets no deadlines; each phase starts when the one before has shown w
 Decided on 2026-10-05: for six weeks the project is judged on two numbers, **external users** and **recall**. Everything else waits.
 
 - **Users (M13):** offer setup pull requests to 20 open-source repositories with outside contributors and no AI reviewer, and watch each through its first ten reviews. Target: three external repositories running ocra for two weeks or more. First settle who pays for their model calls: the free model's shared daily pool cannot carry three busy repositories.
-- **Recall (M11):** measure the golden score's run-to-run noise (one configuration three times), find from saved runs where expected issues are lost (never raised, or dropped by Verify, Judge or a severity filter), grow the golden set from AACR-Bench's in-scope issues; then one change at a time, measured against that noise. The tools for each landed in `ocra-eval` (`trend`, the recall funnel, `compare` that says what it can detect, `golden-import`); the first imported cases wait for review (#490).
+- **Recall (M11):** The [golden set](manual/en/quality.mdx#current-golden-tiers) includes 42 AACR-Bench cases independently vetted by two agents. [#490](https://github.com/ocrahq/Open-CR-Agent/issues/490) still needs comparable repeated runs to guide smoke selection. Measure variation with `ocra-eval noise` using an even number of repeats from 4 to 10. Use `trend` and the recall funnel to locate missed issues, then measure one change at a time against that baseline.
 - **Paused:** the rest of M10 and M12. ocra Cloud (M14) was frozen under this decision at first and is in active development again; it still has no paid plan.
 - **Week-six checkpoint:** with users and better recall, decide what Cloud becomes (candidate: a hosted GitHub App for fork pull requests); with no takers, find out why before building more.
 
