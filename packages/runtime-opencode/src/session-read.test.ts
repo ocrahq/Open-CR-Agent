@@ -5,7 +5,7 @@ import { promptSession } from "./session-prompt.js";
 
 // The SDK returns failed reads in the result by default, including network
 // failures. Exercise its real response handling without opening a connection.
-function scriptedSession(failure: "http" | "network" | "persistent" | "none") {
+function scriptedSession(failure: "http" | "network" | "persistent" | "resume" | "none") {
   let reads = 0;
   let prompts = 0;
   const { session } = createOpencodeClient({
@@ -18,7 +18,11 @@ function scriptedSession(failure: "http" | "network" | "persistent" | "none") {
         return Response.json({});
       }
       reads++;
-      if (failure === "persistent" || (failure === "http" && reads === 1)) {
+      if (
+        failure === "persistent" ||
+        (failure === "resume" && reads > 1) ||
+        (failure === "http" && reads === 1)
+      ) {
         return Response.json({ message: "no session" }, { status: 404 });
       }
       if (failure === "network" && reads === 1) throw new TypeError("socket closed");
@@ -32,7 +36,9 @@ function scriptedSession(failure: "http" | "network" | "persistent" | "none") {
               tool: "ocra_report_finding",
               state: { status: "completed", input: { title: "first" } },
             },
-            { type: "tool", tool: "ocra_task_done", state: { status: "error" } },
+            ...(failure === "resume"
+              ? []
+              : [{ type: "tool", tool: "ocra_task_done", state: { status: "error" } }]),
           ],
         },
       ]);
@@ -42,7 +48,7 @@ function scriptedSession(failure: "http" | "network" | "persistent" | "none") {
 }
 
 describe("reading a finished OpenCode session", () => {
-  it.each(["http", "network", "persistent", "none"] as const)(
+  it.each(["http", "network", "persistent", "resume", "none"] as const)(
     "does not send another prompt after the final read (%s)",
     async (mode) => {
       const { session, counts } = scriptedSession(mode);
@@ -92,7 +98,11 @@ describe("reading a finished OpenCode session", () => {
 
       const success = mode === "none";
       const recovered = mode !== "persistent";
-      expect(counts()).toEqual({ reads: success ? 1 : 2, prompts: 1 });
+      // An unfinished first turn allows one continuation. A failed
+      // read after that turn can only trigger another read.
+      expect(counts()).toEqual(
+        mode === "resume" ? { reads: 3, prompts: 2 } : { reads: success ? 1 : 2, prompts: 1 },
+      );
       expect(events.filter((e) => e.type === "done" || e.type === "error")).toEqual([
         success
           ? { type: "done", taskId: "t" }
