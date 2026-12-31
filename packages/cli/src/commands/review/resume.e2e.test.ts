@@ -83,6 +83,55 @@ describe("ocra review --resume", () => {
     expect(second.err).toContain(`reused from ${first.report.runId}`);
   });
 
+  it("reruns a completed task when the same model alias points to another endpoint", async () => {
+    const cwd = repoWithChange();
+    const seen: AgentTaskSpec[] = [];
+    const script = reviewing(seen, { on: false });
+    const dir = mkdtempSync(join(tmpdir(), "ocra-resume-config-"));
+    const config = join(dir, "config.json");
+    const configure = (baseUrl: string) =>
+      writeFileSync(
+        config,
+        JSON.stringify({
+          runtime: "opencode",
+          models: { standard: ["local/reviewer"] },
+          providers: {
+            local: {
+              type: "openai-compatible",
+              baseUrl,
+              models: { reviewer: { input: 1, output: 1 } },
+            },
+          },
+        }),
+      );
+    try {
+      configure("https://a.invalid/v1");
+      const flags = ["--config", config, "--reviewers", "correctness"];
+      const first = await review(cwd, script, flags);
+      expect(first.code).toBe(0);
+      expect(seen).toHaveLength(1);
+      const retry = [...flags, "--resume", first.report.runId];
+
+      seen.length = 0;
+      const same = await review(cwd, script, retry);
+      expect(same.code).toBe(0);
+      expect(seen).toHaveLength(0);
+      expect(same.report.tasks[0].reusedFrom).toBe(first.report.runId);
+      expect(same.report.usage.costUsd).toBe(0);
+
+      configure("https://b.invalid/v1");
+      const changed = await review(cwd, script, retry);
+      expect(changed.code).toBe(0);
+      expect(changed.report.provenance.configHash).not.toBe(first.report.provenance.configHash);
+      expect(seen).toHaveLength(1);
+      expect(changed.report.tasks[0].reusedFrom).toBeUndefined();
+      expect(changed.report.usage.costUsd).toBeCloseTo(0.01);
+      expect(changed.report.coverage).toEqual(first.report.coverage);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("names a run without a session", async () => {
     const cwd = repoWithFourFiles();
     const err = capture();

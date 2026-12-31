@@ -226,11 +226,12 @@ function executeOptions(
   };
 }
 
-// The caller's build and sampling: an earlier run made with another ocra or
-// other sampling settings answered a different question.
+// The same model name can point to a different provider endpoint. Include
+// the caller's configuration hash without storing provider details here.
 function keyInputs({ identity }: ReviewOptions): unknown {
-  const provenance = identity?.provenance;
-  return provenance && { ocraVersion: provenance.ocraVersion, sampling: provenance.sampling };
+  if (!identity?.provenance) return undefined;
+  const { ocraVersion, configHash, sampling } = identity.provenance;
+  return { ocraVersion, configHash, sampling };
 }
 
 // Reused tasks are named in report.tasks (reusedFrom); only what could not be
