@@ -153,7 +153,36 @@ describe("resuming an earlier run", () => {
     );
   });
 
-  it("does not reuse a task made with another ocra build or sampling", async () => {
+  it.each([
+    ["same inputs", {}, true],
+    ["different configuration", { configHash: "other" }, false],
+    ["different version", { ocraVersion: "9.9.9" }, false],
+    ["different sampling", { sampling: { seed: 2 } }, false],
+  ] as const)("checks the caller's provenance on resume (%s)", async (_, change, reuse) => {
+    const provenance = { ocraVersion: "1.0.0", configHash: "config", sampling: { seed: 1 } };
+    const events: ReviewEvent[] = [];
+    await reviewWithHooks({
+      vcs: vcs({}, twoFiles),
+      runtime: reviewing(["correctness-2"]),
+      identity: { runId: "first", provenance },
+      onEvent: (event) => events.push(event),
+      ...perFile,
+    });
+    const rt = reviewing();
+    const second = await reviewWithHooks({
+      vcs: vcs({}, twoFiles),
+      runtime: rt,
+      resume: resumedFrom("first", events),
+      identity: { provenance: { ...provenance, ...change } },
+      ...perFile,
+    });
+    expect(rt.specs).toHaveLength(reuse ? 1 : 2);
+    expect(second.tasks[0]?.reusedFrom).toBe(reuse ? "first" : undefined);
+    expect(second.usage.costUsd).toBeCloseTo(reuse ? 0.01 : 0.02);
+    expect(second.findings.map((f) => f.file).sort()).toEqual(["src/a.ts", "src/b.ts"]);
+  });
+
+  it("does not reuse a task without provenance when the caller supplies it", async () => {
     const first = await firstRun();
     const rt = reviewing();
     await reviewWithHooks({

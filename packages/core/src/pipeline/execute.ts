@@ -53,7 +53,7 @@ export interface ExecuteOptions {
   agents?: AgentSettings;
   // Completed tasks of an earlier run (--resume) and that run's id.
   reuse?: { pool: ReusePool; runId: string };
-  // What else a task's answer depends on: the ocra build and the sampling.
+  // What else a task's answer depends on: the build, configuration and sampling.
   keyInputs?: unknown;
 }
 
@@ -163,8 +163,8 @@ export async function runJob(
 // guidelines, memory), the commits (the code around the change, which the
 // reviewer reads but the prompt does not hold), the model chain and effort,
 // --ultra (which adds a plan phase and callers; callers at the full tier,
-// like the plan, are derived from the same inputs), and the caller's build
-// and sampling.
+// like the plan, are derived from the same inputs), and the caller's build,
+// configuration and sampling.
 function taskKey(
   job: MatrixCell,
   plan: ReviewPlan,
